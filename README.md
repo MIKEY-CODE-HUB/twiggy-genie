@@ -1,14 +1,20 @@
 # Twiggy Genie
 
-India AI Open Round 2 · AI Engineer · Build · Phase 3
+India AI Open Round 2 · AI Engineer · Build
 
 Order from a React workspace in English or Hinglish. The Gemini agent connects to the same eight authenticated MCP tools as an external assistant. PostgreSQL stores the cart, conversations, approvals and simulated orders. Manual menu search, review, ordering and live tracking work without an AI key. No payments or real deliveries occur.
 
 [Architecture and walkthrough](ARCHITECTURE.md) · [Original dataset README](data/official/README.md) · [Sample intents](data/official/intents.json)
 
+**Release status · 21 December 2026.** Local app and [Docker release](DEPLOYMENT.md) verified. Public app and MCP URLs are unavailable. Railway declined project creation on an expired trial. The post-fix Gemini smoke and Chrome checkout passed on loopback before quota interrupted the official evaluation. No form has been submitted.
+
+[Reviewer guide](SUBMISSION.md) · [Walkthrough](WALKTHROUGH.md) · [Requirements](REQUIREMENTS.md) · [Evaluation](EVALUATION.md) · [Resume work](DAILY_RUNBOOK.md)
+
+![Live Gemini checkout on loopback after a change to two dosas](docs/evidence/live.png)
+
 ## Run on the configured Mac
 
-This workspace uses Homebrew PostgreSQL 16 on loopback port 5432. The ignored `.env` points at the dedicated `twiggy_genie` database. Keep it private. When upgrading from Phase 2, install the pinned packages and apply the additional migration. These commands also work on an already migrated installation.
+This workspace uses Homebrew PostgreSQL 16 on loopback port 5432. The ignored `.env` points at the dedicated `twiggy_genie` database. Keep it private. Install the locked packages and apply the committed migrations. These commands also work on an already migrated installation.
 
 ```sh
 cd ~/Desktop/twiggy-genie
@@ -16,6 +22,7 @@ brew services start postgresql@16
 npm ci
 npm run build
 npm run db:migrate
+npm run db:seed
 npm start
 ```
 
@@ -31,7 +38,7 @@ If the server is already running, only run the second block. Stop the server wit
 
 ## Gemini and manual ordering
 
-For chat, edit the ignored `.env` locally. Supply your own server key. The example selects the model that completed the latest tool-free generation. The code default remains `gemini-3.8-flash` when no model is set. Keep credentials out of browser settings, screenshots and Git.
+For chat, edit the ignored `.env` locally. Supply your own server key. The example selects the model used for the successful Chrome checkout. The code default remains `gemini-3.8-flash` when no model is set. Keep credentials out of browser settings, screenshots and Git.
 
 ```dotenv
 GEMINI_API_KEY=
@@ -103,7 +110,7 @@ npm test
 npm start
 ```
 
-Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client, checks JavaScript syntax and bundles the React application with Vite. Run it after `npm ci`. `npm test` creates a uniquely named disposable PostgreSQL database, applies all four migrations, seeds twice, runs test files serially, then drops that database. The connection must have `CREATEDB`. Set `TEST_DATABASE_URL` to a separate development connection if needed. Use the npm script so tests run inside that isolation. The smoke script creates a persistent evaluation account and cancelled demo order on the running server. Keep the default simulator timing for smoke testing.
+Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client, checks JavaScript syntax and bundles the React application with Vite. Run it after `npm ci`. `npm test` creates a uniquely named disposable PostgreSQL database, applies all four migrations, seeds twice, runs test files serially, then drops that database. The connection must have `CREATEDB`. Set `TEST_DATABASE_URL` to a separate development connection if needed. Use the npm script so tests run inside that isolation. The smoke creates two persistent evaluation accounts and two cancelled demo orders on the running server. Keep the default simulator timing for smoke testing.
 
 `PORT` defaults to 3000. `TRAVEL_KMPH` defaults to 25 and accepts values from 1 to 200. The JWT key is 32 random bytes represented as 64 hex digits. Generating a different key invalidates previous tokens.
 
@@ -127,11 +134,11 @@ curl -fsS "$base/api/menu" \
 unset token
 ```
 
-The search finds R001. The last request returns D0013, a zero-spice option. For the full MCP protocol exercise, run `npm run smoke`. It only uses REST to get the token, then uses the official SDK to initialize, list tools and call all eight tools over HTTP.
+The search finds R001. The last request returns D0013, a zero-spice option. For the full MCP protocol exercise, run `npm run smoke`. It uses REST for identity, state, SSE and profile checks, then the official SDK for discovery and all eight tool calls over HTTP.
 
 ## Browser and conversation API
 
-The web app uses same-origin requests. The browser gets an HttpOnly, SameSite=Strict cookie scoped to `/api` for 24 hours. Set `COOKIE_SECURE=true` behind HTTPS. Cookie writes and all browser authentication routes require an allowed Origin. Cookie sessions may read the API and write to the profile and conversation routes. Direct commerce mutations and external `/mcp` require an explicit bearer token. Browser logout clears the cookie.
+The web app uses same-origin requests. The browser gets an HttpOnly, SameSite=Strict cookie scoped to `/api` for 24 hours. Set `COOKIE_SECURE=true` behind HTTPS. Cookie writes and all browser authentication routes require an allowed Origin. Cookie sessions may read the API, search restaurants and use profile, conversation and shared-meal writes. Direct personal cart and order writes and external `/mcp` require an explicit bearer token. Browser logout clears the cookie.
 
 | Route | Contract |
 | --- | --- |
@@ -142,7 +149,7 @@ The web app uses same-origin requests. The browser gets an HttpOnly, SameSite=St
 | `GET /api/conversations/:id` | Server history, tool outcomes, structured state and current review if present. |
 | `POST /api/conversations/:id/turns` | New message or typed action. Streams newline-delimited JSON via authenticated fetch. |
 
-Every turn includes a fresh UUID under `client_message_id`. Keep the same UUID when checking a duplicate submission. Supply exactly one of `text` or `action`. Supported actions are `browse` and `menu` with their MCP `query`, `edit` with an `edit` object in the cart format below, `usual`, `preview`, `approve`, and `cancel` with `order_id`. The server owns history and tool results.
+Every turn includes a fresh UUID under `client_message_id`. Keep the same UUID when checking a duplicate submission. Supply exactly one of `text` or `action`. Supported actions are `browse` and `menu` with their MCP `query`, `edit` with an `edit` object in the cart format below, `moment`, `usual`, `preview`, `approve`, and `cancel` with `order_id`. The server owns history and tool results.
 
 An approval attaches the returned pending action ID and its current stage. These placeholders represent UUIDs.
 
@@ -250,7 +257,7 @@ One account has one active cart. Each edit is atomic. Use `POST /api/cart` or `a
 | Edit limits | `{"operation":"constraints","constraints":{"max_total_paise":40000,"max_spice":4}}` | Replace only named cart restrictions. An allergen array replaces the extra exclusions. Saved profile restrictions always apply. |
 | Clear | `{"operation":"clear"}` | Explicitly remove all lines and extra restrictions. Use this before switching a nonempty cart to another restaurant. |
 
-Optional `constraints` on an add can only tighten existing limits. Supported keys are `diet`, `allergens`, `max_total_paise`, `max_eta_minutes`, `min_spice` and `max_spice`. An add combines allergen exclusions, keeps the stricter diet and intersects numeric bounds. Use a separate explicit `constraints` edit for changes requested by the user. No cart operation modifies the saved profile. A profile budget of ₹500 caps the entire cart at 50,000 paise, even with a higher requested maximum.
+Optional `constraints` on add, set or swap can only tighten existing limits. Supported keys are `diet`, `allergens`, `max_total_paise`, `max_eta_minutes`, `min_spice` and `max_spice`. An add combines allergen exclusions, keeps the stricter diet and intersects numeric bounds. Use a separate explicit `constraints` edit for changes requested by the user. No cart operation modifies the saved profile. A profile budget of ₹500 caps the entire cart at 50,000 paise, even with a higher requested maximum.
 
 Cart responses include `cart_id` (null before the first edit), `revision`, restaurant ID and name, `items`, `total_paise`, `travel_minutes`, `eta_minutes`, saved `constraints`, `effective` restrictions and `violations`. Each line has the dish ID, name, metadata under `details`, quantity, unit price and line total in paise. There are no fees. Prep time is the longest dish prep, assuming parallel cooking, plus one trip for the whole order.
 
@@ -316,10 +323,10 @@ npm test
 npm run test:browser
 ```
 
-| Phase 3 check | Local outcome |
+| Check | Local outcome |
 | --- | --- |
 | Data, lint, build and migration status | Passed. 120 restaurants, 3,000 dishes, typed CSV/JSON parity, 40 intents, four migrations, two seed passes per test database |
-| Node suite | 54 passed, zero failed or skipped. Includes 34 earlier checks, a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
+| Node suite | 66 passed, zero failed or skipped. Includes 34 earlier checks, a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
 | Browser | Passed in Chrome at 1440×900 and 390×844. Signup, cookie scope, bad login, profile, menu, cart edits, reload, approval, second approval, live order updates, cancellation and history. Also tested the manual path without a provider |
 | Standalone MCP | `npm run smoke` passed all eight tools against `npm start`, including allergen rejection, placement, tracking and cancellation |
 | Live Gemini | Passed post-fix smoke and real Chrome checkout on loopback. See [acceptance evidence](REQUIREMENTS.md). |
@@ -328,7 +335,21 @@ The screenshots below come from Playwright with synthetic account details. The c
 
 [Home](docs/phase-3/home.png) · [Recommendation](docs/phase-3/menu.png) · [Review](docs/phase-3/review.png) · [Mobile review](docs/phase-3/mobile.png) · [Cart receipt](docs/phase-3/cart.png) · [Tracking](docs/phase-3/tracking.png) · [Manual search](docs/phase-3/manual.png)
 
-The runner saves new captures under ignored `verification/screenshots/`. The 40 sample profiles test ingestion. M6 requires separate measured end-to-end intent evaluations. See the completion ledger for later milestones.
+The runner saves new captures under ignored `verification/screenshots/`. The 40-profile test covers ingestion only. The separate [real M6 run](EVALUATION.md) remains below threshold.
+
+## Verification and evaluation
+
+Use npm run test:holdout for 20 self-authored edge checks within the Node suite. Run npm run test:browser after building for the isolated scripted and keyless Chrome journeys. Only npm run smoke:gemini, npm run smoke:browser and npm run eval opt into live provider checks. They can consume quota. An account with access to the configured model is required.
+
+~~~sh
+npm run test:holdout
+npm run test:browser
+npm run smoke:gemini
+npm run smoke:browser
+npm run eval -- --out verification/runs/new-run
+~~~
+
+The full evaluation command is for a new campaign. For this run, follow [the resume policy](DAILY_RUNBOOK.md) instead of replaying finished cases. The checkpoint covers 13 of 40 selected, 10 unblocked outcomes, seven strict passes, one requested-dish mismatch, 4.23 tools per attempt and 9.609 seconds mean elapsed. Estimated known usage cost is $0.03615029 at standard paid list prices. Full cost is unknown. See [method, percentiles, raw evidence and failures](EVALUATION.md).
 
 ## Speech
 

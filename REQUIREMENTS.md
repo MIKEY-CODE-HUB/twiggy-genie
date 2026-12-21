@@ -1,6 +1,6 @@
 # Completion ledger
 
-Local means the same-origin app with PostgreSQL and authenticated MCP on loopback. Live AI means Google generated responses. Hosted checks have their own column. All are blocked by the Railway project creation refusal. Simulated orders only. Scores are weights supplied by the entrant, never awarded points.
+Local means the same-origin app with PostgreSQL and authenticated MCP on loopback. Live AI means Google generated responses. Hosted checks have their own column. Every hosted check is blocked by the Railway project creation refusal. Simulated orders only. Scores are weights supplied by the entrant, never awarded points.
 
 | Requirement | Implementation and evidence | Local / live AI | Hosted |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Local means the same-origin app with PostgreSQL and authenticated MCP on loopbac
 | Hinglish | planning.js, turn.js | Live add and preview. Local holdouts passed for mixed-language swaps, mild spice, limits, quantity, removal, yes versus edits, tracking and cancellation. No accuracy estimate. | Pending |
 | Shared link | src/groups.js, shared checkout, test/groups.test.js | Verified locally. Chrome and WebKit contexts, actual clipboard link, different accounts, separate D0001 contributions, ₹686 organizer approval, empty personal carts, guest privacy, cancellation. See verification/groups.js | Pending |
 | Context | IST preference in shared/moments.js and agent/turn.js | All five windows and constrained real MCP tested. Browser capture in docs/evidence/moment.png | Pending |
-| Review | Hosting, walkthrough, five real dates | [Docker tested](DEPLOYMENT.md). Public hosting blocked by expired trial. One date | Pending |
+| Review | [Reviewer guide](SUBMISSION.md), [walkthrough](WALKTHROUGH.md), [daily runbook](DAILY_RUNBOOK.md) | [Docker tested](DEPLOYMENT.md). Public hosting blocked by expired trial. Rehearsal pending. One of five dates | Pending |
 
 Bonus up to 30, project capped at 100. Dashboard weighting is 50% project and 50% walkthrough.
 

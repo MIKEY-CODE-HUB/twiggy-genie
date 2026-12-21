@@ -1,0 +1,26 @@
+# Reviewer package
+
+**Status** · Local release candidate. Hold submission while hosting, M6, microphone verification and the genuine five-date requirement remain open.
+
+## Three-line description
+
+Twiggy Genie turns English and Hinglish requests into simulated food orders through eight authenticated MCP tools.<br>
+It checks dietary preferences, declared allergens, budget and delivery estimates, then requires approval of the exact quote.<br>
+The React workspace includes real tool activity, live order tracking, shared meals, India-time picks and browser speech controls.
+
+## Links
+
+- [Public source and version history](https://github.com/MIKEY-CODE-HUB/twiggy-genie)
+- Public web and MCP URLs are unavailable. The connected Railway trial rejected project creation. Do not submit localhost or a speculative URL.
+- Local app http://127.0.0.1:3000/ and MCP http://127.0.0.1:3000/mcp
+- [Scorecard and captures](REQUIREMENTS.md) · [AI walkthrough](WALKTHROUGH.md) · [Evaluation](EVALUATION.md) · [Operations](DEPLOYMENT.md)
+
+## Short reviewer path
+
+1. Follow [setup](README.md) with a dedicated PostgreSQL database. Start Express and verify /health. Browse and order manually without a Gemini key if necessary. Identify this as the manual workflow.
+2. Run npm run smoke in a second terminal. This issues two synthetic tokens, exercises all eight SDK tools, checks users cannot share carts or orders, rejects a closed venue, unsafe dishes and missing high-value acknowledgement, and cancels two simulated orders. Run the separate Inspector example in README to exercise a second client.
+3. With model access, follow the [two-dosa demonstration](WALKTHROUGH.md). Show the activity detail and receipt. For an additional challenge set a fresh account budget to ₹2,500, review six D0001 at ₹2,058, and verify there is no order between the first and second approval.
+4. For a group, choose Chaat Hub 1 and open the copied invitation in an independent browser profile. Join with another account and contribute one dosa from each. Only the organizer gets checkout. Revoke the link before taking screenshots. For speech, select a language, dictate into a draft, edit before sending, and play or stop the last reply.
+5. Read the [raw official attempt](docs/evidence/official/summary.md) and the [failure analysis](EVALUATION.md). The self-authored holdouts are separate. The official run did not reach 25 cases.
+
+Target release is 25 December 2026. Use 26 December as the operational deadline until the discrepancy with 27 December is resolved. The review window runs through 31 January 2027. Confirm the links and hosting lifetime again before submission. No competition form was submitted or locked.
