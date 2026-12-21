@@ -1,3 +1,4 @@
+import { allowsDiet } from "../shared/diet.js";
 import { z } from "zod";
 import { allergen } from "./fields.js";
 
@@ -23,21 +24,6 @@ export function normalizeAllergens(values) {
     return aliases[value] ?? value;
   });
   return [...new Set(canonical)];
-}
-
-function allowsDiet(dish, diet) {
-  switch (diet) {
-    case "veg":
-      return dish.veg_type === "veg";
-    case "jain":
-      return dish.veg_type === "veg" && dish.jain_friendly;
-    case "eggetarian":
-      return ["veg", "egg"].includes(dish.veg_type);
-    case "nonveg":
-      return ["veg", "egg", "nonveg"].includes(dish.veg_type);
-    default:
-      return false;
-  }
 }
 
 /** Compile once per request. Both diets must pass and either allergy list can veto. */

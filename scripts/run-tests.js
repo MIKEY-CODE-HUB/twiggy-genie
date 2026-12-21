@@ -12,6 +12,8 @@ const run = (command, args) => {
     stdio: "inherit",
     env: {
       ...process.env,
+      GEMINI_API_KEY: "",
+      COOKIE_SECURE: "false",
       DATABASE_URL: url.href,
       TWIGGY_TEST_DB: name,
       HOST: "127.0.0.1",
@@ -35,11 +37,14 @@ try {
     run(process.execPath, ["node_modules/.bin/prisma", "migrate", "deploy"]);
     run(process.execPath, ["scripts/seed.js"]);
     run(process.execPath, ["scripts/seed.js"]);
-    run(process.execPath, [
-      "--test",
-      "--test-concurrency=1",
-      ...process.argv.slice(2),
-    ]);
+    if (process.argv[2] === "browser")
+      run(process.execPath, ["verification/browser.js"]);
+    else
+      run(process.execPath, [
+        "--test",
+        "--test-concurrency=1",
+        ...process.argv.slice(2),
+      ]);
   } finally {
     await admin.query('DROP DATABASE "' + name + '" WITH (FORCE)');
   }

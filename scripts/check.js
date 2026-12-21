@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 for (const folder of [
   "src",
+  "shared",
   "scripts",
   "test",
   "verification",

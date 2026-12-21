@@ -18,7 +18,8 @@
     "smoke": "\"$npm_node_execpath\" scripts/smoke.js",
     "web": "\"$npm_node_execpath\" node_modules/.bin/vite frontend",
     "build:web": "\"$npm_node_execpath\" node_modules/.bin/vite build frontend",
-    "smoke:gemini": "\"$npm_node_execpath\" scripts/gemini-smoke.js"
+    "smoke:gemini": "\"$npm_node_execpath\" scripts/gemini-smoke.js",
+    "test:browser": "\"$npm_node_execpath\" scripts/run-tests.js browser"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

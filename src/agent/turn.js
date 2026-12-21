@@ -5,9 +5,8 @@ import { advanceApproval, rememberQuote, publicAction } from "./store.js";
 import { memory } from "./memory.js";
 import { plan, remember, units, limitsFromText } from "./planning.js";
 
-const yes =
-  /^(yes|yes please|yes,? (?:place|confirm) (?:it|the order)|confirm|place it|haan|haan ji|ha(?:an|n),? (?:kar do|order kar do)|bilkul|हाँ)[.!\s]*$/iu;
-export const isApproval = (text) => yes.test(text.trim());
+import { isApproval } from "../../shared/approval.js";
+export { isApproval };
 
 const messages = {
   DIET_VIOLATION: "That dish conflicts with your diet.",
