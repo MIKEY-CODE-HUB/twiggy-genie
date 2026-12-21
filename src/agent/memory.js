@@ -3,7 +3,7 @@ import { db } from "../db.js";
 // A unique most frequent dish on at least two delivered orders.
 export async function memory(user_id) {
   const rows = await db.order.findMany({
-    where: { user_id, status: "DELIVERED" },
+    where: { user_id, status: "DELIVERED", preview: { group_id: null } },
     orderBy: { created_at: "desc" },
     select: {
       restaurant_id: true,

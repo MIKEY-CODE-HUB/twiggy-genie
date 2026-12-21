@@ -104,9 +104,9 @@ export async function searchRestaurants(profile, query) {
   return searchOutput.parse({ restaurants });
 }
 
-export async function getMenu(profile, query) {
+export async function getMenu(profile, query, client = db) {
   const assess = evaluator(profile, query);
-  const row = await db.restaurant.findUnique({
+  const row = await client.restaurant.findUnique({
     where: { id: query.restaurant_id },
     omit: { description: true },
     include: { dishes: { orderBy: { id: "asc" } } },

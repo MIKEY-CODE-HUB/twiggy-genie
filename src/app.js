@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { groupAction, listGroups, groupInput } from "./groups.js";
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { browserRoutes, requireUser } from "./browser.js";
@@ -87,6 +89,21 @@ export function createApp(settings = config, options = {}) {
   browserRoutes(app, settings, accountLimit);
   app.use("/api", requireUser);
   agentRoutes(app, settings, options);
+  app.get("/api/groups", async (req, res) =>
+    res.json(await listGroups(req.user.id)),
+  );
+  app.get("/api/groups/:id", async (req, res) => {
+    if (!z.uuid().safeParse(req.params.id).success)
+      throw new ServiceError(404, "Resource not found");
+    res.json(
+      await groupAction(req.user.id, { type: "read", id: req.params.id }),
+    );
+  });
+  app.post(
+    "/api/groups",
+    limiter(100),
+    jsonRoute(groupInput, (input, user) => groupAction(user.id, input)),
+  );
   app.get("/api/me", (req, res) => res.json(req.user));
   app.patch(
     "/api/me/profile",

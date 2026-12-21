@@ -39,7 +39,8 @@ enum City {
 }
 
 model Restaurant {
-  id          String  @id
+  groups      GroupMeal[]
+  id          String      @id
   name        String
   city        City
   cuisine     String
@@ -56,10 +57,11 @@ model Restaurant {
 }
 
 model Dish {
+  contributions Contribution[]
   cart_items    CartItem[]
-  id            String     @id
+  id            String         @id
   restaurant_id String
-  restaurant    Restaurant @relation(fields: [restaurant_id], references: [id])
+  restaurant    Restaurant     @relation(fields: [restaurant_id], references: [id])
   name          String
   veg_type      VegType
   jain_friendly Boolean
@@ -75,6 +77,8 @@ model Dish {
 
 // Evaluation accounts have no password credentials.
 model User {
+  hosted        GroupMeal[]
+  seats         GroupMember[]
   conversations Conversation[]
   cart          Cart?
   id            String         @id @default(uuid()) @db.Uuid
@@ -136,8 +140,12 @@ model OrderPreview {
   actions          PendingAction[]
   id               String          @id @default(uuid()) @db.Uuid
   user_id          String          @db.Uuid
-  cart_id          String          @db.Uuid
-  cart             Cart            @relation(fields: [cart_id, user_id], references: [id, user_id], onDelete: Cascade)
+  group_id         String?         @db.Uuid
+  group            GroupMeal?      @relation(fields: [group_id, user_id], references: [id, organizer_id], onDelete: Restrict)
+  participants     Json?
+  reviewed         Boolean         @default(false)
+  cart_id          String?         @db.Uuid
+  cart             Cart?           @relation(fields: [cart_id, user_id], references: [id, user_id], onDelete: Cascade)
   cart_revision    Int
   profile_revision Int
   quote            Json
@@ -301,4 +309,49 @@ model PendingAction {
   created_at      DateTime      @default(now())
 
   @@index([conversation_id, created_at])
+}
+
+model GroupMeal {
+  id            String         @id @default(uuid()) @db.Uuid
+  organizer_id  String         @db.Uuid
+  organizer     User           @relation(fields: [organizer_id], references: [id], onDelete: Restrict)
+  restaurant_id String
+  restaurant    Restaurant     @relation(fields: [restaurant_id], references: [id])
+  invite        String?        @unique @db.Uuid
+  expires_at    DateTime
+  revision      Int            @default(0)
+  ordered       Boolean        @default(false)
+  created_at    DateTime       @default(now())
+  members       GroupMember[]
+  previews      OrderPreview[]
+  contributions Contribution[]
+
+  @@unique([id, organizer_id])
+  @@unique([id, restaurant_id])
+}
+
+model GroupMember {
+  group_id      String         @db.Uuid
+  user_id       String         @db.Uuid
+  seat          Int
+  group         GroupMeal      @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  contributions Contribution[]
+
+  @@id([group_id, user_id])
+  @@unique([group_id, seat])
+  @@index([user_id])
+}
+
+model Contribution {
+  group_id      String      @db.Uuid
+  user_id       String      @db.Uuid
+  dish_id       String
+  restaurant_id String
+  quantity      Int
+  member        GroupMember @relation(fields: [group_id, user_id], references: [group_id, user_id], onDelete: Cascade)
+  group         GroupMeal   @relation(fields: [group_id, restaurant_id], references: [id, restaurant_id], onUpdate: Restrict)
+  dish          Dish        @relation(fields: [dish_id, restaurant_id], references: [id, restaurant_id], onUpdate: Restrict)
+
+  @@id([group_id, user_id, dish_id])
 }
