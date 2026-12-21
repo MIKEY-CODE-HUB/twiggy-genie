@@ -75,11 +75,12 @@ model Dish {
 
 // Evaluation accounts have no password credentials.
 model User {
+  conversations Conversation[]
   cart          Cart?
-  id            String   @id @default(uuid()) @db.Uuid
-  email         String?  @unique
+  id            String         @id @default(uuid()) @db.Uuid
+  email         String?        @unique
   password_hash String?
-  created_at    DateTime @default(now())
+  created_at    DateTime       @default(now())
   profile       Profile?
 }
 
@@ -132,10 +133,11 @@ model CartItem {
 }
 
 model OrderPreview {
-  id               String    @id @default(uuid()) @db.Uuid
-  user_id          String    @db.Uuid
-  cart_id          String    @db.Uuid
-  cart             Cart      @relation(fields: [cart_id, user_id], references: [id, user_id], onDelete: Cascade)
+  actions          PendingAction[]
+  id               String          @id @default(uuid()) @db.Uuid
+  user_id          String          @db.Uuid
+  cart_id          String          @db.Uuid
+  cart             Cart            @relation(fields: [cart_id, user_id], references: [id, user_id], onDelete: Cascade)
   cart_revision    Int
   profile_revision Int
   quote            Json
@@ -190,4 +192,113 @@ model OrderEvent {
   occurred_at DateTime
 
   @@id([order_id, status])
+}
+
+model Conversation {
+  id         String          @id @default(uuid()) @db.Uuid
+  user_id    String          @db.Uuid
+  owner      User            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  title      String          @default("New conversation")
+  updated_at DateTime        @updatedAt
+  state      Json            @default("{}")
+  runs       AgentRun[]
+  actions    PendingAction[]
+
+  @@unique([id, user_id])
+  @@index([user_id, updated_at])
+}
+
+enum RunStatus {
+  ACTIVE
+  DONE
+  FAILED
+}
+
+model AgentRun {
+  id                String           @id @default(uuid()) @db.Uuid
+  user_id           String           @db.Uuid
+  conversation_id   String           @db.Uuid
+  conversation      Conversation     @relation(fields: [conversation_id, user_id], references: [id, user_id], onDelete: Cascade)
+  client_message_id String           @db.Uuid
+  status            RunStatus        @default(ACTIVE)
+  started_at        DateTime         @default(now())
+  deadline          DateTime
+  finished_at       DateTime?
+  error_code        String?
+  model             String?
+  provider_turn     Json             @default("[]")
+  usage             Json             @default("[]")
+  messages          Message[]
+  tools             ToolInvocation[]
+
+  @@unique([user_id, client_message_id])
+  @@unique([id, user_id])
+  @@index([conversation_id, started_at])
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+model Message {
+  id         String      @id @default(uuid()) @db.Uuid
+  run_id     String      @db.Uuid
+  user_id    String      @db.Uuid
+  run        AgentRun    @relation(fields: [run_id, user_id], references: [id, user_id], onDelete: Cascade)
+  role       MessageRole
+  text       String
+  created_at DateTime    @default(now())
+
+  @@unique([run_id, role])
+}
+
+enum ToolStatus {
+  STARTED
+  SUCCEEDED
+  FAILED
+  DENIED
+  UNKNOWN
+}
+
+model ToolInvocation {
+  id          String     @id @default(uuid()) @db.Uuid
+  run_id      String     @db.Uuid
+  user_id     String     @db.Uuid
+  run         AgentRun   @relation(fields: [run_id, user_id], references: [id, user_id], onDelete: Cascade)
+  sequence    Int
+  call_id     String?
+  name        String
+  arguments   Json
+  status      ToolStatus @default(STARTED)
+  result      Json?
+  error_code  String?
+  duration_ms Int?
+  started_at  DateTime   @default(now())
+
+  @@unique([run_id, sequence])
+}
+
+enum ApprovalStage {
+  REVIEW
+  HIGH_VALUE
+  STALE
+  CLAIMED
+  CLOSED
+}
+
+model PendingAction {
+  id              String        @id @default(uuid()) @db.Uuid
+  user_id         String        @db.Uuid
+  conversation_id String        @db.Uuid
+  conversation    Conversation  @relation(fields: [conversation_id, user_id], references: [id, user_id], onDelete: Cascade)
+  confirmation_id String        @unique @db.Uuid
+  preview         OrderPreview  @relation(fields: [confirmation_id, user_id], references: [id, user_id])
+  revision        Int
+  quote           Json
+  expires_at      DateTime
+  stage           ApprovalStage @default(REVIEW)
+  created_at      DateTime      @default(now())
+
+  @@index([conversation_id, created_at])
 }

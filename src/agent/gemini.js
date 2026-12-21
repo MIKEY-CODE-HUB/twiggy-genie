@@ -1,0 +1,102 @@
+import { GoogleGenAI } from "@google/genai";
+import { ServiceError } from "../errors.js";
+
+export function providerError(error) {
+  if (error instanceof ServiceError) return error;
+  if (error.status === 429)
+    return new ServiceError(
+      429,
+      "Gemini quota reached. Please try later.",
+      "GEMINI_QUOTA",
+    );
+  if ([400, 401, 403, 404].includes(error.status))
+    return new ServiceError(
+      503,
+      "Gemini rejected this request. Check server key, model access and tool configuration.",
+      "GEMINI_CONFIG",
+    );
+  return new ServiceError(
+    502,
+    "Gemini could not complete the request. Check the cart before retrying.",
+    "GEMINI_ERROR",
+  );
+}
+
+// generateContent only. Preserve the original ordered parts, including signature-only
+// chunks, for continuation. The browser sees only reviewed, non-thought text.
+export async function collectStream(stream, onText) {
+  const parts = [];
+  let usage, finish, version;
+  for await (const chunk of stream) {
+    const candidate = chunk.candidates?.[0];
+    for (const part of candidate?.content?.parts ?? []) {
+      parts.push(part);
+      if (part.text && !part.thought) onText?.(part.text);
+    }
+    usage = chunk.usageMetadata ?? usage;
+    version = chunk.modelVersion ?? version;
+    finish = candidate?.finishReason ?? finish;
+  }
+  if (
+    !parts.length ||
+    finish !== "STOP" ||
+    parts.some(
+      (p) =>
+        p.functionCall?.willContinue || p.functionCall?.partialArgs?.length,
+    )
+  )
+    throw new ServiceError(
+      502,
+      "Gemini returned an incomplete response. No partial calls were executed.",
+      "MODEL_INCOMPLETE",
+    );
+  return { parts, usage: { ...usage, version } };
+}
+
+export function gemini(settings) {
+  const name = settings.GEMINI_MODEL;
+  if (!settings.GEMINI_API_KEY?.trim()) return null;
+  const ai = new GoogleGenAI({
+    apiKey: settings.GEMINI_API_KEY,
+    vertexai: false,
+    httpOptions: { timeout: 25000, retryOptions: { attempts: 1 } },
+  });
+  return {
+    name,
+    async check() {
+      try {
+        const model = await ai.models.get({
+          model: name,
+          config: { abortSignal: AbortSignal.timeout(10000) },
+        });
+        if (model.name?.replace(/^models\//, "") !== name)
+          throw new ServiceError(
+            503,
+            "Unexpected Gemini model.",
+            "GEMINI_CONFIG",
+          );
+        return model.name;
+      } catch (error) {
+        throw providerError(error);
+      }
+    },
+    async generate({ contents, system, tools, signal, onText }) {
+      try {
+        const stream = await ai.models.generateContentStream({
+          model: name,
+          contents,
+          config: {
+            systemInstruction: system,
+            tools: [{ functionDeclarations: tools }],
+            automaticFunctionCalling: { disable: true },
+            maxOutputTokens: 2048,
+            abortSignal: signal,
+          },
+        });
+        return await collectStream(stream, onText);
+      } catch (error) {
+        throw providerError(error);
+      }
+    },
+  };
+}

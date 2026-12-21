@@ -24,7 +24,7 @@ export async function streamOrder(req, res) {
     if (["DELIVERED", "CANCELLED"].includes(last)) return res.end();
     timer = setTimeout(async () => {
       try {
-        await authenticate(req.get("authorization"));
+        await authenticate(req.bearer);
         snapshot = await read();
         emit();
       } catch {

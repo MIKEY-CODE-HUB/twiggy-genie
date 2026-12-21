@@ -25,6 +25,13 @@ export function readConfig(env) {
   const result = z
     .object({
       PORT: positive.max(65535).default(3000),
+      GEMINI_API_KEY: z.string().optional(),
+      GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
+      COOKIE_SECURE: z
+        .enum(["true", "false"])
+        .default("false")
+        .transform((v) => v === "true"),
+      INTERNAL_MCP_URL: z.string().optional(),
       HOST: z
         .string()
         .refine((h) => !!isIP(h) || h === "localhost")
@@ -54,9 +61,15 @@ export function readConfig(env) {
     })
     .parse(env);
   result.ALLOWED_HOSTS = result.ALLOWED_HOSTS.map((host) => host.toLowerCase());
+  result.INTERNAL_MCP_URL ||= "http://127.0.0.1:" + result.PORT + "/mcp";
   result.ALLOWED_ORIGINS ??= ["127.0.0.1", "localhost", "[::1]"].map(
     (h) => "http://" + h + ":" + result.PORT,
   );
+  if (env.TWIGGY_DEV === "1")
+    result.ALLOWED_ORIGINS.push(
+      "http://127.0.0.1:5173",
+      "http://localhost:5173",
+    );
   return result;
 }
 export const config = readConfig(process.env);

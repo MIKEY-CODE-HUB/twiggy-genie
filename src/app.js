@@ -1,4 +1,7 @@
 import express from "express";
+import { fileURLToPath } from "node:url";
+import { browserRoutes, requireUser } from "./browser.js";
+import { agentRoutes } from "./agent/routes.js";
 import { rateLimit } from "express-rate-limit";
 import { config } from "./config.js";
 import { configureHttp } from "./http-policy.js";
@@ -14,7 +17,6 @@ import { trackOrder, cancelOrder, orderHistory } from "./orders.js";
 import { streamOrder } from "./order-stream.js";
 import { db } from "./db.js";
 import {
-  authenticate,
   registration,
   credentials,
   signup,
@@ -46,11 +48,6 @@ function jsonRoute(schema, handler, status = 200) {
   };
 }
 
-async function requireUser(req, _res, next) {
-  req.user = await authenticate(req.get("authorization"));
-  next();
-}
-
 function limiter(limit) {
   return rateLimit({
     windowMs: 60_000,
@@ -64,7 +61,7 @@ function limiter(limit) {
   });
 }
 
-export function createApp(settings = config) {
+export function createApp(settings = config, options = {}) {
   const app = express();
   app.disable("x-powered-by");
   configureHttp(app, settings);
@@ -87,7 +84,9 @@ export function createApp(settings = config) {
     jsonRoute(evaluation, evaluationToken),
   );
 
+  browserRoutes(app, settings, accountLimit);
   app.use("/api", requireUser);
+  agentRoutes(app, settings, options);
   app.get("/api/me", (req, res) => res.json(req.user));
   app.patch(
     "/api/me/profile",
@@ -141,6 +140,11 @@ export function createApp(settings = config) {
   app.all("/mcp", requireUser, (_req, res) =>
     res.set("Allow", "POST").sendStatus(405),
   );
+  app.use(
+    express.static(
+      fileURLToPath(new URL("../frontend/dist/", import.meta.url)),
+    ),
+  );
   app.use((_req, res) =>
     res.status(404).json({ code: "NOT_FOUND", error: "Route not found" }),
   );
@@ -158,12 +162,10 @@ export function createApp(settings = config) {
         .status(400)
         .json({ code: "INVALID_INPUT", error: "Invalid JSON" });
     if (error.status === 413 || error.status === 415)
-      return res
-        .status(error.status)
-        .json({
-          code: "INVALID_BODY",
-          error: "Unsupported or oversized request body",
-        });
+      return res.status(error.status).json({
+        code: "INVALID_BODY",
+        error: "Unsupported or oversized request body",
+      });
     console.error("Request failed", error.name);
     res
       .status(500)
