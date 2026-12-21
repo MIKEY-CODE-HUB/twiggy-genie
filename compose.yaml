@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a database password in .env}
+      POSTGRES_DB: twiggy_genie
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - twiggy_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twiggy -d twiggy_genie"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  twiggy_data:

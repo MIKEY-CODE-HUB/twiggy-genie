@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Diet {
+  veg
+  jain
+  eggetarian
+  nonveg
+}
+
+enum VegType {
+  veg
+  egg
+  nonveg
+}
+
+enum Allergen {
+  dairy
+  egg
+  gluten
+  peanut
+  shellfish
+  soy
+  tree_nut
+}
+
+enum City {
+  Bengaluru
+  Mumbai
+  Delhi
+  Hyderabad
+  Chennai
+  Pune
+}
+
+model Restaurant {
+  id          String  @id
+  name        String
+  city        City
+  cuisine     String
+  description String
+  lat         Float
+  lng         Float
+  rating      Float
+  open_hours  String
+  is_open     Boolean
+  price_band  Int
+  dishes      Dish[]
+
+  @@index([city, is_open])
+}
+
+model Dish {
+  id            String     @id
+  restaurant_id String
+  restaurant    Restaurant @relation(fields: [restaurant_id], references: [id])
+  name          String
+  veg_type      VegType
+  jain_friendly Boolean
+  spice_level   Int
+  allergens     Allergen[]
+  price_paise   Int
+  prep_minutes  Int
+  rating        Float
+
+  @@index([restaurant_id])
+}
+
+// Evaluation accounts have no password credentials.
+model User {
+  id            String   @id @default(uuid()) @db.Uuid
+  email         String?  @unique
+  password_hash String?
+  created_at    DateTime @default(now())
+  profile       Profile?
+}
+
+model Profile {
+  user_id       String     @id @db.Uuid
+  user          User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  address_label String
+  lat           Float
+  lng           Float
+  is_demo       Boolean
+  city          City
+  diet          Diet
+  allergens     Allergen[]
+  budget_paise  Int
+}
