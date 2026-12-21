@@ -21,7 +21,8 @@
     "smoke:gemini": "\"$npm_node_execpath\" scripts/gemini-smoke.js",
     "test:browser": "\"$npm_node_execpath\" scripts/run-tests.js browser",
     "smoke:browser": "\"$npm_node_execpath\" scripts/run-tests.js live-browser",
-    "eval": "\"$npm_node_execpath\" scripts/run-tests.js eval"
+    "eval": "\"$npm_node_execpath\" scripts/run-tests.js eval",
+    "test:holdout": "\"$npm_node_execpath\" scripts/run-tests.js holdout"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

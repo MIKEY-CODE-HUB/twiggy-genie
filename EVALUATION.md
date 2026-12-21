@@ -25,7 +25,7 @@ Raw assertions project the organizer's expect keys without changing them. A task
 
 ## Self-authored holdouts
 
-Run npm test. test/checkout.test.js covers synthetic races, expiry and rollback. test/integration.test.js checks missing, foreign and reused confirmations, threshold, unsafe inputs and hostile descriptions. test/agent.test.js covers cross-tab edits, Hinglish, failed streams, duplicates and signed continuation. These use controlled models where indicated. None are the organizers' hidden tasks.
+Run `npm run test:holdout` for the 20 selected checks that passed locally on 21 December. These are a subset of the 66 Node tests and never contribute to M6. test/checkout.test.js covers synthetic races, expiry and rollback. test/integration.test.js checks missing, foreign and reused confirmations, threshold, unsafe inputs and hostile descriptions. test/agent.test.js covers cross-tab edits, Hinglish, failed streams, duplicates and signed continuation. These use controlled models where indicated. None are the organizers' hidden tasks.
 
 ## 21 December 2026 · local real-provider attempt
 

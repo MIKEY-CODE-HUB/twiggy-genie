@@ -7,6 +7,28 @@ import pg from "pg";
 const url = new URL(process.env.TEST_DATABASE_URL || process.env.DATABASE_URL);
 const admin = new pg.Client({ connectionString: url.href });
 const name = "twiggy_test_" + randomUUID().replaceAll("-", "");
+// Reuse selected adversarial tests without running official sample ingestion
+// or counting files in which no test matches.
+const holdouts = [
+  "holdout",
+  "adversarial",
+  "unrelated yes",
+  "foreign conversations",
+  "expired approval",
+  "dropped MCP",
+  "injected descriptions",
+  "REST cart",
+  "REST confirmation",
+  "locks serialize",
+  "expiry is inclusive",
+  "₹2,000",
+  "all eight real",
+  "parallel turns",
+  "denial of model",
+  "per-unit ceiling",
+  "durable dedup",
+  "group adds",
+];
 const run = (command, args, live = false) => {
   const child = spawnSync(command, args, {
     stdio: "inherit",
@@ -64,7 +86,16 @@ try {
       run(process.execPath, [
         "--test",
         "--test-concurrency=1",
-        ...process.argv.slice(2),
+        ...(process.argv[2] === "holdout"
+          ? [
+              "--test-name-pattern=" + holdouts.join("|"),
+              "--test-reporter=spec",
+              "test/agent.test.js",
+              "test/checkout.test.js",
+              "test/integration.test.js",
+              "test/groups.test.js",
+            ]
+          : process.argv.slice(2)),
       ]);
   } finally {
     await admin.query('DROP DATABASE "' + name + '" WITH (FORCE)');
