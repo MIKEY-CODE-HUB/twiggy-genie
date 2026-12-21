@@ -1,5 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { db } from "../src/db.js";
 import { createAccount } from "../src/profiles.js";
 import { editCart, viewCart } from "../src/cart.js";
@@ -149,7 +150,7 @@ test("a failed order insert rolls back consumption, events and cart changes", as
   assert.equal((await placeOrder(id, input, now)).status, "PLACED");
 });
 
-test("worker recovers scheduled timestamps after reconnect and catches up exactly once", async () => {
+test("a fresh worker process recovers the schedule and catches up exactly once", async () => {
   const { id, input } = await setup();
   const order = await placeOrder(id, input, now);
   await advanceDue(() => start + step - 1);
@@ -157,6 +158,19 @@ test("worker recovers scheduled timestamps after reconnect and catches up exactl
   await advanceDue(() => start + step);
   assert.equal((await trackOrder(id, order)).status, "ACCEPTED");
   await db.$disconnect();
+  execFileSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    `
+    import {advanceDue} from "./src/simulator.js";
+    import {db} from "./src/db.js";
+    await advanceDue(()=>Number(process.argv[1]));
+    await db.$disconnect();
+  `,
+    String(start + 2 * step),
+  ]);
+  assert.equal((await trackOrder(id, order)).status, "PREPARING");
+  await assert.rejects(cancelOrder(id, order), { code: "CANCELLATION_CLOSED" });
   await Promise.all([
     advanceDue(() => start + 9 * step),
     advanceDue(() => start + 9 * step),
@@ -172,6 +186,26 @@ test("worker recovers scheduled timestamps after reconnect and catches up exactl
   );
   await assert.rejects(cancelOrder(id, order), { code: "CANCELLATION_CLOSED" });
   assert.equal(await advanceDue(() => start + 20 * step), 0);
+});
+
+test("database rejects a duplicate dish, invalid units and a mismatched restaurant", async () => {
+  const { id } = await setup();
+  const cart = await viewCart(id);
+  const insert = (dish_id, restaurant_id, quantity) =>
+    db.cartItem.create({
+      data: {
+        cart_id: cart.cart_id,
+        dish_id,
+        restaurant_id,
+        quantity,
+      },
+    });
+  await assert.rejects(insert("D0001", "R001", 1), { code: "P2002" });
+  await assert.rejects(insert("D0003", "R001", 0), /quantity_check/);
+  await assert.rejects(insert("D0003", "R001", 100), /quantity_check/);
+  await assert.rejects(insert("D0151", "R007", 1), { code: "P2003" });
+  await assert.rejects(insert("D0151", "R001", 1), { code: "P2003" });
+  assert.deepEqual(await viewCart(id), cart);
 });
 
 test("cancellation races progression under the same order lock and cannot be reversed", async () => {

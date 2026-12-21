@@ -1,6 +1,17 @@
 import express from "express";
 import { rateLimit } from "express-rate-limit";
-import { localhostHostValidation } from "@modelcontextprotocol/sdk/server/middleware/hostHeaderValidation.js";
+import { config } from "./config.js";
+import { configureHttp } from "./http-policy.js";
+import {
+  editInput,
+  empty,
+  placeInput,
+  orderInput,
+} from "./commerce-schemas.js";
+import { editCart, viewCart } from "./cart.js";
+import { previewOrder, placeOrder } from "./checkout.js";
+import { trackOrder, cancelOrder, orderHistory } from "./orders.js";
+import { streamOrder } from "./order-stream.js";
 import { db } from "./db.js";
 import {
   authenticate,
@@ -18,17 +29,18 @@ import { ServiceError } from "./errors.js";
 
 function jsonRoute(schema, handler, status = 200) {
   return async (req, res) => {
-    const parsed = schema.safeParse(req.body);
+    const parsed = schema.safeParse(
+      schema === empty && req.body === undefined ? {} : req.body,
+    );
     if (!parsed.success)
-      return res
-        .status(400)
-        .json({
-          error: "Invalid input",
-          issues: parsed.error.issues.map(({ path, message }) => ({
-            path,
-            message,
-          })),
-        });
+      return res.status(400).json({
+        code: "INVALID_INPUT",
+        error: "Invalid input",
+        issues: parsed.error.issues.map(({ path, message }) => ({
+          path,
+          message,
+        })),
+      });
     const result = await handler(parsed.data, req.user);
     res.status(status).json(result);
   };
@@ -45,21 +57,17 @@ function limiter(limit) {
     limit,
     standardHeaders: "draft-8",
     legacyHeaders: false,
-    message: { error: "Too many requests. Retry in a minute." },
+    message: {
+      code: "RATE_LIMITED",
+      error: "Too many requests. Retry in a minute.",
+    },
   });
 }
 
-export function createApp() {
+export function createApp(settings = config) {
   const app = express();
   app.disable("x-powered-by");
-  app.use(localhostHostValidation());
-  app.use((req, res, next) => {
-    res.set("Cache-Control", "no-store");
-    const origin = req.get("origin");
-    if (origin !== undefined && origin !== "http://" + req.get("host"))
-      return res.status(403).json({ error: "Untrusted origin" });
-    next();
-  });
+  configureHttp(app, settings);
   app.use(express.json({ limit: "64kb", inflate: false }));
   app.get("/health", async (_req, res) => {
     await db.$queryRaw`SELECT 1`;
@@ -96,24 +104,70 @@ export function createApp() {
     jsonRoute(menuInput, (input, user) => getMenu(user.profile, input)),
   );
 
+  app.get("/api/cart", async (req, res) =>
+    res.json(await viewCart(req.user.id)),
+  );
+  app.post(
+    "/api/cart",
+    jsonRoute(editInput, (input, user) => editCart(user.id, input)),
+  );
+  app.post(
+    "/api/orders/preview",
+    jsonRoute(empty, (_, user) => previewOrder(user.id)),
+  );
+  app.post(
+    "/api/orders",
+    jsonRoute(placeInput, (input, user) => placeOrder(user.id, input), 201),
+  );
+  app.get("/api/orders", async (req, res) =>
+    res.json(await orderHistory(req.user.id)),
+  );
+  app.param("order_id", (req, _res, next) => {
+    if (!orderInput.safeParse(req.params).success)
+      throw new ServiceError(400, "Invalid order ID");
+    next();
+  });
+  app.get("/api/orders/:order_id", async (req, res) =>
+    res.json(await trackOrder(req.user.id, req.params)),
+  );
+  app.post("/api/orders/:order_id/cancel", async (req, res) => {
+    if (!empty.safeParse(req.body ?? {}).success)
+      throw new ServiceError(400, "Expected an empty request");
+    res.json(await cancelOrder(req.user.id, req.params));
+  });
+  app.get("/api/orders/:order_id/events", streamOrder);
+
   app.post("/mcp", requireUser, handleMcp);
   app.all("/mcp", requireUser, (_req, res) =>
     res.set("Allow", "POST").sendStatus(405),
   );
-  app.use((_req, res) => res.status(404).json({ error: "Route not found" }));
+  app.use((_req, res) =>
+    res.status(404).json({ code: "NOT_FOUND", error: "Route not found" }),
+  );
 
   app.use((error, _req, res, next) => {
     if (res.headersSent) return next(error);
     if (error instanceof ServiceError) {
       if (error.status === 401) res.set("WWW-Authenticate", "Bearer");
-      return res.status(error.status).json({ error: error.message });
+      return res
+        .status(error.status)
+        .json({ code: error.code, error: error.message });
     }
     if (error.type === "entity.parse.failed")
-      return res.status(400).json({ error: "Invalid JSON" });
+      return res
+        .status(400)
+        .json({ code: "INVALID_INPUT", error: "Invalid JSON" });
     if (error.status === 413 || error.status === 415)
-      return res.sendStatus(error.status);
+      return res
+        .status(error.status)
+        .json({
+          code: "INVALID_BODY",
+          error: "Unsupported or oversized request body",
+        });
     console.error("Request failed", error.name);
-    res.status(500).json({ error: "Internal server error" });
+    res
+      .status(500)
+      .json({ code: "INTERNAL_ERROR", error: "Internal server error" });
   });
   return app;
 }

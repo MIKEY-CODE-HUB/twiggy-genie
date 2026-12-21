@@ -82,7 +82,7 @@ export function placeOrder(
 
     const quote = await quoteForCheckout(tx, state);
     if (!isDeepStrictEqual(quote, preview.quote)) stale();
-    if (quote.requires_high_value_ack && !high_value_ack)
+    if (quote.requires_high_value_ack && high_value_ack !== true)
       conflict(
         "HIGH_VALUE_ACK_REQUIRED",
         "Obtain extra approval above ₹2,000 and set high_value_ack to true",

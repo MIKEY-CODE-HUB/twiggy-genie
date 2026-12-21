@@ -20,6 +20,15 @@ const { token } = await issued.json();
 assert.equal(typeof token, "string");
 
 const client = new Client({ name: "twiggy-smoke", version: "1.0.0" });
+async function call(name, args = {}) {
+  const result = await client.callTool({ name, arguments: args });
+  assert.ok(!result.isError, result.content[0]?.text);
+  assert.deepEqual(
+    JSON.parse(result.content[0].text),
+    result.structuredContent,
+  );
+  return result.structuredContent;
+}
 const transport = new StreamableHTTPClientTransport(new URL("/mcp", base), {
   requestInit: { headers: { Authorization: "Bearer " + token } },
 });
@@ -29,8 +38,14 @@ try {
   assert.equal(client.getServerVersion().name, "twiggy-genie");
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((t) => t.name).sort(), [
+    "add_to_cart",
+    "cancel_order",
     "get_menu",
+    "place_order",
+    "preview_order",
     "search_restaurants",
+    "track_order",
+    "view_cart",
   ]);
   for (const tool of tools) {
     assert.ok(tool.inputSchema.properties);
@@ -78,6 +93,42 @@ try {
     "paise,",
     dishes[0].eta_minutes,
     "minutes",
+  );
+  const blocked = await client.callTool({
+    name: "add_to_cart",
+    arguments: { dish_id: "D0010" },
+  });
+  assert.ok(blocked.isError);
+  assert.equal(blocked._meta.code, "ALLERGEN_VIOLATION");
+  const cart = await call("add_to_cart", { dish_id: "D0001" });
+  assert.deepEqual(await call("view_cart"), cart);
+  const quote = await call("preview_order");
+  assert.deepEqual(quote.cart, cart);
+  assert.equal(quote.total_paise, 34300);
+  assert.equal(quote.requires_high_value_ack, false);
+  const order = await call("place_order", {
+    confirmation_id: quote.confirmation_id,
+  });
+  assert.equal(order.status, "PLACED");
+  assert.equal(order.total_paise, quote.total_paise);
+  assert.deepEqual(order.items, cart.items);
+  assert.equal((await call("view_cart")).items.length, 0);
+  const ref = { order_id: order.order_id };
+  const tracked = await call("track_order", ref);
+  assert.equal(tracked.events[0].status, "PLACED");
+  const cancelled = await call("cancel_order", ref);
+  assert.equal(cancelled.status, "CANCELLED");
+  assert.deepEqual(await call("track_order", ref), cancelled);
+  console.log(
+    "All eight tools passed.",
+    blocked._meta.code,
+    "D0001",
+    order.total_paise,
+    "paise",
+    order.order_id,
+    tracked.status,
+    "→",
+    cancelled.status,
   );
 } finally {
   await client.close();

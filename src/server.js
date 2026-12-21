@@ -1,13 +1,19 @@
 import { createApp } from "./app.js";
 import { config } from "./config.js";
 import { db } from "./db.js";
+import { startWorker } from "./simulator.js";
 
 await db.$connect();
-const server = createApp().listen(config.PORT, "127.0.0.1", (error) => {
+let stopWorker;
+const server = createApp().listen(config.PORT, config.HOST, (error) => {
   if (error) throw error;
-  console.log("Twiggy Genie listening on http://127.0.0.1:" + config.PORT);
+  stopWorker = startWorker();
+  console.log("Twiggy Genie listening on", config.HOST, config.PORT);
 });
-
 for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.once(signal, () => server.close(() => db.$disconnect()));
+  process.once(signal, () => {
+    stopWorker?.();
+    server.close(() => db.$disconnect());
+    server.closeAllConnections();
+  });
 }

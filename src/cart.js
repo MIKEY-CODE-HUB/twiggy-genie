@@ -240,7 +240,7 @@ export function viewCart(userId) {
   return withCart(userId, priceCart);
 }
 
-export async function saveCart(tx, userId, quote) {
+async function saveCart(tx, userId, quote) {
   const { restaurant_id, items, constraints } = quote;
   // Delete children before changing the parent restaurant composite key.
   if (quote.cart_id)
