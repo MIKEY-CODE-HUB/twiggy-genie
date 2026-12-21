@@ -1,24 +1,25 @@
 # Twiggy Genie
 
-India AI Open Round 2 · AI Engineer · Build · Phase 2
+India AI Open Round 2 · AI Engineer · Build · Phase 3
 
-Search the official catalogue, build a cart, review a quote, place a simulated order and track or cancel it over authenticated REST or MCP. One Node process runs both adapters against PostgreSQL. All application code is JavaScript with ES modules. No LLM key is needed.
+Order from a React workspace in English or Hinglish. The Gemini agent connects to the same eight authenticated MCP tools as an external assistant. PostgreSQL stores the cart, conversations, approvals and simulated orders. Manual menu search, review, ordering and live tracking work without an AI key. No payments or real deliveries occur.
 
 [Architecture and walkthrough](ARCHITECTURE.md) · [Original dataset README](data/official/README.md) · [Sample intents](data/official/intents.json)
 
 ## Run on the configured Mac
 
-This workspace uses Homebrew PostgreSQL 16 on loopback port 5432. The ignored `.env` points at the dedicated `twiggy_genie` database. Keep it private. For an existing Phase 1 checkout, generate the updated client and apply the new migration before starting. These commands also work on an already migrated installation.
+This workspace uses Homebrew PostgreSQL 16 on loopback port 5432. The ignored `.env` points at the dedicated `twiggy_genie` database. Keep it private. When upgrading from Phase 2, install the pinned packages and apply the additional migration. These commands also work on an already migrated installation.
 
 ```sh
 cd ~/Desktop/twiggy-genie
 brew services start postgresql@16
+npm ci
 npm run build
 npm run db:migrate
 npm start
 ```
 
-Use a second terminal for the health check and live MCP test.
+Open [the app](http://127.0.0.1:3000/) and create an account. The city selector fills in an editable demo point. Use a second terminal for the health check and live MCP test.
 
 ```sh
 cd ~/Desktop/twiggy-genie
@@ -26,7 +27,24 @@ curl -fsS http://127.0.0.1:3000/health
 npm run smoke
 ```
 
-If the server is already running, only run the second block. Stop the server with Control-C. For automatic restarts during development, use `npm run dev`.
+If the server is already running, only run the second block. Stop the server with Control-C. For development, stop the production server. Run `npm run dev` in one terminal and `npm run web` in another. Open http://127.0.0.1:5173 and keep that hostname for the session. Vite proxies `/api` to port 3000 by default. When changing ports, set the same `PORT` in both shells. The production build serves the app and API together from Express. No SPA fallback masks API, MCP or health errors.
+
+## Gemini and manual ordering
+
+For chat, edit the existing ignored `.env` locally. Supply your own server key and leave the model as shown. Keep credentials out of browser settings, screenshots and Git.
+
+```dotenv
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.8-flash
+```
+
+Restart Node after changing these values. Run `npm run smoke:gemini` with a migrated, seeded database to check access. This starts a private loopback instance, calls the model lookup, then runs two prompts with at most six generation requests combined. This can incur charges. It prints the model, tools, outcomes and available usage, leaves a separate demo cart and stops before approval. Missing configuration exits with code 2. Access, quota and protocol failures surface explicitly. The application never switches models automatically.
+
+Try a vegetarian profile in Bengaluru, excluding peanut, with a ₹1,200 budget. Search for “Mysore Masala Dosa” and choose the dish from Chaat Hub 1. Expand **Why this fits** for the declaration, diet, total, ETA, spice and open status. Each recommendation uses menu data from its tool call. The receipt compares the proposed addition with the current cart. Checkout rechecks the live data. A dash means a limit was unspecified. Allergen declarations cannot guarantee absence of cross-contact.
+
+With chat enabled, try “Mysore Masala Dosa dikhao at Chaat Hub 1”, “Add one to my cart”, **Review order**, then “Yes, but make it two.” A new review should show ₹686. Confirm only after checking that review. Without a key, use menu search, Add, the quantity controls and Review order. For a total above ₹2,000, the app requires a second distinct approval. Orders can be cancelled until preparation starts. **My orders** and the conversation timeline recover current status from the server.
+
+A unique most frequent dish from at least two delivered orders enables **Check my usual** in a new chat. It looks up the dish again and asks you to choose it. Cancelled orders never count.
 
 ## Fresh setup on macOS
 
@@ -83,7 +101,7 @@ npm test
 npm start
 ```
 
-Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client and checks JavaScript syntax. Run it after `npm ci`. `npm test` creates a uniquely named disposable PostgreSQL database, applies both migrations, seeds twice, runs test files serially, then drops that database. The connection must have `CREATEDB`. Set `TEST_DATABASE_URL` to a separate development connection if needed. Use the npm script so tests run inside that isolation. The smoke script creates a persistent evaluation account and cancelled demo order on the running server. Keep the default simulator timing for smoke testing.
+Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client checks JavaScript syntax and bundles the React application with Vite. Run it after `npm ci`. `npm test` creates a uniquely named disposable PostgreSQL database, applies all three migrations, seeds twice, runs test files serially, then drops that database. The connection must have `CREATEDB`. Set `TEST_DATABASE_URL` to a separate development connection if needed. Use the npm script so tests run inside that isolation. The smoke script creates a persistent evaluation account and cancelled demo order on the running server. Keep the default simulator timing for smoke testing.
 
 `PORT` defaults to 3000. `TRAVEL_KMPH` defaults to 25 and accepts values from 1 to 200. The JWT key is 32 random bytes represented as 64 hex digits. Generating a different key invalidates previous tokens.
 
@@ -109,7 +127,36 @@ unset token
 
 The search finds R001. The last request returns D0013, a zero-spice option. For the full MCP protocol exercise, run `npm run smoke`. It only uses REST to get the token, then uses the official SDK to initialize, list tools and call all eight tools over HTTP.
 
-## HTTP contract
+## Browser and conversation API
+
+The web app uses same-origin requests. The browser gets an HttpOnly, SameSite=Strict cookie scoped to `/api` for 24 hours. Set `COOKIE_SECURE=true` behind HTTPS. Cookie writes and all browser authentication routes require an allowed Origin. Cookie sessions may read the API and write to the profile and conversation routes. Direct commerce mutations and external `/mcp` require an explicit bearer token. Browser logout clears the cookie.
+
+| Route | Contract |
+| --- | --- |
+| `POST /api/browser/signup`, `POST /api/browser/login` | Same input as the corresponding auth route below. Sets the cookie and returns `{"ok":true}`. |
+| `POST /api/browser/logout` | Send `{}` to clear the session. |
+| `GET /api/conversations` | Own chat summaries, optional usual dish and `available` indicating server-side model configuration. Actual access requires the live check. |
+| `POST /api/conversations` | Send `{}` to create an owned chat. |
+| `GET /api/conversations/:id` | Server history, tool outcomes, structured state and current review if present. |
+| `POST /api/conversations/:id/turns` | New message or typed action. Streams newline-delimited JSON via authenticated fetch. |
+
+Every turn includes a fresh UUID under `client_message_id`. Keep the same UUID when checking a duplicate submission. Supply exactly one of `text` or `action`. Supported actions are `browse` and `menu` with their MCP `query`, `edit` with an `edit` object in the cart format below, `usual`, `preview`, `approve`, and `cancel` with `order_id`. The server owns history and tool results.
+
+An approval attaches the returned pending action ID and its current stage. These placeholders represent UUIDs.
+
+```json
+{
+  "client_message_id": "<new UUID>",
+  "action": { "type": "approve" },
+  "reply_to": { "id": "<pending action ID>", "stage": "REVIEW" }
+}
+```
+
+A high-value second request uses a different message UUID and the newly returned `HIGH_VALUE` stage. An exact affirmative reply such as “haan ji” can replace the action with `text` and the same reply binding. New information or a quantity edit invalidates the old review. A stale button requires another review.
+
+Events include `accepted`, `tool_started`, `tool_completed`, `tool_failed`, `assistant_text`, `cart_updated`, `preview_ready`, `approval_required`, `order_placed` and `turn_completed` or `turn_failed`. Each line has `event` and `data`. A repeated UUID returns `duplicate`. Refresh the chat, cart and orders on interruption. Never assume success or repeat an uncertain mutation.
+
+## External HTTP contract
 
 Use JSON request bodies and `Authorization: Bearer <token>` on protected routes. The base URL is `http://127.0.0.1:3000`.
 
@@ -239,15 +286,17 @@ curl -N -H "Authorization: Bearer $token" "$base/api/orders/$order_id/events"
 
 ## Configuration for later hosting
 
-See [the environment example](.env.example). `HOST` defaults to `127.0.0.1`. `ALLOWED_HOSTS` is a comma-separated list of exact hostnames without ports. `ALLOWED_ORIGINS` takes exact canonical HTTP or HTTPS origins without trailing slashes. Defaults are loopback hosts and local HTTP origins using `PORT`. Server clients may omit Origin. All protected routes still require a bearer. CORS preflights accept GET, POST and PATCH with the explicitly listed headers in [http-policy.js](src/http-policy.js).
+See [the environment example](.env.example). `HOST` defaults to `127.0.0.1`. `ALLOWED_HOSTS` is a comma-separated list of exact hostnames without ports. `ALLOWED_ORIGINS` takes exact canonical HTTP or HTTPS origins without trailing slashes. Defaults are loopback hosts and local HTTP origins using `PORT`. Server clients may omit Origin. External MCP clients always need a bearer. CORS preflights accept GET, POST and PATCH with the explicitly listed headers in [http-policy.js](src/http-policy.js).
 
 An example for a future TLS reverse proxy follows. Replace example domains and use only the actual proxy IPs. Keep `TRUSTED_PROXIES` empty for direct connections. The proxy must preserve the allowed Host and sanitize forwarded headers.
 
 ```dotenv
 HOST=0.0.0.0
 PORT=3000
-ALLOWED_HOSTS=api.example.org
+ALLOWED_HOSTS=app.example.org,127.0.0.1
 ALLOWED_ORIGINS=https://app.example.org
+COOKIE_SECURE=true
+INTERNAL_MCP_URL=http://127.0.0.1:3000/mcp
 TRUSTED_PROXIES=192.0.2.10
 PREVIEW_TTL_SECONDS=300
 ORDER_STEP_MS=30000
@@ -256,6 +305,25 @@ WORKER_INTERVAL_MS=1000
 
 The simulator stores each order's step duration and next transition in PostgreSQL. Default steps are 30 seconds, polled once per second. For a faster local demo, run `ORDER_STEP_MS=5000 WORKER_INTERVAL_MS=500 npm start`. Simulated status timing is independent of the delivery estimate.
 
-## Verified scope
+## Verification and screenshots
 
-Local checks included data validation, lint, Prisma validation and generation, JavaScript syntax, both migrations, two seed passes, 34 automated tests and a live eight-tool SDK smoke run. The suite tests the 40 sample profiles for ingestion only. End-to-end intent evaluation (M6), a conversational agent, human approval UI, voice, group ordering and deployment remain future work. See [the walkthrough](ARCHITECTURE.md) for transaction boundaries and source discrepancies.
+Run these after building. The browser test uses locally installed Google Chrome via Playwright. For Chromium, run `node node_modules/playwright/cli.js install chromium` and then `BROWSER_CHANNEL=chromium npm run test:browser`. Both test commands create and dispose of their own real PostgreSQL databases. They disable provider credentials.
+
+```sh
+npm test
+npm run test:browser
+```
+
+| Phase 3 check | Local outcome |
+| --- | --- |
+| Data, lint, build and migration status | Passed. 120 restaurants, 3,000 dishes, typed CSV/JSON parity, 40 intents, three migrations, two seed passes per test database |
+| Node suite | 52 passed, zero failed or skipped. Includes 34 earlier checks, a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
+| Browser | Passed in Chrome at 1440×900 and 390×844. Signup, cookie scope, bad login, profile, menu, cart edits, reload, approval, second approval, live order updates, cancellation and history. Also tested the manual path without a provider |
+| Standalone MCP | `npm run smoke` passed all eight tools against `npm start`, including allergen rejection, placement, tracking and cancellation |
+| Gemini | `npm run smoke:gemini` stopped at the missing-key check. No live model access, generation or usage measurement was verified |
+
+The screenshots below come from Playwright with synthetic account details. The conversation used a scripted model and the real local MCP endpoint. The simulator advanced on a controlled clock. The last image shows manual use without a provider.
+
+[Home](docs/phase-3/home.png) · [Recommendation](docs/phase-3/menu.png) · [Review](docs/phase-3/review.png) · [Mobile review](docs/phase-3/mobile.png) · [Cart receipt](docs/phase-3/cart.png) · [Tracking](docs/phase-3/tracking.png) · [Manual search](docs/phase-3/manual.png)
+
+The runner saves new captures under ignored `verification/screenshots/`. The 40 sample profiles test ingestion. M6 requires separate measured end-to-end intent evaluations. Deployment, voice and group ordering are outside this milestone.
