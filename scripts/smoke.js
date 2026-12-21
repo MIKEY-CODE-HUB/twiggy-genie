@@ -25,6 +25,7 @@ const transport = new StreamableHTTPClientTransport(new URL("/mcp", base), {
 });
 try {
   await client.connect(transport);
+  assert.ok(transport.protocolVersion, "Expected a negotiated MCP version");
   assert.equal(client.getServerVersion().name, "twiggy-genie");
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((t) => t.name).sort(), [
@@ -36,7 +37,9 @@ try {
     assert.ok(tool.outputSchema.properties);
   }
   console.log(
-    "Negotiated MCP with",
+    "Negotiated MCP",
+    transport.protocolVersion,
+    "with",
     client.getServerVersion(),
     "Tools",
     tools.map((t) => t.name),
