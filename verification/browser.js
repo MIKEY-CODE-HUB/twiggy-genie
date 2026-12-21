@@ -1,3 +1,4 @@
+import { checkGroups } from "./groups.js";
 import { voiceCheck } from "./voice.js";
 import { once } from "node:events";
 import { mkdir } from "node:fs/promises";
@@ -261,6 +262,7 @@ try {
   await page.reload();
   await visible("delivered · Simulated");
   console.log("PASS older conversation selected and restored on reload");
+  await checkGroups(browser, manual);
   assert.deepEqual(errors, []);
   console.log(
     "PASS manual keyless ordering, screenshots, no browser exceptions",

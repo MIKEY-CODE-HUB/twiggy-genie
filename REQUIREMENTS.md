@@ -16,7 +16,7 @@ Local means the same-origin app with PostgreSQL and authenticated MCP on loopbac
 | G3 | order-stream.js and order timeline | Live browser SSE on loopback | Pending |
 | Speech input/output | [Controls](docs/evidence/voice.png), voice.jsx, verification/voice.js | Implemented. Synthesis completed, synthetic transcript and denial passed. Actual recognizer returned unavailable | Pending |
 | Hinglish | planning.js, turn.js | Live add and preview, broader checks pending | Pending |
-| Shared link | src/groups.js, shared checkout, test/groups.test.js | Backend verified locally, UI pending | Pending |
+| Shared link | src/groups.js, shared checkout, test/groups.test.js | Verified locally. Two Chrome contexts, actual clipboard link, different accounts, separate D0001 contributions, ₹686 organizer approval, empty personal carts, guest privacy, cancellation. See verification/groups.js | Pending |
 | Context | IST ranking | Pending | Pending |
 | Review | Hosting, walkthrough, five real dates | Pending, one date | Pending |
 

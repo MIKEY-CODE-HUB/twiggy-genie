@@ -1,3 +1,4 @@
+import { Groups, invitation } from "./groups.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -13,6 +14,7 @@ import {
   Settings2,
   ShoppingBag,
   Store,
+  Users,
   X,
 } from "lucide-react";
 import { isApproval } from "../../shared/approval.js";
@@ -43,6 +45,10 @@ function Navigation({ user, chat, index, busy, select, send, open, logout }) {
       <button onClick={() => open("orders")}>
         <ReceiptText />
         My orders
+      </button>
+      <button disabled={busy} onClick={() => open("groups")}>
+        <Users />
+        Shared meals
       </button>
       <h4>
         <History />
@@ -113,7 +119,7 @@ function Kitchen({ user, setUser }) {
     [index, setIndex] = useState(null),
     [cart, setCart] = useState(null),
     [orders, setOrders] = useState([]);
-  const [modal, modalSet] = useState(""),
+  const [modal, modalSet] = useState(() => (invitation() ? "groups" : "")),
     [error, fail] = useState(""),
     [live, stream] = useState(null),
     [working, work] = useState(false),
@@ -398,11 +404,27 @@ function Kitchen({ user, setUser }) {
               profile: "Your profile",
               cart: "Your cart",
               orders: "My orders",
+              groups: "Shared meals",
             }[modal]
           }
           kind={modal}
-          close={() => open("")}
+          close={() => {
+            if (modal === "groups") {
+              if (invitation())
+                history.replaceState(null, "", location.pathname);
+              refresh(chat.id).catch(report);
+            }
+            open("");
+          }}
         >
+          {modal === "groups" && (
+            <Groups
+              orders={async () => {
+                await refresh(chat.id);
+                open("orders");
+              }}
+            />
+          )}
           {modal === "nav" && nav}
           {modal === "profile" && (
             <AccountForm

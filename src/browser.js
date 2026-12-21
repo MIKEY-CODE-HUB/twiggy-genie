@@ -58,6 +58,7 @@ export async function requireUser(req, _res, next) {
         requireOrigin(req);
         if (
           !/^\/conversations(?:\/|$)/.test(req.path) &&
+          req.path !== "/restaurants/search" &&
           req.path !== "/groups" &&
           req.path !== "/me/profile"
         )

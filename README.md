@@ -103,7 +103,7 @@ npm test
 npm start
 ```
 
-Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client, checks JavaScript syntax and bundles the React application with Vite. Run it after `npm ci`. `npm test` creates a uniquely named disposable PostgreSQL database, applies all three migrations, seeds twice, runs test files serially, then drops that database. The connection must have `CREATEDB`. Set `TEST_DATABASE_URL` to a separate development connection if needed. Use the npm script so tests run inside that isolation. The smoke script creates a persistent evaluation account and cancelled demo order on the running server. Keep the default simulator timing for smoke testing.
+Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client, checks JavaScript syntax and bundles the React application with Vite. Run it after `npm ci`. `npm test` creates a uniquely named disposable PostgreSQL database, applies all four migrations, seeds twice, runs test files serially, then drops that database. The connection must have `CREATEDB`. Set `TEST_DATABASE_URL` to a separate development connection if needed. Use the npm script so tests run inside that isolation. The smoke script creates a persistent evaluation account and cancelled demo order on the running server. Keep the default simulator timing for smoke testing.
 
 `PORT` defaults to 3000. `TRAVEL_KMPH` defaults to 25 and accepts values from 1 to 200. The JWT key is 32 random bytes represented as 64 hex digits. Generating a different key invalidates previous tokens.
 
@@ -318,7 +318,7 @@ npm run test:browser
 
 | Phase 3 check | Local outcome |
 | --- | --- |
-| Data, lint, build and migration status | Passed. 120 restaurants, 3,000 dishes, typed CSV/JSON parity, 40 intents, three migrations, two seed passes per test database |
+| Data, lint, build and migration status | Passed. 120 restaurants, 3,000 dishes, typed CSV/JSON parity, 40 intents, four migrations, two seed passes per test database |
 | Node suite | 54 passed, zero failed or skipped. Includes 34 earlier checks, a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
 | Browser | Passed in Chrome at 1440×900 and 390×844. Signup, cookie scope, bad login, profile, menu, cart edits, reload, approval, second approval, live order updates, cancellation and history. Also tested the manual path without a provider |
 | Standalone MCP | `npm run smoke` passed all eight tools against `npm start`, including allergen rejection, placement, tracking and cancellation |
@@ -328,10 +328,18 @@ The screenshots below come from Playwright with synthetic account details. The c
 
 [Home](docs/phase-3/home.png) · [Recommendation](docs/phase-3/menu.png) · [Review](docs/phase-3/review.png) · [Mobile review](docs/phase-3/mobile.png) · [Cart receipt](docs/phase-3/cart.png) · [Tracking](docs/phase-3/tracking.png) · [Manual search](docs/phase-3/manual.png)
 
-The runner saves new captures under ignored `verification/screenshots/`. The 40 sample profiles test ingestion. M6 requires separate measured end-to-end intent evaluations. Deployment, voice and group ordering are outside this milestone.
+The runner saves new captures under ignored `verification/screenshots/`. The 40 sample profiles test ingestion. M6 requires separate measured end-to-end intent evaluations. See the completion ledger for later milestones.
 
 ## Speech
 
 On HTTPS or loopback, choose EN · India or हिन्दी, then **Dictate**. Your browser may send audio to its speech service. A single phrase goes into the editable message field. Stop mic discards the capture. Explicit Send still applies, even for “haan”. **Read reply** speaks the latest assistant text on demand. Stop audio interrupts it. Input and playback exclude each other. Browser support, voices, device permissions and network availability vary. Type normally if unavailable.
 
 See [SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) and [SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis). Chrome completed real speech synthesis callbacks on the local app. Physical audibility was not measured. A prerecorded test phrase supplied to Chrome recognition returned unavailable. The separate transcript and permission tests in verification/voice.js use synthetic browser events. To repeat the optional audio check, set SPEECH_WAV to an absolute WAV path when running npm run test:browser.
+
+## Shared meals
+
+Open **Shared meals**, choose an available restaurant, start the meal and copy its one-hour link. A friend signs in on their own device and selects **Join shared meal**. The invitation is in the URL fragment and can be revoked. Never forward a session token. The shared policy combines the strictest diet with all exclusions and shows the organizer's budget. Up to eight people can contribute 12 portions each. Only change your own lines. Refresh meal or wait five seconds for changes.
+
+The organizer reviews the shared total and delivery, confirms the simulation and explicitly approves again above ₹2,000. Track or cancel in My orders. Guests see status on the meal, without personal delivery details. Profile, membership or item changes invalidate old reviews at checkout. The personal cart and the eight external tools stay separate.
+
+[Organizer review](docs/evidence/group-host.png) · [Guest mobile view](docs/evidence/group-member.png). Reproduce against a running app with node verification/groups.js http://127.0.0.1:3000 (creates two accounts and one cancelled simulated order).

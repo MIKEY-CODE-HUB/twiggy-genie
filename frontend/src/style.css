@@ -1398,3 +1398,51 @@ dialog[open] {
     min-height: 38px;
   }
 }
+.group-stack,
+.group-panel,
+.invitation {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.group-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.group-panel,
+.invitation {
+  padding: 16px;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  background: white;
+}
+.invitation {
+  background: var(--light);
+}
+.group-stack p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.group-seat {
+  padding: 9px 0;
+  border-block: 1px solid var(--line);
+}
+.group-stack .group-error {
+  color: #922e14;
+}
+.group-stack .icon {
+  padding: 6px;
+}
+.group-stack .row {
+  flex-wrap: wrap;
+}
+.group-stack .grow {
+  flex: 1 1 45%;
+  min-width: 0;
+}
+.group-stack select,
+.group-stack input {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
