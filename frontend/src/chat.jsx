@@ -1,3 +1,4 @@
+import { Voice } from "./voice.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
@@ -181,12 +182,14 @@ function Exchange({ run, cart, send, busy, limits, orders }) {
   );
 }
 
-function Composer({ busy, available, ask, send }) {
+function Composer({ busy, available, ask, send, reply }) {
+  const field = useRef(null);
+  const [listening, onListen] = useState(false);
   const [value, set] = useState("");
   const label = available ? "Message Genie" : "Search by dish name";
   function submit(e) {
     e.preventDefault();
-    if (!value.trim() || busy) return;
+    if (!value.trim() || busy || listening) return;
     if (available) ask(value.trim());
     else send({ type: "browse", query: { dish_name: value.trim() } });
     set("");
@@ -199,9 +202,19 @@ function Composer({ busy, available, ask, send }) {
           AI chat needs a Gemini key on the server. Menu search is available.
         </div>
       )}
+      {available && (
+        <Voice
+          reply={reply}
+          field={field}
+          busy={busy}
+          change={set}
+          onListen={onListen}
+        />
+      )}
       <form className="composer" onSubmit={submit}>
         {available ? <Sparkles /> : <Search />}
         <textarea
+          ref={field}
           rows={1}
           aria-label={label}
           placeholder={
@@ -220,7 +233,7 @@ function Composer({ busy, available, ask, send }) {
         <button
           className="primary"
           aria-label={available ? "Send message" : "Search dishes"}
-          disabled={!value.trim() || busy}
+          disabled={!value.trim() || busy || listening}
         >
           {busy ? <LoaderCircle className="spin" /> : <ArrowUp />}
         </button>
@@ -305,6 +318,9 @@ export function Chat({
         </div>
       </div>
       <Composer
+        reply={
+          chat.runs.at(-1)?.messages.find((m) => m.role === "ASSISTANT")?.text
+        }
         key={[chat.id, chat.pending?.id, chat.pending?.stage].join("-")}
         busy={busy}
         available={index.available}

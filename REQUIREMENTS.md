@@ -14,7 +14,7 @@ Local means the same-origin app with PostgreSQL and authenticated MCP on loopbac
 | G1 | routes.js NDJSON, planning.js, chat.jsx | Local stream and real tool activity | Pending |
 | G2 | memory.js, agent.test.js | Delivered-only local tests | Pending |
 | G3 | order-stream.js and order timeline | Live browser SSE on loopback | Pending |
-| Speech input/output | Browser | Pending | Pending |
+| Speech input/output | [Controls](docs/evidence/voice.png), voice.jsx, verification/voice.js | Implemented. Synthesis completed, synthetic transcript and denial passed. Actual recognizer returned unavailable | Pending |
 | Hinglish | planning.js, turn.js | Live add and preview, broader checks pending | Pending |
 | Shared link | Group cart | Pending | Pending |
 | Context | IST ranking | Pending | Pending |

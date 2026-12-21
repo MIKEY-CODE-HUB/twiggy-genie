@@ -1345,3 +1345,56 @@ dialog[open] {
     transition: none !important;
   }
 }
+
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--leaf);
+  margin: 0 0 7px;
+}
+.voice button,
+.voice select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  width: auto;
+  min-height: 34px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.voice svg {
+  width: 16px;
+  height: 16px;
+}
+.voice button:hover,
+.voice button[aria-pressed="true"] {
+  background: #ffe5d3;
+  color: #7e3414;
+}
+.voice span {
+  color: var(--muted);
+  padding: 0 5px;
+}
+.bubble,
+.answer,
+.dish h3 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 500px) {
+  .voice {
+    gap: 2px;
+    font-size: 12px;
+  }
+  .voice button,
+  .voice select {
+    padding: 4px 6px;
+    min-height: 38px;
+  }
+}

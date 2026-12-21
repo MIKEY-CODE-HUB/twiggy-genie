@@ -1,3 +1,4 @@
+import { voiceCheck } from "./voice.js";
 import { once } from "node:events";
 import { mkdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -44,10 +45,11 @@ const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL ?? "chrome",
   headless: true,
 });
-const page = await browser.newPage({
+const context = await browser.newContext({
   viewport: { width: 1440, height: 900 },
   reducedMotion: "reduce",
 });
+const page = await context.newPage();
 page.setDefaultTimeout(10000);
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -159,6 +161,8 @@ try {
   await button("Confirm simulated order").waitFor();
   await visible("2 × Mysore Masala Dosa");
   await shot("review");
+  await voiceCheck(page, base);
+  assert.equal(await db.order.count(), 0);
   await page.setViewportSize({ width: 390, height: 844 });
   await shot("mobile");
   await click("Cart, 2 items");

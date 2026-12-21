@@ -329,3 +329,9 @@ The screenshots below come from Playwright with synthetic account details. The c
 [Home](docs/phase-3/home.png) · [Recommendation](docs/phase-3/menu.png) · [Review](docs/phase-3/review.png) · [Mobile review](docs/phase-3/mobile.png) · [Cart receipt](docs/phase-3/cart.png) · [Tracking](docs/phase-3/tracking.png) · [Manual search](docs/phase-3/manual.png)
 
 The runner saves new captures under ignored `verification/screenshots/`. The 40 sample profiles test ingestion. M6 requires separate measured end-to-end intent evaluations. Deployment, voice and group ordering are outside this milestone.
+
+## Speech
+
+On HTTPS or loopback, choose EN · India or हिन्दी, then **Dictate**. Your browser may send audio to its speech service. A single phrase goes into the editable message field. Stop mic discards the capture. Explicit Send still applies, even for “haan”. **Read reply** speaks the latest assistant text on demand. Stop audio interrupts it. Input and playback exclude each other. Browser support, voices, device permissions and network availability vary. Type normally if unavailable.
+
+See [SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) and [SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis). Chrome completed real speech synthesis callbacks on the local app. Physical audibility was not measured. A prerecorded test phrase supplied to Chrome recognition returned unavailable. The separate transcript and permission tests in verification/voice.js use synthetic browser events. To repeat the optional audio check, set SPEECH_WAV to an absolute WAV path when running npm run test:browser.
