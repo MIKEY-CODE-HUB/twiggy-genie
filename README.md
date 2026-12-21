@@ -343,3 +343,7 @@ Open **Shared meals**, choose an available restaurant, start the meal and copy i
 The organizer reviews the shared total and delivery, confirms the simulation and explicitly approves again above ₹2,000. Track or cancel in My orders. Guests see status on the meal, without personal delivery details. Profile, membership or item changes invalidate old reviews at checkout. The personal cart and the eight external tools stay separate.
 
 [Organizer review](docs/evidence/group-host.png) · [Guest mobile view](docs/evidence/group-member.png). Reproduce against a running app with node verification/groups.js http://127.0.0.1:3000 (creates two accounts and one cancelled simulated order).
+
+## Time-of-day picks
+
+Start a new chat and choose the current meal window. [Example from the local browser](docs/evidence/moment.png). Five India-time windows start at 05:00, 11:00, 16:00, 19:00 and 23:00. The server searches a preferred dish, then a cuisine, then a broader fallback if needed. Actual MCP results still enforce city, availability, profile, active cart restaurant, remaining budget, quantity, spice and ETA. This is a suggestion only. It uses no weather service or model tokens.

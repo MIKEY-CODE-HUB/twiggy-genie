@@ -235,6 +235,7 @@ function Kitchen({ user, setUser }) {
         cancel: "Cancel order",
         menu: "See menu",
         usual: "My usual",
+        moment: "Suggestions for now",
       }[payload.action.type];
     const tools = new Map();
     let answer = "";

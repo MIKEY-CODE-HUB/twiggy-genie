@@ -16,7 +16,7 @@ const action = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("browse"), query: searchInput }),
   z.strictObject({ type: z.literal("menu"), query: menuInput }),
   z.strictObject({ type: z.literal("cancel"), ...orderInput.shape }),
-  ...["preview", "approve", "usual"].map((type) =>
+  ...["preview", "approve", "usual", "moment"].map((type) =>
     z.strictObject({ type: z.literal(type) }),
   ),
 ]);
@@ -54,6 +54,8 @@ function label({ action, text }) {
           swap: "Swap dish",
         }[action.edit.operation] ?? "Add to cart · " + action.edit.dish_id
       );
+    case "moment":
+      return "Suggestions for now";
     case "usual":
       return "My usual";
     case "preview":

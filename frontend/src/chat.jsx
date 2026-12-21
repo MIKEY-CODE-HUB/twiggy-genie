@@ -1,3 +1,4 @@
+import { moment } from "../../shared/moments.js";
 import { Voice } from "./voice.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -101,6 +102,14 @@ function Welcome({ usual, send, busy, profile, available, ask }) {
           Check my usual · {usual.name} ({usual.count} delivered orders)
         </button>
       )}
+      <button
+        className="usual row"
+        disabled={busy}
+        onClick={() => send({ type: "moment" })}
+      >
+        <Clock3 size={16} />
+        {moment().label} picks · India time
+      </button>
       <h4>Explore cuisines</h4>
       <div className="cuisines">
         {["South Indian", "North Indian", "Healthy", "Desserts"].map(

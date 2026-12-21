@@ -128,3 +128,17 @@ test("cheap, vegetarian and fast on different dishes cannot produce a match", ()
     "D0001",
   );
 });
+
+test("Indian meal windows follow IST through the UTC date boundary", async () => {
+  const { moment } = await import("../shared/moments.js");
+  const labels = ["23:30", "05:30", "10:30", "13:30", "17:30"].map(
+    (h) => moment(new Date("2026-12-21T" + h + ":00Z")).label,
+  );
+  assert.deepEqual(labels, [
+    "Breakfast",
+    "Lunch",
+    "Evening snack",
+    "Dinner",
+    "Late snack",
+  ]);
+});

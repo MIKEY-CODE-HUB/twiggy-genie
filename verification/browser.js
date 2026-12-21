@@ -262,6 +262,10 @@ try {
   await page.reload();
   await visible("delivered · Simulated");
   console.log("PASS older conversation selected and restored on reload");
+  await click("New chat");
+  await page.getByRole("button", { name: /picks · India time/ }).click();
+  await page.locator(".exchange .dish").first().waitFor();
+  await shot("moment");
   await checkGroups(browser, manual);
   assert.deepEqual(errors, []);
   console.log(

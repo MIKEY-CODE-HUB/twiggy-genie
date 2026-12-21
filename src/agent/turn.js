@@ -1,3 +1,4 @@
+import { moment } from "../../shared/moments.js";
 import { db } from "../db.js";
 import { ServiceError, conflict } from "../errors.js";
 import { dispatch } from "./dispatch.js";
@@ -152,6 +153,31 @@ async function manual(ctx, action) {
     return result.items.length
       ? "Cart updated. Your total is " + money(result.total_paise) + "."
       : "Your cart is empty.";
+  }
+  if (type === "moment") {
+    const { label, cuisine, dish } = moment();
+    const scope = ctx.cart.restaurant_name
+      ? { restaurant_name: ctx.cart.restaurant_name }
+      : {};
+    for (const filter of [{ dish_name: dish }, { cuisine }, {}]) {
+      const args = planArgs(ctx, "search_restaurants", { ...scope, ...filter });
+      const result = await dispatch(ctx, "search_restaurants", args);
+      if (result.error) return explain(result.error);
+      remember(ctx, "search_restaurants", result);
+      if (ctx.state.options.length) {
+        const reason = filter.dish_name ?? filter.cuisine;
+        return (
+          label +
+          " · India time. " +
+          (reason
+            ? "I looked for " +
+              reason +
+              " options that fit your current limits."
+            : "My first picks didn’t fit. Here are other available choices within your limits.")
+        );
+      }
+    }
+    return "No eligible suggestions fit the current cart and limits.";
   }
   if (type === "usual") return usual(ctx);
   const tool = type === "browse" ? "search_restaurants" : "get_menu";

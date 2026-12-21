@@ -863,3 +863,31 @@ test("holdout: Paneer ki jagah kuch aur, then choose a mild replacement from the
   assert.equal(c.effective.max_spice, 2);
   assert.equal(c.total_paise, 28600);
 });
+
+test("time-based suggestions come from eligible MCP rows under remaining cart, ETA and allergy limits", async (t) => {
+  const s = await suite(t, null, 700);
+  await s.act("edit", {
+    edit: {
+      dish_id: "D0001",
+      constraints: { max_eta_minutes: 36, max_spice: 4 },
+    },
+  });
+  const events = await s.act("moment");
+  const results = events.filter(
+    (e) => e.event === "tool_completed" && e.data.name === "search_restaurants",
+  );
+  const options = results.at(-1).data.result.restaurants;
+  assert.ok(options.length);
+  for (const r of options) {
+    assert.equal(r.id, "R001");
+    const d = r.matching_dish;
+    assert.ok(
+      d.eligible &&
+        d.price_paise <= 35700 &&
+        d.eta_minutes <= 36 &&
+        d.spice_level <= 4 &&
+        !d.allergens.includes("peanut"),
+    );
+  }
+  assert.equal((await s.cart()).total_paise, 34300);
+});
