@@ -9,7 +9,7 @@ Local means the same-origin app with PostgreSQL and authenticated MCP on loopbac
 | M3 · MCP 20 | mcp.js, scripts/smoke.js, integration.test.js | Real SDK, eight tools locally, Inspector pending | Pending |
 | M4 · Agent 20 | src/agent, verification/live-browser.js | Verified live AI on loopback, including quantity correction | Pending |
 | M5 · Guardrails 15 | policy.js, checkout.js, dispatch.js, turn.js, agent.test.js | Local edge tests and live stale approval 409 | Pending |
-| M6 · Evals 10 | Official 40, minimum 25 | Pending | Pending |
+| M6 · Evals 10 | [Runner and scoring](EVALUATION.md) | Implemented. Two clarification cases verified locally with zero generations. Full run pending | Pending |
 | Engineering 10 | npm test, lint, build, migrations, README, ARCHITECTURE | Baseline tested, final checks pending | Pending |
 | G1 | routes.js NDJSON, planning.js, chat.jsx | Local stream and real tool activity | Pending |
 | G2 | memory.js, agent.test.js | Delivered-only local tests | Pending |

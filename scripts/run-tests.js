@@ -29,6 +29,19 @@ const run = (command, args, live = false) => {
   if (child.status !== 0)
     throw new Error(command + " " + args.join(" ") + " failed");
 };
+if (
+  process.argv[2] === "eval" &&
+  process.argv
+    .slice(3)
+    .some((arg) => arg === "--base" || arg.startsWith("--base="))
+) {
+  const child = spawnSync(
+    process.execPath,
+    ["scripts/eval/run.js", ...process.argv.slice(3)],
+    { stdio: "inherit" },
+  );
+  process.exit(child.status ?? 1);
+}
 await admin.connect();
 try {
   await admin.query('CREATE DATABASE "' + name + '"');
@@ -37,7 +50,13 @@ try {
     run(process.execPath, ["node_modules/.bin/prisma", "migrate", "deploy"]);
     run(process.execPath, ["scripts/seed.js"]);
     run(process.execPath, ["scripts/seed.js"]);
-    if (process.argv[2] === "live-browser")
+    if (process.argv[2] === "eval")
+      run(
+        process.execPath,
+        ["scripts/eval/run.js", ...process.argv.slice(3)],
+        true,
+      );
+    else if (process.argv[2] === "live-browser")
       run(process.execPath, ["verification/live-browser.js"], true);
     else if (process.argv[2] === "browser")
       run(process.execPath, ["verification/browser.js"]);

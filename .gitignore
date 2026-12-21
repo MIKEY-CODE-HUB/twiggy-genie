@@ -8,3 +8,4 @@ coverage/
 *.log
 frontend/dist/
 verification/screenshots/
+verification/runs/
