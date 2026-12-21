@@ -84,7 +84,10 @@ async function review(s, dish, qty) {
 
 test("real MCP discovery, provider continuation and adversarial placement request", async (t) => {
   const model = scripted(
-    fn("search_restaurants", { restaurant_name: "Chaat Hub 1" }),
+    fn("search_restaurants", {
+      restaurant_name: "Chaat Hub 1",
+      dish_name: "Mysore Masala Dosa",
+    }),
     fn("add_to_cart", { dish_id: "D0001" }),
     fn("preview_order"),
     fn("place_order", { confirmation_id: randomUUID(), high_value_ack: true }),
@@ -399,4 +402,241 @@ test("missing configuration, quota, opaque signatures and partial calls", async 
     ]),
     { code: "MODEL_INCOMPLETE" },
   );
+});
+
+test("formatted prices, additional search limits, manual add and Hinglish edits use one ceiling", async (t) => {
+  const s = await suite(
+    t,
+    scripted(
+      fn("get_menu", {
+        restaurant_id: "R001",
+        max_spice: 4,
+        allergens: ["milk"],
+      }),
+      "Which dosa?",
+    ),
+    1500,
+  );
+  await s.turn({ text: "Do you have dosa within ₹1,200 in 40 minutes?" });
+  const state = (await s.chat()).state;
+  assert.equal(state.quantity, 1);
+  assert.deepEqual(state.limits, {
+    max_total_paise: 120000,
+    max_eta_minutes: 40,
+    max_spice: 4,
+    allergens: ["dairy"],
+  });
+  const pending = await review(s);
+  assert.deepEqual(pending.quote.cart.constraints, state.limits);
+  await s.turn({ text: "Haan, lekin do kar do" });
+  assert.equal((await s.chat()).pending.quote.total_paise, 68600);
+  assert.equal((await s.orders()).orders.length, 0);
+  const contents = await s.turn({ text: "What is in my cart?" });
+  assert.match(contents.at(-1).data.text, /2 × Mysore Masala Dosa/);
+});
+
+test("atomic less-spicy swap, removal and denial of model clear or ungrounded items", async (t) => {
+  const s = await suite(
+    t,
+    scripted(
+      fn("get_menu", {
+        restaurant_id: "R001",
+        max_spice: 3,
+        dish_name: "Idli Sambar (Regular)",
+      }),
+      fn("add_to_cart", {
+        operation: "swap",
+        dish_id: "D0001",
+        replacement_dish_id: "D0013",
+      }),
+      "Review the cart.",
+      fn("add_to_cart", { operation: "clear" }),
+      "Done!",
+      fn("add_to_cart", { dish_id: "D0003" }),
+      "Done!",
+      fn("add_to_cart", { operation: "remove", dish_id: "D0013" }),
+      "Check the cart.",
+    ),
+  );
+  await s.turn({
+    action: {
+      type: "edit",
+      edit: {
+        dish_id: "D0001",
+        quantity: 2,
+        constraints: { max_eta_minutes: 60, max_total_paise: 80000 },
+      },
+    },
+  });
+  await s.turn({ text: "Swap my dosa for less spicy Idli Sambar (Regular)" });
+  const cart = await s.cart();
+  assert.equal(cart.items[0].quantity, 2);
+  assert.equal(cart.items[0].dish_id, "D0013");
+  assert.equal(cart.constraints.max_total_paise, 80000);
+  for (const code of ["EXPLICIT_ACTION_REQUIRED", "UNKNOWN_DISH_REFERENCE"]) {
+    const events = await s.turn({ text: "Show other options" });
+    assert.equal(
+      events.find((e) => e.event === "tool_failed").data.error_code,
+      code,
+    );
+    assert.deepEqual(await s.cart(), cart);
+  }
+  await s.turn({ text: "Remove that idli" });
+  assert.equal((await s.cart()).items.length, 0);
+});
+
+test("an empty exact restaurant search cannot become a fabricated recommendation", async (t) => {
+  const s = await suite(
+    t,
+    scripted(
+      fn("search_restaurants", { restaurant_name: "Spice House 7" }),
+      "Try the fictional special!",
+    ),
+  );
+  const events = await s.turn({ text: "Find Spice House 7" });
+  assert.match(events.at(-1).data.text, /No eligible match/);
+  assert.doesNotMatch(JSON.stringify(events), /fictional special/);
+});
+
+test("an invalid provider key is reported without leaking the provider response", async (t) => {
+  const original = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (url, init) => {
+    const address = new URL(url.url ?? url);
+    if (address.hostname === "127.0.0.1") return original(url, init);
+    requests.push(address.pathname);
+    return Response.json(
+      {
+        error: {
+          message: "sensitive upstream detail",
+          code: 403,
+          status: "PERMISSION_DENIED",
+        },
+      },
+      { status: 403 },
+    );
+  };
+  try {
+    const provider = gemini({
+      GEMINI_API_KEY: "offline-test-only",
+      GEMINI_MODEL: "gemini-3.8-flash",
+    });
+    const s = await suite(t, provider);
+    const events = await s.turn({ text: "What should I try?" });
+    assert.equal(events.at(-1).data.code, "GEMINI_CONFIG");
+    assert.doesNotMatch(
+      JSON.stringify(events),
+      /sensitive upstream|offline-test/,
+    );
+    assert.equal(requests.length, 1);
+    assert.match(requests[0], /gemini-3\.8-flash:streamGenerateContent/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+// Exercise the installed Google SDK's JSON conversion + streaming parser offline.
+// Local MCP HTTP traffic remains real. No request leaves the test machine.
+test("Google SDK offline wire format preserves signatures, call IDs and multi-turn history", async (t) => {
+  const requests = [],
+    original = globalThis.fetch;
+  const replies = [
+    [
+      {
+        functionCall: {
+          id: "menu001",
+          name: "get_menu",
+          args: { restaurant_id: "R001", eligible_only: true },
+        },
+        thoughtSignature: "c2lnbmF0dXJl",
+      },
+    ],
+    [{ text: "What would you like?" }],
+    [
+      {
+        functionCall: {
+          id: "add001",
+          name: "add_to_cart",
+          args: { dish_id: "D0001" },
+        },
+        thoughtSignature: "c2lnbmF0dXJl",
+      },
+    ],
+    [{ text: "Review the cart." }],
+  ];
+  globalThis.fetch = async (url, init) => {
+    const address = new URL(url.url ?? url);
+    if (address.hostname === "127.0.0.1") return original(url, init);
+    requests.push(JSON.parse(init?.body ?? (await url.text())));
+    const payload = {
+      candidates: [
+        {
+          content: { role: "model", parts: replies.shift() },
+          finishReason: "STOP",
+        },
+      ],
+      usageMetadata: { totalTokenCount: 43 },
+      modelVersion: "test-wire-only",
+    };
+    return new Response("data: " + JSON.stringify(payload) + "\n\n", {
+      headers: { "Content-Type": "text/event-stream" },
+    });
+  };
+  try {
+    const model = gemini({
+      GEMINI_API_KEY: "offline-test-only",
+      GEMINI_MODEL: "gemini-3.8-flash",
+    });
+    const s = await suite(t, model);
+    const first = await s.turn({ text: "See the menu for R001" });
+    assert.equal(first.at(-1).event, "turn_completed");
+    const second = await s.turn({ text: "Add one Mysore Masala Dosa" });
+    assert.equal(second.at(-1).event, "turn_completed");
+    assert.equal(requests.length, 4);
+    const declaration = requests[0].tools[0].functionDeclarations.find(
+      (d) => d.name === "get_menu",
+    );
+    assert.ok(declaration.parametersJsonSchema.properties.restaurant_id);
+    const history = requests[3].contents;
+    const signature = history.find(
+      (x) => x.parts[0].functionCall?.id === "menu001",
+    ).parts[0].thoughtSignature;
+    assert.equal(signature, "c2lnbmF0dXJl");
+    assert.equal(history.at(-1).parts[0].functionResponse.id, "add001");
+    assert.doesNotMatch(
+      JSON.stringify([first, second, await s.chat()]),
+      /c2lnbmF0dXJl|offline-test-only|test-wire-only/,
+    );
+    assert.equal((await s.cart()).total_paise, 34300);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("model removal without a request is denied and a repeated model edit cannot increment twice", async (t) => {
+  const s = await suite(
+    t,
+    scripted(
+      [
+        fn("add_to_cart", { dish_id: "D0001" }, "one"),
+        fn("add_to_cart", { quantity: 1, dish_id: "D0001" }, "two"),
+      ],
+      "All done!",
+      fn("add_to_cart", { operation: "remove", dish_id: "D0001" }),
+      "Removed!",
+    ),
+  );
+  const events = await s.turn({ text: "Add D0001" });
+  assert.equal(
+    events.find((e) => e.event === "tool_failed").data.error_code,
+    "DUPLICATE_MUTATION",
+  );
+  const no = await s.turn({
+    text: "Don't remove my dosa. What else is available?",
+  });
+  assert.equal(
+    no.find((e) => e.event === "tool_failed").data.error_code,
+    "EXPLICIT_ACTION_REQUIRED",
+  );
+  assert.equal((await s.cart()).items[0].quantity, 1);
 });

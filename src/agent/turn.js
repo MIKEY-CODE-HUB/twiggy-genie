@@ -3,12 +3,23 @@ import { ServiceError, conflict } from "../errors.js";
 import { dispatch } from "./dispatch.js";
 import { advanceApproval, rememberQuote, publicAction } from "./store.js";
 import { memory } from "./memory.js";
-import { plan, remember, units, limitsFromText } from "./planning.js";
+import {
+  plan,
+  planArgs,
+  remember,
+  units,
+  limitsFromText,
+  merge,
+} from "./planning.js";
 
 import { isApproval } from "../../shared/approval.js";
 export { isApproval };
 
 const messages = {
+  UNKNOWN_DISH_REFERENCE:
+    "Which menu item do you mean? Please choose a dish from the current menu.",
+  DUPLICATE_MUTATION:
+    "I stopped a repeated edit. Check the quantity in your cart.",
   DIET_VIOLATION: "That dish conflicts with your diet.",
   ALLERGEN_VIOLATION: "That dish lists an allergen you exclude.",
   CART_RESTAURANT_CONFLICT:
@@ -94,7 +105,11 @@ async function approve(ctx) {
 }
 
 async function alternatives(ctx, quantity, remaining) {
-  const { max_total_paise, ...limits } = ctx.cart.constraints;
+  ctx.state.quantity = quantity;
+  const { max_total_paise, ...limits } = merge(
+    ctx.cart.constraints,
+    ctx.state.limits ?? {},
+  );
   const cap = Math.min(
     max_total_paise ?? Infinity,
     ctx.cart.effective.max_total_paise,
@@ -128,7 +143,8 @@ async function manual(ctx, action) {
       : "The simulated order is cancelled.";
   }
   if (type === "edit") {
-    const result = await dispatch(ctx, "add_to_cart", action.edit, {
+    const args = planArgs(ctx, "add_to_cart", action.edit);
+    const result = await dispatch(ctx, "add_to_cart", args, {
       explicit: true,
     });
     if (result.error) return explain(result.error);
@@ -138,8 +154,8 @@ async function manual(ctx, action) {
       : "Your cart is empty.";
   }
   if (type === "usual") return usual(ctx);
-  const args = action.query ?? {};
   const tool = type === "browse" ? "search_restaurants" : "get_menu";
+  const args = planArgs(ctx, tool, action.query);
   const result = await dispatch(ctx, tool, args);
   if (result.error) return explain(result.error);
   remember(ctx, tool, result);
@@ -152,19 +168,27 @@ async function usual(ctx) {
   const favorite = await memory(ctx.run.user_id);
   if (!favorite)
     return "I can’t identify one usual dish from your delivered orders yet. Which dish do you mean?";
-  const args = { restaurant_id: favorite.restaurant_id, eligible_only: true };
+  if (
+    ctx.cart.restaurant_id &&
+    ctx.cart.restaurant_id !== favorite.restaurant_id
+  )
+    return explain("CART_RESTAURANT_CONFLICT");
+  ctx.state.quantity = 1;
+  const args = planArgs(ctx, "get_menu", {
+    restaurant_id: favorite.restaurant_id,
+    dish_name: favorite.name,
+    eligible_only: true,
+  });
   const result = await dispatch(ctx, "get_menu", args);
   if (result.error) return explain(result.error);
   const item = result.dishes.find((d) => d.id === favorite.dish_id);
   if (
     !item ||
-    ctx.cart.total_paise + item.price_paise >
-      ctx.cart.effective.max_total_paise ||
-    (ctx.cart.restaurant_id &&
-      ctx.cart.restaurant_id !== favorite.restaurant_id)
+    ctx.cart.violations.length ||
+    ctx.cart.total_paise + item.price_paise > ctx.cart.effective.max_total_paise
   )
     return "Your usual dish doesn’t fit the current menu, cart or spending limit. Would you like another option?";
-  remember(ctx, "get_menu", result);
+  remember(ctx, "get_menu", { ...result, dishes: [item] });
   ctx.state.usual_id = item.id;
   return (
     item.name +
@@ -187,6 +211,7 @@ export async function executeTurn(ctx, input) {
   const current = await dispatch(ctx, "view_cart");
   if (current.error)
     throw new ServiceError(502, explain(current.error), current.error);
+  ctx.state.awaiting = null;
   if (action) return manual(ctx, action);
   if (!ctx.model)
     throw new ServiceError(
@@ -194,9 +219,19 @@ export async function executeTurn(ctx, input) {
       "Gemini setup is required. Browse the menu or use your cart instead.",
       "AI_CONFIG_REQUIRED",
     );
-  ctx.state.awaiting = null;
   if (isApproval(text))
     return "There’s no active review attached to this reply. What would you like to change or review?";
+  if (
+    /^(?:what(?:'s| is) in my cart|show (?:me )?my cart|cart mein kya hai)[.!?]*$/i.test(
+      text,
+    )
+  ) {
+    return current.items.length
+      ? current.items.map((i) => i.quantity + " × " + i.name).join(", ") +
+          " · " +
+          money(current.total_paise)
+      : explain("CART_EMPTY");
+  }
   if (/^(?:my usual|order my usual|mera usual|wahi purana)[.!?]*$/i.test(text))
     return usual(ctx);
   if (
@@ -209,7 +244,7 @@ export async function executeTurn(ctx, input) {
   }
   const quantity = units(text);
   const editQuantity =
-    /\b(make it|make that|change it to|quantity|kar do|kar dena)\b/i.test(
+    /^(?:(?:yes|haan|please)[, ]+)?(?:(?:but|lekin) )?(?:(?:make it|make that|change it to|quantity) \w+|(?:isko )?\w+ kar (?:do|dena))(?: please)?[.!]*$/i.test(
       text,
     ) && quantity;
   if (editQuantity) {
@@ -266,26 +301,39 @@ export async function executeTurn(ctx, input) {
           ".";
   }
   ctx.state.quantity = quantity ?? ctx.state.quantity ?? 1;
-  ctx.state.limits = limitsFromText(text, ctx.state.limits ?? {});
   ctx.swapping = /\b(swap|replace|instead|badlo)\b/i.test(text);
-  if (ctx.state.limits.max_total_paise > ctx.profile.budget_paise) {
-    ctx.state.limits.max_total_paise = ctx.profile.budget_paise;
+  if (limitsFromText(text, {}).max_total_paise > ctx.profile.budget_paise) {
     return (
       "Your saved budget is " +
       money(ctx.profile.budget_paise) +
       ". You can change it in Profile or ask for something within that amount."
     );
   }
+  ctx.state.limits = limitsFromText(text, ctx.state.limits ?? {});
   const answer = await plan(ctx, text);
   if (ctx.preview || (ctx.edited && ctx.pending && ctx.cart.items.length))
     return review(ctx);
   if (ctx.failed === "BUDGET_EXCEEDED" && !ctx.edited)
     return alternatives(ctx, ctx.state.quantity, current.total_paise);
   if (ctx.failed && !ctx.edited) return explain(ctx.failed);
+  if (ctx.edited && ctx.failed)
+    return (
+      "Some changes went through. " +
+      explain(ctx.failed) +
+      " Your cart total is " +
+      money(ctx.cart.total_paise) +
+      "."
+    );
   if (ctx.edited)
     return (
       "Cart updated. Your current total is " + money(ctx.cart.total_paise) + "."
     );
+  if (ctx.emptySearch) {
+    ctx.state.awaiting = "preference";
+    return ctx.hi
+      ? "In filters ke saath koi eligible match nahi mila. Koi aur dish ya cuisine dekhein?"
+      : "No eligible match for that search in the current catalogue. Would you like to try a different dish or cuisine?";
+  }
   if (answer.endsWith("?")) ctx.state.awaiting = "clarification";
   return (
     answer || "Check the current cart or choose a menu option to continue."

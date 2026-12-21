@@ -32,7 +32,8 @@ function checks(cart, dish, restaurant, extra = {}) {
   const blocked = allergens.filter((a) =>
     items.some((item) => item.allergens.includes(a)),
   );
-  const total = cart.total_paise + (dish?.price_paise ?? 0);
+  const total =
+    cart.total_paise + (dish?.price_paise ?? 0) * (extra.quantity ?? 1);
   const budget = Math.min(
     limits.max_total_paise,
     extra.max_total_paise ?? Infinity,
@@ -129,10 +130,13 @@ export function Receipt({ cart, dish, restaurant, extra, expand = false }) {
 
 export function Matches({ result, cart, send, limits, busy }) {
   const [count, more] = useState(2);
+  const quantity = limits.quantity ?? 1;
   const rows = (
     result.restaurants?.map((r) => [r, r.matching_dish]) ??
     result.dishes.map((d) => [result.restaurant, d])
-  ).filter(([, d]) => d.eligible);
+  ).filter(
+    ([, d]) => d.eligible && (!limits.usual_id || d.id === limits.usual_id),
+  );
   if (!rows.length) return null;
   return (
     <div className="matches">
@@ -181,13 +185,15 @@ export function Matches({ result, cart, send, limits, busy }) {
                 <button
                   disabled={busy || blocked}
                   className="add"
-                  aria-label={"Add " + d.name}
+                  aria-label={
+                    "Add " + (quantity > 1 ? quantity + " × " : "") + d.name
+                  }
                   onClick={() =>
-                    send({ type: "edit", edit: { dish_id: d.id, quantity: 1 } })
+                    send({ type: "edit", edit: { dish_id: d.id, quantity } })
                   }
                 >
                   <Plus size={14} />
-                  Add
+                  Add{quantity > 1 ? " " + quantity : ""}
                 </button>
               </div>
             </div>

@@ -249,6 +249,14 @@ try {
   console.log(
     "PASS separate high-value review and approval, explicit cancellation",
   );
+  await page
+    .locator(".history button")
+    .filter({ hasText: "Mysore Masala Dosa dikhao" })
+    .click();
+  await visible("delivered · Simulated");
+  await page.reload();
+  await visible("delivered · Simulated");
+  console.log("PASS older conversation selected and restored on reload");
   assert.deepEqual(errors, []);
   console.log(
     "PASS manual keyless ordering, screenshots, no browser exceptions",

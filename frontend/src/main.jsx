@@ -137,7 +137,11 @@ function Kitchen({ user, setUser }) {
       api("cart"),
       api("orders"),
     ]);
-    id ??= list.conversations[0]?.id;
+    // Per-tab convenience only. The API still authorizes the conversation.
+    const previous = sessionStorage.getItem("twiggy_chat");
+    id ??=
+      list.conversations.find((c) => c.id === previous)?.id ??
+      list.conversations[0]?.id;
     if (!id) {
       const initial = await api("conversations", {});
       list.conversations.push(initial);
@@ -145,6 +149,7 @@ function Kitchen({ user, setUser }) {
     }
     const detail = await api("conversations/" + id);
     if (request !== sequence.current) return;
+    sessionStorage.setItem("twiggy_chat", id);
     setIndex(list);
     setCart(current);
     setOrders(history.orders);
@@ -285,6 +290,7 @@ function Kitchen({ user, setUser }) {
   async function logout() {
     try {
       await api("browser/logout", {});
+      sessionStorage.removeItem("twiggy_chat");
       setUser(null);
     } catch (e) {
       report(e);

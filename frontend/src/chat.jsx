@@ -284,7 +284,11 @@ export function Chat({
               key={run.id}
               run={run}
               cart={cart}
-              limits={chat.state.limits}
+              limits={{
+                ...chat.state.limits,
+                quantity: run === runs.at(-1) ? chat.state.quantity : 1,
+                usual_id: run === runs.at(-1) ? chat.state.usual_id : null,
+              }}
               send={send}
               busy={busy}
               orders={orders}
@@ -301,7 +305,7 @@ export function Chat({
         </div>
       </div>
       <Composer
-        key={chat.id}
+        key={[chat.id, chat.pending?.id, chat.pending?.stage].join("-")}
         busy={busy}
         available={index.available}
         ask={ask}

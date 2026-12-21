@@ -140,12 +140,24 @@ export async function dispatch(ctx, name, args = {}, options = {}) {
     !options.explicit
   )
     denied = "EXPLICIT_ACTION_REQUIRED";
-  if (
-    options.model &&
-    name === "add_to_cart" &&
-    args?.operation === "constraints"
-  )
-    denied = "EXPLICIT_ACTION_REQUIRED";
+  if (options.model && valid && name === "add_to_cart") {
+    if (
+      args.operation === "constraints" ||
+      (args.operation === "remove" && !ctx.removing) ||
+      (args.operation === "swap" && !ctx.swapping)
+    )
+      denied = "EXPLICIT_ACTION_REQUIRED";
+    if (
+      !denied &&
+      (!ctx.referenced.has(args.dish_id) ||
+        (args.replacement_dish_id &&
+          !ctx.referenced.has(args.replacement_dish_id)))
+    )
+      denied = "UNKNOWN_DISH_REFERENCE";
+    if (ctx.changed?.has(args.dish_id)) denied = "DUPLICATE_MUTATION";
+  }
+  if (options.model && ctx.failed && mutations.has(name))
+    denied = "PRIOR_ACTION_FAILED";
   if (ctx.unknown && mutations.has(name)) denied = "OUTCOME_UNKNOWN";
   if (
     options.model &&
@@ -231,6 +243,9 @@ export async function dispatch(ctx, name, args = {}, options = {}) {
   if (name === "view_cart" || name === "add_to_cart") {
     ctx.cart = result;
     if (name === "add_to_cart") {
+      ctx.changed ??= new Set();
+      ctx.changed.add(args.dish_id);
+      if (args.replacement_dish_id) ctx.changed.add(args.replacement_dish_id);
       ctx.emit("cart_updated", result);
       ctx.edited = true;
     }
