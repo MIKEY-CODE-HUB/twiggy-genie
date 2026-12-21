@@ -347,3 +347,15 @@ The organizer reviews the shared total and delivery, confirms the simulation and
 ## Time-of-day picks
 
 Start a new chat and choose the current meal window. [Example from the local browser](docs/evidence/moment.png). Five India-time windows start at 05:00, 11:00, 16:00, 19:00 and 23:00. The server searches a preferred dish, then a cuisine, then a broader fallback if needed. Actual MCP results still enforce city, availability, profile, active cart restaurant, remaining budget, quantity, spice and ETA. This is a suggestion only. It uses no weather service or model tokens.
+
+## MCP Inspector
+
+Verified on loopback with the official MCP Inspector CLI 2.20.0 and Node 22.23.4. Discovery listed all eight tools. An authenticated get_menu for R001 returned D0001, Mysore Masala Dosa at 34,300 paise. Run this in another shell with the API running.
+
+~~~sh
+inspector_dir=$(mktemp -d)
+npm install --prefix "$inspector_dir" --no-audit --no-fund @modelcontextprotocol/inspector@2.20.0 node@22.23.4
+PATH="$inspector_dir/node_modules/.bin:$PATH" node scripts/inspector.js http://127.0.0.1:3000
+~~~
+
+The wrapper issues a fresh evaluation token and uses a temporary mode-0600 client configuration with transport http, URL /mcp and Authorization set to Bearer <token>. It removes the file after both calls. For an authorized live deployment pass the HTTPS origin as the argument. External clients own the human-consent interaction. Only approve a specific unexpired preview and separately acknowledge high-value orders.

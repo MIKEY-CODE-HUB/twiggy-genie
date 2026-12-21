@@ -6,7 +6,7 @@ Local means the same-origin app with PostgreSQL and authenticated MCP on loopbac
 |---|---|---|---|
 | M1 · Auth/data 10 | src/auth.js, profiles.js, migrations, integration.test.js, checkout.test.js | Implemented, baseline tested | Pending |
 | M2 · Commerce 15 | catalogue.js, cart.js, checkout.js, simulator.js, checkout.test.js | Implemented, baseline tested | Pending |
-| M3 · MCP 20 | mcp.js, scripts/smoke.js, integration.test.js | Real SDK, eight tools locally, Inspector pending | Pending |
+| M3 · MCP 20 | mcp.js, scripts/smoke.js, integration.test.js | Real SDK, eight tools locally, Inspector CLI 2.20.0 listed eight and read R001 on loopback | Pending |
 | M4 · Agent 20 | src/agent, verification/live-browser.js | Verified live AI on loopback, including quantity correction | Pending |
 | M5 · Guardrails 15 | policy.js, checkout.js, dispatch.js, turn.js, agent.test.js | Local edge tests and live stale approval 409 | Pending |
 | M6 · Evals 10 | [Runner and scoring](EVALUATION.md) | Blocked by quota. 13 attempted, 10 unblocked, 7 passes. Below 25 | Pending |
