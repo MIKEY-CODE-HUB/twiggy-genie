@@ -88,10 +88,14 @@ function applyEdit(state, input) {
     invalid("Set requires quantity. Only add and set accept quantity");
   if (operation === "constraints" && (!patch || !Object.keys(patch).length))
     invalid("Supply a constraints patch");
-  if (patch && !["add", "constraints"].includes(operation))
-    invalid("Only add and constraints accept restrictions");
+  if (patch && !["add", "constraints", "set", "swap"].includes(operation))
+    invalid("Cannot attach restrictions to remove or clear");
   if (patch)
-    state.limits = mergeLimits(state.limits, patch, operation === "add");
+    state.limits = mergeLimits(
+      state.limits,
+      patch,
+      operation !== "constraints",
+    );
 
   if (operation === "clear") {
     quantities.clear();

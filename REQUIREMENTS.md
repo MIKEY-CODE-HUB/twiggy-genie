@@ -15,7 +15,7 @@ Local means the same-origin app with PostgreSQL and authenticated MCP on loopbac
 | G2 | memory.js, agent.test.js | Delivered-only local tests | Pending |
 | G3 | order-stream.js and order timeline | Live browser SSE on loopback | Pending |
 | Speech input/output | [Controls](docs/evidence/voice.png), voice.jsx, verification/voice.js | Implemented. Synthesis completed, synthetic transcript and denial passed. Actual recognizer returned unavailable | Pending |
-| Hinglish | planning.js, turn.js | Live add and preview, broader checks pending | Pending |
+| Hinglish | planning.js, turn.js | Live add and preview. Local holdouts passed for mixed-language swaps, mild spice, limits, quantity, removal, yes versus edits, tracking and cancellation. No accuracy estimate. | Pending |
 | Shared link | src/groups.js, shared checkout, test/groups.test.js | Verified locally. Two Chrome contexts, actual clipboard link, different accounts, separate D0001 contributions, ₹686 organizer approval, empty personal carts, guest privacy, cancellation. See verification/groups.js | Pending |
 | Context | IST ranking | Pending | Pending |
 | Review | Hosting, walkthrough, five real dates | Pending, one date | Pending |

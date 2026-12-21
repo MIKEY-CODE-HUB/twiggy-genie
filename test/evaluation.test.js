@@ -79,3 +79,17 @@ test("missing usage is unknown, cached input and thinking are counted once, fail
     [1, 1, 40, 15, 110],
   );
 });
+
+test("the user driver pauses for a Hinglish refusal even when other cards are visible", () => {
+  assert.equal(
+    respond(
+      "Find an unavailable meal",
+      "Yeh available nahi hai. Kuch aur?",
+      { items: [] },
+      [{ id: "D0001", name: "Dosa" }],
+      null,
+      0,
+    ),
+    undefined,
+  );
+});

@@ -244,7 +244,7 @@ export async function executeTurn(ctx, input) {
   }
   const quantity = units(text);
   const editQuantity =
-    /^(?:(?:yes|haan|please)[, ]+)?(?:(?:but|lekin) )?(?:(?:make it|make that|change it to|quantity) \w+|(?:isko )?\w+ kar (?:do|dena))(?: please)?[.!]*$/i.test(
+    /^(?:(?:yes|haan|please)[, ]+)?(?:(?:but|lekin) )?(?:(?:make it|make that|change it to|quantity) \w+|(?:isko )?\w+ kar (?:do|dena)|\w+ (?:plates?|portions?) (?:chahiye|kar do))(?: please)?[.!]*$/i.test(
       text,
     ) && quantity;
   if (editQuantity) {
@@ -301,7 +301,9 @@ export async function executeTurn(ctx, input) {
           ".";
   }
   ctx.state.quantity = quantity ?? ctx.state.quantity ?? 1;
-  ctx.swapping = /\b(swap|replace|instead|badlo)\b/i.test(text);
+  ctx.swapping = /\b(swap|replace|instead|badlo|ki jagah|ke badle)\b/i.test(
+    text,
+  );
   if (limitsFromText(text, {}).max_total_paise > ctx.profile.budget_paise) {
     return (
       "Your saved budget is " +
@@ -330,6 +332,23 @@ export async function executeTurn(ctx, input) {
     );
   if (ctx.emptySearch) {
     ctx.state.awaiting = "preference";
+    if (ctx.state.quantity > 1) {
+      const cap = Math.min(
+        current.effective.max_total_paise,
+        ctx.state.limits?.max_total_paise ?? Infinity,
+      );
+      const per = Math.max(
+        0,
+        Math.floor((cap - current.total_paise) / ctx.state.quantity),
+      );
+      return ctx.hi
+        ? "In limits mein match nahi mila. Quantity kam karein?"
+        : "No eligible match for " +
+            ctx.state.quantity +
+            " portions at up to " +
+            money(per) +
+            " each with the current filters. Would you like fewer portions?";
+    }
     return ctx.hi
       ? "In filters ke saath koi eligible match nahi mila. Koi aur dish ya cuisine dekhein?"
       : "No eligible match for that search in the current catalogue. Would you like to try a different dish or cuisine?";

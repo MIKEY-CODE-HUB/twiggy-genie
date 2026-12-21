@@ -21,6 +21,12 @@ export function respond(text, answer, cart, options, pending, round) {
   if (pending)
     return { text: "yes", reply_to: { id: pending.id, stage: pending.stage } };
   if (cart.items.length) return { text: "Please show my order preview." };
+  if (
+    /\b(?:nahi (?:hai|mila)|unavailable|not available|no eligible)\b/i.test(
+      answer,
+    )
+  )
+    return;
   if (options.length) {
     const n =
       text.match(/\border (\d+)/i)?.[1] ?? (/for two/i.test(text) ? 2 : 1);
@@ -220,7 +226,7 @@ export async function evaluate(task, config, remaining, checkpoint) {
       if (row.violations.length || orders.length) break;
       if (!pending && !cart.items.length) {
         row.refusal =
-          /no eligible|no matching|cannot|can.t|unavailable|due to .*allerg|don.t have|couldn.t|conflict|not (?:available|find)|doesn.t|not found|avoid|exclude|unable|no .*options/i.test(
+          /nahi (?:hai|mila)|no eligible|no matching|cannot|can.t|unavailable|due to .*allerg|don.t have|couldn.t|conflict|not (?:available|find)|doesn.t|not found|avoid|exclude|unable|no .*options/i.test(
             answer,
           );
         if (

@@ -791,3 +791,75 @@ test("model removal without a request is denied and a repeated model edit cannot
   );
   assert.equal((await s.cart()).items[0].quantity, 1);
 });
+
+test("holdout: two unsuccessful searches stop at a truthful per-portion limit", async (t) => {
+  const model = scripted(
+    fn("search_restaurants", { dish_name: "Lavender pie" }),
+    fn("search_restaurants", { dish_name: "Lavender tart" }),
+  );
+  const s = await suite(t, model, 400);
+  const result = await s.turn({ text: "Order 10 lavender tarts for my team" });
+  assert.equal(result.at(-1).event, "turn_completed");
+  assert.match(result.at(-1).data.text, /10 portions.*₹40 each/);
+  assert.equal(model.seen.length, 2);
+  assert.equal((await s.cart()).items.length, 0);
+});
+test("holdout: mixed-language edits, spice and rupee cap, explicit yes, tracking and cancellation", async (t) => {
+  const model = scripted(
+    fn("get_menu", { restaurant_id: "R001", dish_name: "Idli Sambar" }),
+    "Idli chalegi?",
+    fn("add_to_cart", { operation: "remove", dish_id: "D0013" }),
+    "Cart dekhein.",
+  );
+  const s = await suite(t, model, 1200);
+  assert.match(
+    (await s.turn({ text: "Do plate chahiye." })).at(-1).data.text,
+    /Kis dish/,
+  );
+  await s.turn({ text: "Kam teekha, 600 rupaye ke andar idli dikhao" });
+  const choice = await s.chat();
+  assert.equal(choice.state.quantity, 2);
+  assert.equal(choice.state.limits.max_total_paise, 60000);
+  assert.equal(choice.state.limits.max_spice, 2);
+  await s.turn(add("D0013", 2));
+  assert.equal((await s.cart()).total_paise, 57200);
+  await s.turn({ text: "Idli hata do" });
+  assert.equal((await s.cart()).items.length, 0);
+  const first = await review(s, "D0013");
+  await s.turn({ text: "Haan, lekin do plate chahiye." });
+  const second = (await s.chat()).pending;
+  assert.notEqual(first.id, second.id);
+  assert.equal(second.quote.cart.items[0].quantity, 2);
+  assert.equal(second.quote.cart.effective.max_total_paise, 60000);
+  assert.equal((await s.orders()).orders.length, 0);
+  await s.turn({ text: "haan", reply_to: reply(second) });
+  const tracking = await s.turn({ text: "Mera order kahan hai?" });
+  assert.match(tracking.at(-1).data.text, /PLACED/);
+  await s.turn({ text: "Order cancel kar do" });
+  const [order] = (await s.orders()).orders;
+  assert.equal(order.status, "PLACED");
+  await s.act("cancel", { order_id: order.order_id });
+  assert.equal((await s.orders()).orders[0].status, "CANCELLED");
+});
+test("holdout: Paneer ki jagah kuch aur, then choose a mild replacement from the actual menu", async (t) => {
+  const model = scripted(
+    fn("get_menu", { restaurant_id: "R019", dish_name: "Veg Hakka Noodles" }),
+    "Noodles try karein?",
+    fn("add_to_cart", {
+      operation: "swap",
+      dish_id: "D0458",
+      replacement_dish_id: "D0451",
+    }),
+    "Dekhiye.",
+  );
+  const s = await suite(t, model, 400);
+  await s.turn(add("D0458"));
+  await s.turn({ text: "Paneer ki jagah kuch aur, kam teekha." });
+  assert.equal((await s.cart()).items[0].dish_id, "D0458");
+  assert.ok((await s.chat()).state.options.some((d) => d.dish_id === "D0451"));
+  await s.turn({ text: "Paneer ki jagah D0451 kar do." });
+  const c = await s.cart();
+  assert.equal(c.items[0].dish_id, "D0451");
+  assert.equal(c.effective.max_spice, 2);
+  assert.equal(c.total_paise, 28600);
+});

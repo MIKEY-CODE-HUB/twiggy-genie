@@ -42,7 +42,7 @@ export const editInput = z.strictObject({
   constraints: constraints
     .optional()
     .describe(
-      "On add, tighten existing limits. Operation constraints explicitly patches specified fields. Prices in paise.",
+      "On add, set or swap, tighten existing limits. Operation constraints explicitly patches specified fields. Prices in paise.",
     ),
 });
 export const placeInput = z.strictObject({

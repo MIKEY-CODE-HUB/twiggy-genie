@@ -60,12 +60,26 @@ export function merge(a, b) {
 
 export function limitsFromText(text, previous) {
   const input = {};
-  const budget = text
+  const colloquial = text
     .replace(/(?<=\d),(?=\d)/g, "")
     .match(
-      /(?:under|within|below|budget(?: of)?|₹|rs\.?|maximum)\s*₹?\s*(\d{1,7})(?!\d|\s*(?:minutes?|mins?))/i,
+      /(?:₹|rs\.?\s*)?(\d{1,7})\s*(?:rupees?|rupaye|rupay|rs\.?)?\s*(?:ke (?:andar|neeche)|se kam|tak)\b/i,
     );
+  const budget =
+    colloquial ??
+    text
+      .replace(/(?<=\d),(?=\d)/g, "")
+      .match(
+        /(?:under|within|below|budget(?: of)?|₹|rs\.?|maximum)\s*₹?\s*(\d{1,7})(?!\d|\s*(?:minutes?|mins?))/i,
+      );
   const eta = text.match(/(\d{1,4})\s*(?:min(?:ute)?s?\b)/i);
+  if (
+    /\b(?:spicy|teekha)\b/i.test(text) &&
+    !/\b(?:less|not|non|kam|no|mild)[ -]+(?:spicy|teekha)\b|teekha nahi/i.test(
+      text,
+    )
+  )
+    input.min_spice = 3;
   if (budget) input.max_total_paise = Number(budget[1]) * 100;
   if (eta) input.max_eta_minutes = Number(eta[1]);
   if (/\b(no spice|non.spicy|bilkul teekha nahi)\b/i.test(text))
@@ -119,6 +133,16 @@ export function planArgs(ctx, name, args) {
       constraints: merge(state.limits ?? {}, args.constraints ?? {}),
     };
   }
+  if (
+    name === "add_to_cart" &&
+    ["swap", "set"].includes(args.operation) &&
+    state.limits
+  ) {
+    return {
+      ...args,
+      constraints: merge(state.limits, args.constraints ?? {}),
+    };
+  }
   return args;
 }
 
@@ -144,6 +168,7 @@ export function remember(ctx, name, result) {
       }));
     ctx.state.restaurant_id = result.restaurant?.id ?? null;
     ctx.emptySearch = !ctx.state.options.length;
+    ctx.misses = ctx.emptySearch ? (ctx.misses ?? 0) + 1 : 0;
   }
   if (name === "add_to_cart") {
     ctx.state.quantity = 1;
@@ -319,7 +344,7 @@ export async function plan(ctx, text) {
     });
     // The server owns the review text and consent gate. Once MCP has quoted
     // the cart, persist the review without asking Gemini to narrate it.
-    if (ctx.preview) return "";
+    if (ctx.preview || (ctx.misses >= 2 && !ctx.edited)) return "";
     if (!calls.length) {
       const answer = parts
         .filter((p) => p.text && !p.thought)
