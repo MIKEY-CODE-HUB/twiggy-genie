@@ -1,0 +1,276 @@
+import { Prisma } from "@prisma/client";
+import { db } from "./db.js";
+import { config } from "./config.js";
+import { travelMinutes } from "./catalogue.js";
+import { dietaryPolicy, normalizeAllergens } from "./policy.js";
+import { cartOutput, constraints } from "./commerce-schemas.js";
+import { ServiceError, conflict, notFound } from "./errors.js";
+
+// A profile always exists, even before the first cart edit. Lock it first in
+// every checkout transaction, so two edits and profile changes cannot interleave.
+export function withCart(userId, work) {
+  return db.$transaction(async (tx) => {
+    const rows =
+      await tx.$queryRaw`SELECT user_id FROM "Profile" WHERE user_id=${userId}::uuid FOR UPDATE`;
+    if (!rows.length) notFound();
+    const profile = await tx.profile.findUniqueOrThrow({
+      where: { user_id: userId },
+    });
+    const cart = await tx.cart.findUnique({
+      where: { user_id: userId },
+      include: { items: true },
+    });
+    const quantities = new Map(cart?.items.map((i) => [i.dish_id, i.quantity]));
+    return work(tx, {
+      profile,
+      cart,
+      quantities,
+      limits: constraints.parse(cart?.constraints ?? {}),
+    });
+  });
+}
+
+function invalid(message) {
+  throw new ServiceError(400, message);
+}
+
+// The allowed sets are nested, from most to least restrictive.
+const diets = ["jain", "veg", "eggetarian", "nonveg"];
+function mergeLimits(current, patch, tighten) {
+  const next = { ...current, ...patch };
+  if (patch.allergens)
+    next.allergens = normalizeAllergens([
+      ...(tighten ? (current.allergens ?? []) : []),
+      ...patch.allergens,
+    ]);
+  if (tighten) {
+    for (const key of [
+      "max_total_paise",
+      "max_eta_minutes",
+      "max_spice",
+      "min_spice",
+    ]) {
+      if (current[key] !== undefined && patch[key] !== undefined)
+        next[key] = (key === "min_spice" ? Math.max : Math.min)(
+          current[key],
+          patch[key],
+        );
+    }
+    if (current.diet && patch.diet)
+      next.diet =
+        diets[Math.min(diets.indexOf(current.diet), diets.indexOf(patch.diet))];
+  }
+  if (next.min_spice > next.max_spice) invalid("min_spice exceeds max_spice");
+  return next;
+}
+
+function applyEdit(state, input) {
+  const {
+    operation = "add",
+    dish_id,
+    quantity,
+    replacement_dish_id,
+    constraints: patch,
+  } = input;
+  const { quantities } = state;
+  if (
+    operation === "clear" || operation === "constraints"
+      ? dish_id !== undefined
+      : !dish_id
+  )
+    invalid("Supply dish_id only for add, set, remove or swap");
+  if ((operation === "swap") !== !!replacement_dish_id)
+    invalid("Only swap requires replacement_dish_id");
+  if (
+    (operation === "set" && quantity === undefined) ||
+    (!["add", "set"].includes(operation) && quantity !== undefined)
+  )
+    invalid("Set requires quantity. Only add and set accept quantity");
+  if (operation === "constraints" && (!patch || !Object.keys(patch).length))
+    invalid("Supply a constraints patch");
+  if (patch && !["add", "constraints"].includes(operation))
+    invalid("Only add and constraints accept restrictions");
+  if (patch)
+    state.limits = mergeLimits(state.limits, patch, operation === "add");
+
+  if (operation === "clear") {
+    quantities.clear();
+    state.limits = {};
+    return;
+  }
+  if (operation === "constraints") return;
+  const previous = quantities.get(dish_id);
+  if (operation !== "add" && !previous) notFound();
+  if (operation === "remove" || operation === "swap")
+    quantities.delete(dish_id);
+  if (operation === "remove") return;
+  if (replacement_dish_id === dish_id)
+    invalid("Choose a different replacement dish");
+  const target = replacement_dish_id ?? dish_id;
+  const increment = operation === "swap" ? previous : (quantity ?? 1);
+  const units =
+    operation === "set" ? quantity : (quantities.get(target) ?? 0) + increment;
+  if (units > 99) invalid("A dish can have at most 99 units");
+  quantities.set(target, units);
+}
+
+const reasons = {
+  RESTAURANT_CLOSED: "Restaurant is closed",
+  CITY_MISMATCH: "Restaurant is outside the delivery city",
+  DIET_VIOLATION: "An item conflicts with the diet",
+  ALLERGEN_VIOLATION: "An item declares an excluded allergen",
+  SPICE_VIOLATION: "An item falls outside the spice range",
+  ETA_EXCEEDED: "Delivery estimate exceeds the limit",
+  BUDGET_EXCEEDED: "The complete cart exceeds the spending limit",
+};
+
+export function requireValid(quote) {
+  const code = quote.violations[0];
+  if (code) conflict(code, reasons[code]);
+}
+
+// Lock only the catalogue rows used in this quote until the transaction ends.
+async function catalogueRows(tx, ids) {
+  if (!ids.length) return [];
+  await tx.$queryRaw`SELECT d.id FROM "Dish" d JOIN "Restaurant" r ON r.id=d.restaurant_id
+    WHERE d.id IN (${Prisma.join(ids)}) ORDER BY r.id,d.id FOR SHARE OF r,d`;
+  const rows = await tx.dish.findMany({
+    where: { id: { in: ids } },
+    orderBy: { id: "asc" },
+    include: { restaurant: { omit: { description: true } } },
+  });
+  if (rows.length !== ids.length) notFound();
+  return rows;
+}
+
+export async function priceCart(tx, { cart, profile, quantities, limits }) {
+  const rows = await catalogueRows(tx, [...quantities.keys()]);
+  const restaurant = rows[0]?.restaurant;
+  const effective = {
+    diets: [...new Set([profile.diet, limits.diet].filter(Boolean))],
+    allergens: normalizeAllergens([
+      ...profile.allergens,
+      ...(limits.allergens ?? []),
+    ]),
+    max_total_paise: Math.min(
+      profile.budget_paise,
+      limits.max_total_paise ?? Infinity,
+    ),
+    min_spice: limits.min_spice ?? 0,
+    max_spice: limits.max_spice ?? 5,
+    max_eta_minutes: limits.max_eta_minutes ?? null,
+  };
+  const assess = dietaryPolicy(profile, limits);
+  const violations = new Set();
+  const travel_minutes = restaurant
+    ? travelMinutes(restaurant, profile, config.TRAVEL_KMPH)
+    : 0;
+  let total_paise = 0;
+  let prep = 0;
+  const items = rows.map((dish) => {
+    if (
+      dish.restaurant_id !== restaurant.id ||
+      (cart?.restaurant_id && dish.restaurant_id !== cart.restaurant_id)
+    )
+      conflict(
+        "CART_RESTAURANT_CONFLICT",
+        "Explicitly clear the cart before changing restaurants",
+      );
+    if (!restaurant.is_open) violations.add("RESTAURANT_CLOSED");
+    if (restaurant.city !== profile.city) violations.add("CITY_MISMATCH");
+    for (const reason of assess(dish))
+      violations.add(
+        reason === "diet" ? "DIET_VIOLATION" : "ALLERGEN_VIOLATION",
+      );
+    if (
+      dish.spice_level < effective.min_spice ||
+      dish.spice_level > effective.max_spice
+    )
+      violations.add("SPICE_VIOLATION");
+    const quantity = quantities.get(dish.id);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99)
+      invalid("Invalid quantity");
+    const line_total_paise = dish.price_paise * quantity;
+    total_paise += line_total_paise;
+    if (
+      dish.price_paise < 1 ||
+      !Number.isSafeInteger(total_paise) ||
+      total_paise > 2147483647
+    )
+      conflict("PRICE_OUT_OF_RANGE", "Cart total cannot be represented");
+    prep = Math.max(prep, dish.prep_minutes);
+    const { veg_type, jain_friendly, spice_level, allergens, prep_minutes } =
+      dish;
+    return {
+      dish_id: dish.id,
+      name: dish.name,
+      quantity,
+      unit_price_paise: dish.price_paise,
+      line_total_paise,
+      details: {
+        veg_type,
+        jain_friendly,
+        spice_level,
+        allergens,
+        prep_minutes,
+      },
+    };
+  });
+  const eta_minutes = travel_minutes + prep;
+  if (total_paise > effective.max_total_paise)
+    violations.add("BUDGET_EXCEEDED");
+  if (eta_minutes > (limits.max_eta_minutes ?? Infinity))
+    violations.add("ETA_EXCEEDED");
+  return cartOutput.parse({
+    cart_id: cart?.id ?? null,
+    revision: cart?.revision ?? 0,
+    restaurant_id: restaurant?.id ?? null,
+    restaurant_name: restaurant?.name ?? null,
+    items,
+    total_paise,
+    travel_minutes,
+    eta_minutes,
+    constraints: limits,
+    effective,
+    violations: [...violations],
+  });
+}
+
+export function viewCart(userId) {
+  return withCart(userId, priceCart);
+}
+
+export async function saveCart(tx, userId, quote) {
+  const { restaurant_id, items, constraints } = quote;
+  // Delete children before changing the parent restaurant composite key.
+  if (quote.cart_id)
+    await tx.cartItem.deleteMany({ where: { cart_id: quote.cart_id } });
+  const cart = await tx.cart.upsert({
+    where: { user_id: userId },
+    create: { user_id: userId, restaurant_id, constraints, revision: 1 },
+    update: { restaurant_id, constraints, revision: { increment: 1 } },
+  });
+  if (items.length)
+    await tx.cartItem.createMany({
+      data: items.map(({ dish_id, quantity }) => ({
+        cart_id: cart.id,
+        restaurant_id,
+        dish_id,
+        quantity,
+      })),
+    });
+  return cartOutput.parse({
+    ...quote,
+    cart_id: cart.id,
+    revision: cart.revision,
+  });
+}
+
+export function editCart(userId, input) {
+  return withCart(userId, async (tx, state) => {
+    applyEdit(state, input);
+    const quote = await priceCart(tx, state);
+    requireValid(quote);
+    return saveCart(tx, userId, quote);
+  });
+}
