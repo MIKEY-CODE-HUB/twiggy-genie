@@ -1,18 +1,20 @@
 # Twiggy Genie
 
-India AI Open Round 2 · AI Engineer · Build · Phase 1
+India AI Open Round 2 · AI Engineer · Build · Phase 2
 
-Search the official catalogue and read menus over authenticated REST or MCP. One Node process runs both adapters against PostgreSQL. All application code is JavaScript with ES modules. No LLM key is needed.
+Search the official catalogue, build a cart, review a quote, place a simulated order and track or cancel it over authenticated REST or MCP. One Node process runs both adapters against PostgreSQL. All application code is JavaScript with ES modules. No LLM key is needed.
 
 [Architecture and walkthrough](ARCHITECTURE.md) · [Original dataset README](data/official/README.md) · [Sample intents](data/official/intents.json)
 
 ## Run on the configured Mac
 
-This workspace uses Homebrew PostgreSQL 16 on loopback port 5432. The ignored `.env` points at the dedicated `twiggy_genie` database. Keep it private. After setup, start the server with these commands.
+This workspace uses Homebrew PostgreSQL 16 on loopback port 5432. The ignored `.env` points at the dedicated `twiggy_genie` database. Keep it private. For an existing Phase 1 checkout, generate the updated client and apply the new migration before starting. These commands also work on an already migrated installation.
 
 ```sh
 cd ~/Desktop/twiggy-genie
 brew services start postgresql@16
+npm run build
+npm run db:migrate
 npm start
 ```
 
@@ -81,7 +83,7 @@ npm test
 npm start
 ```
 
-Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client and checks JavaScript syntax. Run it after `npm ci`. The test suite starts its own loopback server on a free port, uses the configured seeded PostgreSQL database and removes the test accounts it tracks. The standalone smoke script creates a persistent evaluation account on the running server.
+Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client and checks JavaScript syntax. Run it after `npm ci`. `npm test` creates a uniquely named disposable PostgreSQL database, applies both migrations, seeds twice, runs test files serially, then drops that database. The connection must have `CREATEDB`. Set `TEST_DATABASE_URL` to a separate development connection if needed. Use the npm script so tests run inside that isolation. The smoke script creates a persistent evaluation account and cancelled demo order on the running server. Keep the default simulator timing for smoke testing.
 
 `PORT` defaults to 3000. `TRAVEL_KMPH` defaults to 25 and accepts values from 1 to 200. The JWT key is 32 random bytes represented as 64 hex digits. Generating a different key invalidates previous tokens.
 
@@ -105,7 +107,7 @@ curl -fsS "$base/api/menu" \
 unset token
 ```
 
-The search finds R001. The last request returns D0013, a zero-spice option. For the full MCP protocol exercise, run `npm run smoke`. It only uses REST to get the token, then uses the official SDK to initialize, list tools and call both tools over HTTP.
+The search finds R001. The last request returns D0013, a zero-spice option. For the full MCP protocol exercise, run `npm run smoke`. It only uses REST to get the token, then uses the official SDK to initialize, list tools and call all eight tools over HTTP.
 
 ## HTTP contract
 
@@ -121,6 +123,14 @@ Use JSON request bodies and `Authorization: Bearer <token>` on protected routes.
 | `PATCH /api/me/profile` | Bearer. Takes changed profile fields and returns the updated profile. |
 | `POST /api/restaurants/search` | Bearer. Same input and result as `search_restaurants`. |
 | `POST /api/menu` | Bearer. Same input and result as `get_menu`. |
+| `GET /api/cart` | Bearer. Same as `view_cart`. |
+| `POST /api/cart` | Bearer. Same body as `add_to_cart`, including edit operations. |
+| `POST /api/orders/preview` | Bearer. Send `{}` to preview a nonempty cart. |
+| `POST /api/orders` | Bearer. Same body as `place_order`. Returns 201 on success. |
+| `GET /api/orders` | Bearer. Own history under `orders`, newest first. |
+| `GET /api/orders/:order_id` | Bearer. Same result as `track_order`. |
+| `POST /api/orders/:order_id/cancel` | Bearer. Send `{}` to cancel. |
+| `GET /api/orders/:order_id/events` | Bearer. Server-sent order snapshots. |
 | `POST /mcp` | Bearer on every request. Streamable HTTP with JSON responses. |
 
 ### Profiles
@@ -143,7 +153,7 @@ Evaluation requires `city`, `diet` and `allergens`. Use `[]` for no known restri
 }
 ```
 
-To change city or coordinates, send the complete `address_label`, `lat` and `lng` together and include `city` if changing it. Coordinates are decimal degrees within ±90 and ±180. An explicit point replaces the demo flag. Other changes can be small, such as `{"diet":"jain","budget":400}`. Unknown keys including user IDs are rejected. Email and password changes are outside Phase 1.
+To change city or coordinates, send the complete `address_label`, `lat` and `lng` together and include `city` if changing it. Coordinates are decimal degrees within ±90 and ±180. An explicit point replaces the demo flag. Other changes can be small, such as `{"diet":"jain","budget":400}`. Unknown keys including user IDs are rejected. Email and password changes are outside this phase.
 
 - Supported cities are Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune. Use the exact spelling.
 - Diets are `veg`, `jain`, `eggetarian` and `nonveg`.
@@ -161,10 +171,91 @@ Configure a Streamable HTTP client at `http://127.0.0.1:3000/mcp` with the beare
 | `get_menu` | Required `restaurant_id` such as `R001`. Optional `eligible_only` defaults to false. |
 | Both | Optional `dish_name` substring, `diet`, `allergens` to additionally exclude, `max_price_paise`, `min_spice`, `max_spice` and `max_eta_minutes`. All numeric bounds are inclusive. Spice runs from 0 through 5. |
 
-Search returns `restaurants` in descending rating order, breaking ties by ID. Each has its cheapest `matching_dish`, breaking price ties by ID. Menus return `restaurant` and `dishes` sorted by source ID. Only recommend dishes with `eligible: true`. Check `reasons` for rejected entries. An explicit other city or closed restaurant is for browsing only. The profile budget caps a single dish in this phase.
+Search returns `restaurants` in descending rating order, breaking ties by ID. Each has its cheapest `matching_dish`, breaking price ties by ID. Menus return `restaurant` and `dishes` sorted by source ID. Only recommend dishes with `eligible: true`. Check `reasons` for rejected entries. An explicit other city or closed restaurant is for browsing only. Catalogue recommendations use the profile budget per dish. The cart applies the budget to the entire purchase.
 
 Availability follows the supplied `is_open` snapshot. Travel minutes use the Haversine distance to the profile point, divided by the configured speed, converted to minutes and rounded up. Add the dish's prep time. This is a simulation with no traffic or routing data. Allergen decisions rely on the dataset's declarations. Empty lists offer no cross-contact guarantee.
 
-## Scope
+## Cart and checkout tools
 
-This phase handles identity, preferences and two read-only catalogue tools. There are no carts, orders, confirmation flows, agent, frontend or deployment. Testing the 40 sample profiles checks profile ingestion only. See [the walkthrough](ARCHITECTURE.md) for source discrepancies, demo points, the policy and future boundaries.
+Use the same evaluation bearer for every call. IDs and money in results come from the server. Pass exactly the documented JSON keys. For GET routes the REST path supplies any order ID.
+
+| MCP tool | Input | Result |
+| --- | --- | --- |
+| `add_to_cart` | An edit from the table below | Repriced cart after a successful mutation |
+| `view_cart` | `{}` | Current cart, including any violations after a profile or catalogue change |
+| `preview_order` | `{}` | `cart`, `delivery`, `total_paise`, `eta_minutes`, `requires_high_value_ack`, `confirmation_id` and `expires_at` |
+| `place_order` | `{"confirmation_id":"<UUID>"}` and optionally `"high_value_ack":true` | Purchased order with initial `PLACED` event |
+| `track_order` | `{"order_id":"<UUID>"}` | Order snapshot, current status and recorded events |
+| `cancel_order` | `{"order_id":"<UUID>"}` | Cancelled order, or a cutoff error |
+
+### Edit semantics
+
+One account has one active cart. Each edit is atomic. Use `POST /api/cart` or `add_to_cart`.
+
+| Intent | JSON input | Effect |
+| --- | --- | --- |
+| Add | `{"dish_id":"D0001"}` | Add one unit. The default `operation` is `add`. Optional `quantity` increments the existing count. |
+| Set | `{"operation":"set","dish_id":"D0001","quantity":2}` | Replace the existing count. Quantities and aggregated counts must be 1–99. |
+| Remove | `{"operation":"remove","dish_id":"D0001"}` | Remove the entire line. The cart retains its limits even when empty. |
+| Swap | `{"operation":"swap","dish_id":"D0001","replacement_dish_id":"D0013"}` | Move all units to the replacement, adding to any existing line. |
+| Edit limits | `{"operation":"constraints","constraints":{"max_total_paise":40000,"max_spice":4}}` | Replace only named cart restrictions. An allergen array replaces the extra exclusions. Saved profile restrictions always apply. |
+| Clear | `{"operation":"clear"}` | Explicitly remove all lines and extra restrictions. Use this before switching a nonempty cart to another restaurant. |
+
+Optional `constraints` on an add can only tighten existing limits. Supported keys are `diet`, `allergens`, `max_total_paise`, `max_eta_minutes`, `min_spice` and `max_spice`. An add combines allergen exclusions, keeps the stricter diet and intersects numeric bounds. Use a separate explicit `constraints` edit for changes requested by the user. No cart operation modifies the saved profile. A profile budget of ₹500 caps the entire cart at 50,000 paise, even with a higher requested maximum.
+
+Cart responses include `cart_id` (null before the first edit), `revision`, restaurant ID and name, `items`, `total_paise`, `travel_minutes`, `eta_minutes`, saved `constraints`, `effective` restrictions and `violations`. Each line has the dish ID, name, metadata under `details`, quantity, unit price and line total in paise. There are no fees. Prep time is the longest dish prep, assuming parallel cooking, plus one trip for the whole order.
+
+### Example with real source data
+
+For the Bengaluru evaluation profile above, send these requests in order using the same token. The example uses MCP names. REST accepts the same JSON for the first three calls.
+
+1. Call `add_to_cart` with `{"dish_id":"D0001","constraints":{"max_total_paise":35000}}`.
+2. Call `preview_order` with `{}`. Expect 34,300 paise, 31 minutes at the default speed, a demo address and `requires_high_value_ack:false`. Show the exact quote to the user.
+3. After approval, call `place_order` with `{"confirmation_id":"<returned confirmation_id>"}`. Save the returned `order_id`. A successful purchase clears the cart and its limits.
+4. Call `track_order` with `{"order_id":"<returned order_id>"}`. The event list starts with `PLACED`. Send the same argument to `cancel_order` to cancel while still `PLACED` or `ACCEPTED`.
+
+Confirmations expire after five minutes by default. An edit, relevant profile change or changed quote requires a new preview and fresh consent. Above ₹2,000, ask again and include `high_value_ack: true`. Exactly ₹2,000 needs only the confirmation ID. This extra acknowledgement cannot override a budget limit. External clients must obtain real human approval. A token and boolean alone cannot establish that a person consented.
+
+### Errors and tracking
+
+REST returns `code` and `error`. Domain failures in MCP return `isError:true`, `_meta.code` and JSON text with `code` and `message`. The SDK rejects malformed tool arguments before invoking a service. Handle those as input errors and never use error content as an order.
+
+| Case | REST status and code |
+| --- | --- |
+| Missing confirmation ID, invalid edit, negative quantity or unknown input key | 400 `INVALID_INPUT` |
+| Missing or invalid bearer | 401 `UNAUTHORIZED` |
+| Foreign or unknown confirmation or order | 404 `NOT_FOUND` |
+| Restaurant or city conflict | 409 `CART_RESTAURANT_CONFLICT`, `RESTAURANT_CLOSED` or `CITY_MISMATCH` |
+| Dietary or cart limit violation | 409 `DIET_VIOLATION`, `ALLERGEN_VIOLATION`, `BUDGET_EXCEEDED`, `SPICE_VIOLATION` or `ETA_EXCEEDED` |
+| Empty cart or unsupported total | 409 `CART_EMPTY` or `PRICE_OUT_OF_RANGE` |
+| Preview invalid | 409 `CONFIRMATION_EXPIRED`, `CONFIRMATION_STALE` or `CONFIRMATION_ALREADY_USED` |
+| Extra approval missing or cancellation too late | 409 `HIGH_VALUE_ACK_REQUIRED` or `CANCELLATION_CLOSED` |
+
+The worker persists `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`. `CANCELLED` is terminal and repeated cancellation is safe. For live updates, use a streaming fetch or curl with the bearer header. Keep credentials out of the URL. Each connection receives an immediate `order` event with the complete current state and event history. A terminal snapshot ends the stream. Reconnect with the same authenticated request to recover.
+
+```sh
+curl -N -H "Authorization: Bearer $token" "$base/api/orders/$order_id/events"
+```
+
+## Configuration for later hosting
+
+See [the environment example](.env.example). `HOST` defaults to `127.0.0.1`. `ALLOWED_HOSTS` is a comma-separated list of exact hostnames without ports. `ALLOWED_ORIGINS` takes exact canonical HTTP or HTTPS origins without trailing slashes. Defaults are loopback hosts and local HTTP origins using `PORT`. Server clients may omit Origin. All protected routes still require a bearer. CORS preflights accept GET, POST and PATCH with the explicitly listed headers in [http-policy.js](src/http-policy.js).
+
+An example for a future TLS reverse proxy follows. Replace example domains and use only the actual proxy IPs. Keep `TRUSTED_PROXIES` empty for direct connections. The proxy must preserve the allowed Host and sanitize forwarded headers.
+
+```dotenv
+HOST=0.0.0.0
+PORT=3000
+ALLOWED_HOSTS=api.example.org
+ALLOWED_ORIGINS=https://app.example.org
+TRUSTED_PROXIES=192.0.2.10
+PREVIEW_TTL_SECONDS=300
+ORDER_STEP_MS=30000
+WORKER_INTERVAL_MS=1000
+```
+
+The simulator stores each order's step duration and next transition in PostgreSQL. Default steps are 30 seconds, polled once per second. For a faster local demo, run `ORDER_STEP_MS=5000 WORKER_INTERVAL_MS=500 npm start`. Simulated status timing is independent of the delivery estimate.
+
+## Verified scope
+
+Local checks included data validation, lint, Prisma validation and generation, JavaScript syntax, both migrations, two seed passes, 34 automated tests and a live eight-tool SDK smoke run. The suite tests the 40 sample profiles for ingestion only. End-to-end intent evaluation (M6), a conversational agent, human approval UI, voice, group ordering and deployment remain future work. See [the walkthrough](ARCHITECTURE.md) for transaction boundaries and source discrepancies.
