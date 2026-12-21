@@ -1,24 +1,24 @@
 # Completion ledger
 
-Local means the same-origin app with PostgreSQL and authenticated MCP on loopback. Live AI means Google generated responses. Hosted checks have their own column. Simulated orders only. Scores are weights supplied by the entrant, never awarded points.
+Local means the same-origin app with PostgreSQL and authenticated MCP on loopback. Live AI means Google generated responses. Hosted checks have their own column. All are blocked by the Railway project creation refusal. Simulated orders only. Scores are weights supplied by the entrant, never awarded points.
 
 | Requirement | Implementation and evidence | Local / live AI | Hosted |
 |---|---|---|---|
-| M1 · Auth/data 10 | src/auth.js, profiles.js, migrations, integration.test.js, checkout.test.js | Implemented, baseline tested | Pending |
-| M2 · Commerce 15 | catalogue.js, cart.js, checkout.js, simulator.js, checkout.test.js | Implemented, baseline tested | Pending |
+| M1 · Auth/data 10 | src/auth.js, profiles.js, migrations, integration.test.js, checkout.test.js | Implemented and verified in isolated PostgreSQL and Chrome | Pending |
+| M2 · Commerce 15 | catalogue.js, cart.js, checkout.js, simulator.js, checkout.test.js | Implemented and verified in isolated PostgreSQL and Chrome | Pending |
 | M3 · MCP 20 | mcp.js, scripts/smoke.js, integration.test.js | Real SDK, eight tools locally, Inspector CLI 2.20.0 listed eight and read R001 on loopback | Pending |
 | M4 · Agent 20 | src/agent, verification/live-browser.js | Verified live AI on loopback, including quantity correction | Pending |
 | M5 · Guardrails 15 | policy.js, checkout.js, dispatch.js, turn.js, agent.test.js | Local edge tests and live stale approval 409 | Pending |
 | M6 · Evals 10 | [Runner and scoring](EVALUATION.md) | Blocked by quota. 13 attempted, 10 unblocked, 7 passes. Below 25 | Pending |
-| Engineering 10 | npm test, lint, build, migrations, README, ARCHITECTURE | Baseline tested, final checks pending | Pending |
+| Engineering 10 | npm test, lint, build, migrations, README, ARCHITECTURE | Verified build, lint, 66 Node tests, independent Docker stack and restart | Pending |
 | G1 | routes.js NDJSON, planning.js, chat.jsx | Local stream and real tool activity | Pending |
 | G2 | memory.js, agent.test.js | Delivered-only local tests | Pending |
 | G3 | order-stream.js and order timeline | Live browser SSE on loopback | Pending |
 | Speech input/output | [Controls](docs/evidence/voice.png), voice.jsx, verification/voice.js | Implemented. Synthesis completed, synthetic transcript and denial passed. Actual recognizer returned unavailable | Pending |
 | Hinglish | planning.js, turn.js | Live add and preview. Local holdouts passed for mixed-language swaps, mild spice, limits, quantity, removal, yes versus edits, tracking and cancellation. No accuracy estimate. | Pending |
-| Shared link | src/groups.js, shared checkout, test/groups.test.js | Verified locally. Two Chrome contexts, actual clipboard link, different accounts, separate D0001 contributions, ₹686 organizer approval, empty personal carts, guest privacy, cancellation. See verification/groups.js | Pending |
+| Shared link | src/groups.js, shared checkout, test/groups.test.js | Verified locally. Chrome and WebKit contexts, actual clipboard link, different accounts, separate D0001 contributions, ₹686 organizer approval, empty personal carts, guest privacy, cancellation. See verification/groups.js | Pending |
 | Context | IST preference in shared/moments.js and agent/turn.js | All five windows and constrained real MCP tested. Browser capture in docs/evidence/moment.png | Pending |
-| Review | Hosting, walkthrough, five real dates | Pending, one date | Pending |
+| Review | Hosting, walkthrough, five real dates | [Docker tested](DEPLOYMENT.md). Public hosting blocked by expired trial. One date | Pending |
 
 Bonus up to 30, project capped at 100. Dashboard weighting is 50% project and 50% walkthrough.
 

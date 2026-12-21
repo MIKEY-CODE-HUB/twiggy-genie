@@ -1,0 +1,69 @@
+# Single-service release
+
+Public URL and public /mcp are blocked. On 21 Dec 2026 the authorized Railway workspace rejected a new project because its trial expired and required a plan selection. No plan, billing or unrelated service was changed. No app or database was provisioned there. The local Docker test uses an independent database and never receives a provider key.
+
+## Deployment package
+
+Use a persistent Docker web service from the verified main SHA and a dedicated persistent PostgreSQL 16 database in the same region. Build from the repository root. The Docker context is allowlisted and excludes env files, archives, runs and node_modules. Only one Node process is needed. The image installs the locked dependencies, builds React, validates official data, generates the Prisma client and verifies data file access as the runtime user. Its command runs node scripts/release.js then exec node src/server.js. The runtime keeps Prisma CLI for release migrations. No static frontend-only service or separate worker is required.
+
+For a new database the release runs prisma migrate deploy and seeds only when both catalogue tables are empty. It verifies every source ID and field against the official JSON after CSV parity validation and price conversion. It refuses a partially loaded or changed catalogue. On redeploy use the same database, retain backups, review migrations and serialize releases. Never reset the database. A failed rollout requires diagnosing the reported phase before retrying. For a schema change, check compatibility before rolling back the image.
+
+| Variable | Setting |
+|---|---|
+| DATABASE_URL | Provider secret for the dedicated database, TLS with provider CA verification for public connections, migration privileges and direct access for migrations |
+| JWT_SECRET | Separate 64 hex digits generated securely on the host. Keep stable on redeploy |
+| GEMINI_API_KEY | Private server environment only. Omit until access and spending limits are verified |
+| GEMINI_MODEL | gemini-3.5-flash-lite |
+| HOST and PORT | 0.0.0.0 and the injected service port (default 3000) |
+| ALLOWED_HOSTS | Exact external hostname plus 127.0.0.1 for local probes and MCP, comma separated, no ports |
+| ALLOWED_ORIGINS | Exact HTTPS origin with no trailing slash |
+| COOKIE_SECURE | true. The container release refuses insecure cookie/origin settings on public hosts |
+| INTERNAL_MCP_URL | Omit for loopback on the actual PORT. Keep private |
+| TRUSTED_PROXIES | Empty until actual sanitized proxy IPs are known. No trust in arbitrary forwarded headers |
+| AI_HOURLY_LIMIT | 240 maximum generations per rolling hour by default per process. Lower for a public demo with limited allowance. Restart clears the counter |
+| ORDER_STEP_MS, WORKER_INTERVAL_MS | 30000, 1000 |
+| PREVIEW_TTL_SECONDS, TRAVEL_KMPH | 300, 25 |
+
+Terminate TLS at the ingress. Preserve Host. Disable buffering and caching of NDJSON and SSE. Allow requests longer than the 55-second turn timeout and a 60-second drain on shutdown. Use GET /health with an allowed host, allow initial migrations to complete. Application health includes a PostgreSQL query. Token issuance remains public and rate limited. When no proxy is trusted, IP limits can apply to a shared edge. Check the real topology before evaluation. Use a provider-level quota independent of application limits.
+
+## Reproduce the private Docker check
+
+~~~sh
+cd ~/Desktop/twiggy-genie
+checkdir=$(mktemp -d)
+chmod 700 "$checkdir"
+printf 'CHECK_PASSWORD=%s\nCHECK_JWT=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > "$checkdir/env"
+project="twiggycheck$(date +%s)"
+docker compose -p "$project" --env-file "$checkdir/env" -f compose.acceptance.yaml up --build --wait -d
+curl -fsS http://127.0.0.1:3309/health
+npm run smoke -- http://127.0.0.1:3309
+node verification/groups.js http://127.0.0.1:3309
+docker compose -p "$project" --env-file "$checkdir/env" -f compose.acceptance.yaml down
+~~~
+
+This stack binds only to loopback. It runs with secure-cookie enforcement disabled locally for plain HTTP. The volume survives down. Retain the temporary environment file for reusing that volume. Check the unique project name and ownership before any removal.
+
+## Hosted acceptance gate
+
+From a separate network, set PUBLIC_ORIGIN to the real HTTPS origin and DEPLOYED_SHA to the release reported by the host. Save the health and release outcomes. Repeat the Inspector setup from README and run the following only on a host authorized for synthetic users and orders.
+
+~~~sh
+curl -fsS "$PUBLIC_ORIGIN/health"
+npm run smoke -- "$PUBLIC_ORIGIN"
+node scripts/inspector.js "$PUBLIC_ORIGIN"
+node verification/groups.js "$PUBLIC_ORIGIN"
+npm run eval -- --base "$PUBLIC_ORIGIN" --revision "$DEPLOYED_SHA" --out verification/runs/hosted
+~~~
+
+Wait for provider quota before the last command. Separately repeat signup, bad login, refresh, profile editing, Hinglish ordering, stale approval, voice permission and playback, time picks, order updates and reconnect from WALKTHROUGH.md. The personal smoke creates two distinct users and two cancelled simulated orders. The group check creates two more accounts and one cancelled group order. Confirm HTTPS redirects, Secure cookies and unauthorized access from another session. No public result has been measured.
+
+## Review through 31 January 2027
+
+- [Railway plans](https://docs.railway.com/pricing/free-plan) describe a trial, resource limits, sleeping and conditional free access. The actual workspace refusal controls this release.
+- [Render Free](https://render.com/docs/free) lists 750 shared web-service hours per month and a 15-minute idle spin-down. A free Render PostgreSQL instance expires after 30 days. Starting 21 December would not cover the full review. Sleeping can delay the first request, then the simulator catches up from the database.
+- [Neon plans](https://neon.com/docs/introduction/plans) list 100 CU-hours per free project and idle scaling. A continuously active 0.25 CU database could need 186 CU-hours in January. Check health probe, simulator and traffic costs against actual authorized limits. Do not count on idle scaling during active polling.
+- Before freezing links, verify project access, working TLS, host and database retention, active hours, bandwidth, database space and model quotas. Monitor errors, cold starts and usage through 31 January. A working smoke cannot guarantee availability. No paid fallback is automatic.
+
+## Observed locally on 21 December
+
+An initial Docker release failed because the local archive had mode-0600 files owned by root in the image. The final build makes the copied runtime files readable and reruns catalogue validation as the non-root user. The official files in Git are unchanged. The image started against a new PostgreSQL 16 volume, applied four migrations and verified all 3,120 records. The SDK negotiated 2025-11-25 and exercised all eight tools. Inspector discovery and R001, two independent Chrome sessions, and the same group workflow in WebKit 27.2 passed. After the app was stopped with an order in PLACED, PostgreSQL showed a past-due transition. A fresh container process rechecked the retained catalogue. The order reached DELIVERED with exactly one event for each of the five states. These were loopback HTTP checks with a separate volume, without Gemini.

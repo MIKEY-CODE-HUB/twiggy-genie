@@ -88,6 +88,7 @@ export function createApp(settings = config, options = {}) {
 
   browserRoutes(app, settings, accountLimit);
   app.use("/api", requireUser);
+  app.post("/api/conversations/:id/turns", limiter(90));
   agentRoutes(app, settings, options);
   app.get("/api/groups", async (req, res) =>
     res.json(await listGroups(req.user.id)),

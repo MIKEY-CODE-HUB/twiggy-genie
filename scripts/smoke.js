@@ -4,21 +4,86 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { searchOutput, menuOutput } from "../src/catalogue-schemas.js";
 
-const base = "http://127.0.0.1:" + (process.env.PORT ?? 3000);
-const issued = await fetch(base + "/api/eval/token", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-    diet: "veg",
-    allergens: ["peanut"],
-    city: "Bengaluru",
-    budget: 500,
-  }),
-});
-assert.equal(issued.status, 200, "Could not issue evaluation bearer");
-const { token } = await issued.json();
-assert.equal(typeof token, "string");
-
+const base =
+  process.argv[2] ?? "http://127.0.0.1:" + (process.env.PORT ?? 3000);
+const url = new URL(base);
+if (
+  url.origin !== base ||
+  !(
+    url.protocol === "https:" ||
+    (url.protocol === "http:" &&
+      ["127.0.0.1", "localhost"].includes(url.hostname))
+  )
+)
+  throw Error("Use a clean HTTPS or loopback origin");
+const sample = {
+  diet: "veg",
+  city: "Bengaluru",
+  allergens: ["peanut"],
+  budget: 500,
+};
+async function account() {
+  const issued = await fetch(base + "/api/eval/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(sample),
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(issued.status, 200);
+  const body = await issued.json();
+  assert.deepEqual(Object.keys(body), ["token"]);
+  assert.equal(typeof body.token, "string");
+  const headers = { Authorization: "Bearer " + body.token };
+  const read = async (path, status = 200) => {
+    const res = await fetch(base + "/api/" + path, {
+      headers,
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    assert.equal(res.status, status);
+    return res.json();
+  };
+  return { token: body.token, headers, read, user: await read("me") };
+}
+const first = await account(),
+  second = await account();
+assert.ok(first.user.id !== second.user.id);
+const { token } = first;
+for (const headers of [{}, { Authorization: "Bearer invalid" }]) {
+  const rejected = await fetch(base + "/mcp", {
+    method: "POST",
+    headers,
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
+  });
+  assert.equal(rejected.status, 401);
+}
+async function snapshot(id) {
+  const res = await fetch(base + "/api/orders/" + id + "/events", {
+    headers: first.headers,
+    redirect: "error",
+    signal: AbortSignal.timeout(6000),
+  });
+  assert.equal(res.status, 200);
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  try {
+    while (!buffer.includes("\n\n")) {
+      const { done, value } = await reader.read();
+      if (done) throw Error("No complete SSE snapshot");
+      buffer += value;
+    }
+    return JSON.parse(
+      buffer
+        .split("\n")
+        .find((l) => l.startsWith("data: "))
+        .slice(6),
+    );
+  } finally {
+    await reader.cancel();
+  }
+}
 const client = new Client({ name: "twiggy-smoke", version: "1.0.0" });
 async function call(name, args = {}) {
   const result = await client.callTool({ name, arguments: args });
@@ -30,7 +95,10 @@ async function call(name, args = {}) {
   return result.structuredContent;
 }
 const transport = new StreamableHTTPClientTransport(new URL("/mcp", base), {
-  requestInit: { headers: { Authorization: "Bearer " + token } },
+  requestInit: {
+    redirect: "error",
+    headers: { Authorization: "Bearer " + token },
+  },
 });
 try {
   await client.connect(transport);
@@ -94,6 +162,16 @@ try {
     dishes[0].eta_minutes,
     "minutes",
   );
+  for (const [dish_id, code] of [
+    ["D0301", "RESTAURANT_CLOSED"],
+    ["D0002", "DIET_VIOLATION"],
+  ]) {
+    const attempt = await client.callTool({
+      name: "add_to_cart",
+      arguments: { dish_id },
+    });
+    assert.equal(attempt._meta.code, code);
+  }
   const blocked = await client.callTool({
     name: "add_to_cart",
     arguments: { dish_id: "D0010" },
@@ -102,6 +180,7 @@ try {
   assert.equal(blocked._meta.code, "ALLERGEN_VIOLATION");
   const cart = await call("add_to_cart", { dish_id: "D0001" });
   assert.deepEqual(await call("view_cart"), cart);
+  assert.equal((await second.read("cart")).items.length, 0);
   const quote = await call("preview_order");
   assert.deepEqual(quote.cart, cart);
   assert.equal(quote.total_paise, 34300);
@@ -116,9 +195,48 @@ try {
   const ref = { order_id: order.order_id };
   const tracked = await call("track_order", ref);
   assert.equal(tracked.events[0].status, "PLACED");
+  await second.read("orders/" + order.order_id, 404);
+  assert.equal((await snapshot(order.order_id)).order_id, order.order_id);
   const cancelled = await call("cancel_order", ref);
   assert.equal(cancelled.status, "CANCELLED");
   assert.deepEqual(await call("track_order", ref), cancelled);
+  assert.equal((await snapshot(order.order_id)).status, "CANCELLED");
+  const updated = await fetch(base + "/api/me/profile", {
+    method: "PATCH",
+    headers: { ...first.headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ budget: 2500 }),
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
+  });
+  assert.equal(updated.status, 200);
+  await call("add_to_cart", { dish_id: "D0001", quantity: 6 });
+  const large = await call("preview_order");
+  assert.equal(large.total_paise, 205800);
+  const approve = { confirmation_id: large.confirmation_id };
+  const missing = await client.callTool({
+    name: "place_order",
+    arguments: approve,
+  });
+  assert.equal(missing._meta.code, "HIGH_VALUE_ACK_REQUIRED");
+  const both = await Promise.all(
+    [1, 2].map(() =>
+      client.callTool({
+        name: "place_order",
+        arguments: { ...approve, high_value_ack: true },
+      }),
+    ),
+  );
+  assert.equal(both.filter((r) => !r.isError).length, 1);
+  assert.equal(
+    both.find((r) => r.isError)._meta.code,
+    "CONFIRMATION_ALREADY_USED",
+  );
+  const placed = both.find((r) => !r.isError).structuredContent;
+  assert.equal((await first.read("orders")).orders.length, 2);
+  await call("cancel_order", { order_id: placed.order_id });
+  console.log(
+    "PASS distinct users, bearer isolation, closed and diet checks, SSE reconnect, extra approval, concurrency",
+  );
   console.log(
     "All eight tools passed.",
     blocked._meta.code,

@@ -10,10 +10,20 @@ const server = createApp().listen(config.PORT, config.HOST, (error) => {
   stopWorker = startWorker();
   console.log("Twiggy Genie listening on", config.HOST, config.PORT);
 });
-for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.once(signal, () => {
-    stopWorker?.();
-    server.close(() => db.$disconnect());
-    server.closeAllConnections();
+// Bound incoming requests without timing out a healthy event stream.
+server.headersTimeout = 15000;
+server.requestTimeout = 30000;
+server.keepAliveTimeout = 5000;
+let closing = false;
+function close() {
+  if (closing) return;
+  closing = true;
+  stopWorker?.();
+  const force = setTimeout(() => server.closeAllConnections(), 60000);
+  force.unref();
+  server.close(async () => {
+    clearTimeout(force);
+    await db.$disconnect();
   });
 }
+for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, close);

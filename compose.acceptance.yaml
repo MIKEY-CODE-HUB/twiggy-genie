@@ -1,0 +1,31 @@
+# Disposable private acceptance stack. Only the Express port is reachable on loopback.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: twiggy
+      POSTGRES_DB: acceptance
+      POSTGRES_PASSWORD: ${CHECK_PASSWORD:?supply a temporary hex password}
+    volumes:
+      - acceptance:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twiggy -d acceptance"]
+      interval: 2s
+      retries: 25
+  app:
+    build: .
+    image: twiggy-genie:check
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://twiggy:${CHECK_PASSWORD}@db:5432/acceptance
+      JWT_SECRET: ${CHECK_JWT:?supply a 64-digit temporary hex secret}
+      COOKIE_SECURE: "false"
+      ALLOWED_HOSTS: 127.0.0.1,localhost
+      ALLOWED_ORIGINS: http://127.0.0.1:3309
+      ORDER_STEP_MS: "10000"
+    ports:
+      - "127.0.0.1:3309:3000"
+volumes:
+  acceptance:

@@ -16,7 +16,14 @@ export function configureHttp(app, settings) {
     settings.TRUSTED_PROXIES.length ? settings.TRUSTED_PROXIES : false,
   );
   app.use((req, res, next) => {
-    res.set("Cache-Control", "no-store");
+    res.set({
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
+      "Content-Security-Policy":
+        "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:",
+    });
     res.vary("Origin");
     // Read Host directly. Forwarded host and protocol never determine browser permissions.
     const host = /^(\[::1\]|[a-z0-9.-]+)(?::(\d{1,5}))?$/i.exec(

@@ -13,7 +13,7 @@ React ← authenticated NDJSON events ← stored tool outcomes and assistant mes
 React ← /api/orders/:order_id/events ← PostgreSQL simulator
 ```
 
-1. [Browser authentication](src/browser.js) calls the existing signup or login service. Express puts its signed 24-hour token into an HttpOnly, SameSite=Strict cookie limited to `/api`. The [HTTP policy](src/http-policy.js) checks Host and exact Origin. Browser writes also require an Origin. Set Secure for HTTPS. Cookie-authenticated writes are limited to profile and conversation actions. A cookie sent directly to MCP has no authority there. Logout expires the cookie. The token itself remains valid until expiry.
+1. [Browser authentication](src/browser.js) calls the existing signup or login service. Express puts its signed 24-hour token into an HttpOnly, SameSite=Strict cookie limited to `/api`. The [HTTP policy](src/http-policy.js) checks Host and exact Origin. Browser writes also require an Origin. Set Secure for HTTPS. Cookie-authenticated requests with bodies are limited to profile, conversation, shared-meal and restaurant-search routes. A cookie sent directly to MCP has no authority there. Logout expires the cookie. The token itself remains valid until expiry.
 2. [React](frontend/src/main.jsx) sends a new message UUID and one message or typed action to [the conversation routes](src/agent/routes.js). The session supplies the owner. The only browser storage used for chat selection is a tab-local conversation UUID, checked against the server's owned list. On load, focus or reconnect the app recovers the saved runs, current cart and order history. The browser cannot replace past messages or supply tool results.
 3. [The store](src/agent/store.js) locks the user row briefly, checks chat ownership and deduplicates by user and client message UUID. A partial unique index permits one active run per account, even across chats. Conflicting turns get `TURN_BUSY`. The transaction commits before any network call. Runs have a 75-second lease, a 55-second turn signal, a maximum of six model rounds and 14 dispatched tools. The next admission marks an abandoned run failed and its unfinished calls unknown. No automatic replay occurs.
 4. [The dispatcher](src/agent/dispatch.js) connects the official Streamable HTTP client to the server-configured `INTERNAL_MCP_URL` with the same verified user bearer. The default is loopback at `PORT`. A configured destination must be trusted to receive that bearer. Redirects are disabled. No Host header, browser URL or provider argument can select the destination. The client negotiates and discovers the eight tools on each turn.
@@ -155,18 +155,18 @@ The [HTTP policy](src/http-policy.js) checks the raw Host hostname and an explic
 
 ## Verification and remaining work
 
-- The full suite passed 54 Node checks. [Agent tests](test/agent.test.js) include a deliberately unauthorized model placement, duplicate approvals, parallel tabs, dropped response after commit and a two-stage ₹2,100 order. The [scripted adapter](verification/scripted.js) is injected only by tests. Offline HTTP fixtures also exercise the installed Google SDK's request conversion and streamed response parsing. No production fallback uses these fixtures.
+- The full suite passed 66 Node checks. [Agent tests](test/agent.test.js) include a deliberately unauthorized model placement, duplicate approvals, parallel tabs, dropped response after commit and a two-stage ₹2,100 order. The [scripted adapter](verification/scripted.js) is injected only by tests. Offline HTTP fixtures also exercise the installed Google SDK's request conversion and streamed response parsing. No production fallback uses these fixtures.
 - [Chrome verification](verification/browser.js) used a disposable database, real MCP calls, a scripted model and a separate keyless app. A ₹343 review changed to ₹686 with no order until approval. It checked mobile edits, SSE recovery, a separate high-value purchase and cancellation. These are deterministic browser results.
 
-- `npm run data:validate`, `npm run lint` and `npm run build` passed locally. The original migrations remain intact. All three migrations applied to empty test databases and the local database has no pending migrations.
+- `npm run data:validate`, `npm run lint` and `npm run build` passed locally. The original migrations remain intact. All four migrations applied to empty test databases and the local database has no pending migrations.
 - [The test runner](scripts/run-tests.js) creates a fresh database, seeds twice, runs test files sequentially and drops that database in a finally block. Catalogue fixture changes are also restored in tests. An injected event-write failure verified rollback, and six simultaneous placement attempts yielded one order. A fresh Node process resumed the simulator schedule. Tests cover cancellation races, ownership, SSE recovery, host and Origin policy, and both sides of the ₹2,000 boundary.
 - The [smoke script](scripts/smoke.js) uses REST for token issuance and the official SDK for discovery and execution of all eight tools. A real local run rejected D0010, placed D0001 for 34,300 paise, tracked the order and cancelled it.
-- The 40 intent profiles check ingestion. M6 end-to-end evaluation, voice and group ordering are pending. The simulator never submits orders to real restaurants or takes payments.
+- See [partial M6 measurements](EVALUATION.md) and [bonus evidence](REQUIREMENTS.md). The simulator never submits orders to real restaurants or takes payments.
 - Hosting configuration is ready for later integration. No deployment was created. Rate limits are process-local, history is unpaginated, SSE polls PostgreSQL and expired previews and evaluation accounts are retained. Before production, plan TLS, data retention, revocation, shared abuse controls and the real proxy topology.
 
 ### Live Gemini verification
 
-**Latest result — partial.** Two sequential tool-free probes used the local server credential. SDK retries were disabled and each model received one generation request. Only the second returned generated text. The ignored local configuration changed only in `GEMINI_MODEL`.
+**Earlier pre-fix measurements.** Two sequential tool-free probes used the local server credential. SDK retries were disabled and each model received one generation request. Only the second returned generated text. The ignored local configuration changed only in `GEMINI_MODEL`.
 
 | Requested model | Returned version | HTTP | Elapsed | Reported tokens |
 | --- | --- | ---: | ---: | ---: |
@@ -196,7 +196,7 @@ The separate live check against the Phase 3 baseline `21826ac` was blocked by pr
 | 2 | 14.299 s | 503 after 13.396 s | `view_cart` |
 | 3 | 5.252 s | 503 after 4.263 s | `view_cart` |
 
-Elapsed times include local setup and shutdown, excluding time between attempts. PostgreSQL confirmed zero carts, previews and orders across the three fresh smoke accounts. The cart reads happened before generation. No model-directed tool call was observed. The second prompt and the live Chrome flow were gated on smoke success and did not run. The stale-review rejection, zero orders before approval and exactly one ₹686 purchase still require live verification. M6 remains pending.
+Elapsed times include local setup and shutdown, excluding time between attempts. PostgreSQL confirmed zero carts, previews and orders across the three fresh smoke accounts. The cart reads happened before generation. No model-directed tool call was observed. The second prompt and the live Chrome flow were gated on smoke success and did not run. The later [post-fix Chrome check](REQUIREMENTS.md) verified the stale review, zero orders before approval and one ₹686 purchase. M6 remains below threshold.
 
 ## Provider admission
 
