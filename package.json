@@ -7,15 +7,15 @@
     "node": "^22.18.0 || ^24.11.0"
   },
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
-    "data:validate": "node scripts/validate.js",
-    "db:migrate": "prisma migrate deploy",
-    "db:seed": "node scripts/seed.js",
-    "build": "prisma validate && prisma generate && for file in src/*.js scripts/*.js test/*.js; do node --check \"$file\" || exit 1; done",
-    "lint": "eslint .",
-    "test": "node --test",
-    "smoke": "node scripts/smoke.js"
+    "start": "\"$npm_node_execpath\" src/server.js",
+    "dev": "\"$npm_node_execpath\" --watch src/server.js",
+    "data:validate": "\"$npm_node_execpath\" scripts/validate.js",
+    "db:migrate": "\"$npm_node_execpath\" node_modules/.bin/prisma migrate deploy",
+    "db:seed": "\"$npm_node_execpath\" scripts/seed.js",
+    "build": "\"$npm_node_execpath\" node_modules/.bin/prisma validate && \"$npm_node_execpath\" node_modules/.bin/prisma generate && for file in src/*.js scripts/*.js test/*.js; do \"$npm_node_execpath\" --check \"$file\" || exit 1; done",
+    "lint": "\"$npm_node_execpath\" node_modules/.bin/eslint .",
+    "test": "\"$npm_node_execpath\" scripts/run-tests.js",
+    "smoke": "\"$npm_node_execpath\" scripts/smoke.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",

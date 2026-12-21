@@ -56,6 +56,7 @@ model Restaurant {
 }
 
 model Dish {
+  cart_items    CartItem[]
   id            String     @id
   restaurant_id String
   restaurant    Restaurant @relation(fields: [restaurant_id], references: [id])
@@ -68,11 +69,13 @@ model Dish {
   prep_minutes  Int
   rating        Float
 
+  @@unique([id, restaurant_id])
   @@index([restaurant_id])
 }
 
 // Evaluation accounts have no password credentials.
 model User {
+  cart          Cart?
   id            String   @id @default(uuid()) @db.Uuid
   email         String?  @unique
   password_hash String?
@@ -81,6 +84,7 @@ model User {
 }
 
 model Profile {
+  revision      Int        @default(0)
   user_id       String     @id @db.Uuid
   user          User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
   address_label String
@@ -91,4 +95,99 @@ model Profile {
   diet          Diet
   allergens     Allergen[]
   budget_paise  Int
+}
+
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+model Cart {
+  id            String         @id @default(uuid()) @db.Uuid
+  user_id       String         @unique @db.Uuid
+  owner         User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  revision      Int            @default(0)
+  restaurant_id String?
+  constraints   Json           @default("{}")
+  items         CartItem[]
+  previews      OrderPreview[]
+
+  @@unique([id, restaurant_id])
+  @@unique([id, user_id])
+}
+
+model CartItem {
+  cart_id       String @db.Uuid
+  restaurant_id String
+  dish_id       String
+  quantity      Int
+  cart          Cart   @relation(fields: [cart_id, restaurant_id], references: [id, restaurant_id], onDelete: Cascade, onUpdate: Restrict)
+  dish          Dish   @relation(fields: [dish_id, restaurant_id], references: [id, restaurant_id], onUpdate: Restrict)
+
+  @@id([cart_id, dish_id])
+}
+
+model OrderPreview {
+  id               String    @id @default(uuid()) @db.Uuid
+  user_id          String    @db.Uuid
+  cart_id          String    @db.Uuid
+  cart             Cart      @relation(fields: [cart_id, user_id], references: [id, user_id], onDelete: Cascade)
+  cart_revision    Int
+  profile_revision Int
+  quote            Json
+  expires_at       DateTime
+  consumed_at      DateTime?
+  order            Order?
+
+  @@unique([id, user_id])
+  @@index([cart_id])
+}
+
+model Order {
+  id              String       @id @default(uuid()) @db.Uuid
+  user_id         String       @db.Uuid
+  confirmation_id String       @unique @db.Uuid
+  preview         OrderPreview @relation(fields: [confirmation_id, user_id], references: [id, user_id], onDelete: Restrict)
+  restaurant_id   String
+  restaurant_name String
+  delivery        Json
+  total_paise     Int
+  eta_minutes     Int
+  high_value_ack  Boolean
+  status          OrderStatus  @default(PLACED)
+  created_at      DateTime
+  next_at         DateTime?
+  step_ms         Int
+  items           OrderItem[]
+  events          OrderEvent[]
+
+  @@unique([confirmation_id, user_id])
+  @@index([user_id, created_at])
+  @@index([next_at])
+}
+
+model OrderItem {
+  order_id         String @db.Uuid
+  order            Order  @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  dish_id          String
+  name             String
+  quantity         Int
+  unit_price_paise Int
+  line_total_paise Int
+  details          Json
+
+  @@id([order_id, dish_id])
+}
+
+model OrderEvent {
+  order_id    String      @db.Uuid
+  order       Order       @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  status      OrderStatus
+  occurred_at DateTime
+
+  @@id([order_id, status])
 }

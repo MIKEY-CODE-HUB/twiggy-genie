@@ -64,7 +64,7 @@ export async function createAccount(profile, credentials) {
 export async function currentUser(id) {
   const user = await db.user.findUnique({
     where: { id },
-    select: { id: true, email: true, profile: true },
+    select: { id: true, email: true, profile: { omit: { revision: true } } },
   });
   if (!user?.profile) throw new ServiceError(401, "Unknown account");
   return user;
@@ -78,5 +78,9 @@ export function updateProfile(user, patch) {
       400,
       "Provide coordinates to replace a demo address",
     );
-  return db.profile.update({ where: { user_id: user.id }, data });
+  return db.profile.update({
+    where: { user_id: user.id },
+    data,
+    omit: { revision: true },
+  });
 }
