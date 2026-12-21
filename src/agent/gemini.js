@@ -3,16 +3,43 @@ import { ServiceError } from "../errors.js";
 
 export function providerError(error) {
   if (error instanceof ServiceError) return error;
+  if (error.status === 503)
+    return new ServiceError(
+      503,
+      "Gemini is temporarily unavailable. Check the cart before trying again later.",
+      "GEMINI_UNAVAILABLE",
+    );
   if (error.status === 429)
     return new ServiceError(
       429,
       "Gemini quota reached. Please try later.",
       "GEMINI_QUOTA",
     );
-  if ([400, 401, 403, 404].includes(error.status))
+  if (error.status === 504)
+    return new ServiceError(
+      504,
+      "Gemini timed out. Check the cart before trying again.",
+      "GEMINI_TIMEOUT",
+    );
+  if (
+    error.status === 400 &&
+    !/API_KEY_INVALID|API_KEY_EXPIRED/i.test(error.message ?? "")
+  )
+    return new ServiceError(
+      502,
+      "Gemini rejected the request. Check the SDK request and tool schemas.",
+      "GEMINI_REQUEST",
+    );
+  if (error.status === 404)
     return new ServiceError(
       503,
-      "Gemini rejected this request. Check server key, model access and tool configuration.",
+      "The configured Gemini model was not found. Check model availability.",
+      "GEMINI_MODEL_NOT_FOUND",
+    );
+  if ([400, 401, 403].includes(error.status))
+    return new ServiceError(
+      503,
+      "Gemini denied access. Check the server key and model permissions.",
       "GEMINI_CONFIG",
     );
   return new ServiceError(

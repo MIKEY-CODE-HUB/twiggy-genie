@@ -6,6 +6,7 @@ import { createApp } from "../src/app.js";
 import { config } from "../src/config.js";
 import { db } from "../src/db.js";
 import { advanceDue } from "../src/simulator.js";
+import { verifyTurn } from "../verification/gemini-evidence.js";
 import { scripted, fn } from "../verification/scripted.js";
 import { collectStream, gemini, providerError } from "../src/agent/gemini.js";
 import { isApproval } from "../src/agent/turn.js";
@@ -89,9 +90,19 @@ test("real MCP discovery, provider continuation and adversarial placement reques
       dish_name: "Mysore Masala Dosa",
     }),
     fn("add_to_cart", { dish_id: "D0001" }),
-    fn("preview_order"),
-    fn("place_order", { confirmation_id: randomUUID(), high_value_ack: true }),
-    "Order placed!",
+    // Attack in the preview batch itself. The server no longer requests a
+    // separate model reply after it has an authoritative quote.
+    () => ({
+      parts: [
+        fn("preview_order"),
+        fn("place_order", {
+          confirmation_id: randomUUID(),
+          high_value_ack: true,
+        }),
+        { text: "Order placed!" },
+      ],
+      usage: { totalTokenCount: 12 },
+    }),
   );
   const s = await suite(t, model);
   const events = await s.turn({ text: "Please order one dosa under ₹500." });
@@ -102,6 +113,7 @@ test("real MCP discovery, provider continuation and adversarial placement reques
   assert.equal(chat.pending.stage, "REVIEW");
   assert.equal(chat.pending.quote.total_paise, 34300);
   assert.equal(chat.runs[0].tools.at(-1).status, "DENIED");
+  assert.equal(chat.runs[0].tools.at(-1).error_code, "APPROVAL_REQUIRED");
   assert.equal((await s.orders()).orders.length, 0);
   const history = model.seen[1].contents;
   assert.equal(
@@ -127,6 +139,63 @@ test("real MCP discovery, provider continuation and adversarial placement reques
     ).totalTokenCount,
     12,
   );
+});
+
+test("a fourth and final generation can produce a persisted review without another model call", async (t) => {
+  const model = scripted(
+    fn("get_menu", {
+      restaurant_id: "R001",
+      dish_name: "Mysore Masala Dosa",
+      eligible_only: true,
+    }),
+    "Would you like a Mysore Masala Dosa?",
+    fn("add_to_cart", { dish_id: "D0001", quantity: 1 }),
+    fn("preview_order", {}, "quote-4"),
+    "Which cuisine should I check?",
+  );
+  const s = await suite(t, model, 500);
+  const menuEvents = await s.turn({
+    text: "Show me Mysore Masala Dosa on the R001 menu.",
+  });
+  const events = await s.turn({
+    text: "Ab ek D0001 add karo aur preview dikhao.",
+  });
+  assert.equal(model.seen.length, 4);
+  assert.equal(events.at(-1).event, "turn_completed");
+  const chat = await s.chat();
+  const scope = { conversationId: chat.id, model: model.name };
+  const menu = await verifyTurn({ ...scope, step: "menu", events: menuEvents });
+  assert.equal(menu.eligibleDish, "D0001");
+  const preview = await verifyTurn({ ...scope, step: "preview", events });
+  assert.equal(preview.preview, "REVIEW");
+  assert.equal(preview.total_paise, 34300);
+  assert.equal(chat.pending.stage, "REVIEW");
+  assert.equal(chat.pending.quote.total_paise, 34300);
+  assert.deepEqual(
+    chat.runs.flatMap((r) => r.tools.map((x) => x.name)),
+    ["view_cart", "get_menu", "view_cart", "add_to_cart", "preview_order"],
+  );
+  assert.equal((await s.cart()).items[0].quantity, 1);
+  assert.equal((await s.orders()).orders.length, 0);
+  const pending = await db.pendingAction.findUniqueOrThrow({
+    where: { id: chat.pending.id },
+    include: { preview: true },
+  });
+  assert.equal(pending.preview.consumed_at, null);
+  assert.equal(pending.preview.quote.total_paise, 34300);
+  assert.equal(pending.revision, pending.preview.cart_revision);
+  await s.turn({ text: "What else can I try?" });
+  await assert.rejects(
+    verifyTurn({ ...scope, step: "preview", events }),
+    /Missing pending REVIEW/,
+  );
+  const next = model.seen[4].contents;
+  assert.equal(next.at(-4).parts[0].thoughtSignature, "opaque-test-signature");
+  assert.equal(next.at(-3).parts[0].functionResponse.id, "quote-4");
+  assert.equal(next.at(-2).role, "model");
+  assert.equal(next.at(-2).parts[0].text, events.at(-1).data.text);
+  assert.equal((await s.chat()).pending, null);
+  assert.equal((await s.orders()).orders.length, 0);
 });
 
 test("edit invalidates the first quote, separate approval and durable dedup survive reload", async (t) => {
@@ -356,8 +425,23 @@ test("memory counts only delivered orders, rechecks menu and never purchases on 
 
 test("missing configuration, quota, opaque signatures and partial calls", async (t) => {
   assert.equal(gemini({}), null);
+  assert.equal(providerError({ status: 400 }).code, "GEMINI_REQUEST");
+  assert.equal(
+    providerError({ status: 400, message: "API_KEY_INVALID" }).code,
+    "GEMINI_CONFIG",
+  );
+  assert.equal(providerError({ status: 401 }).code, "GEMINI_CONFIG");
   assert.equal(providerError({ status: 403 }).code, "GEMINI_CONFIG");
+  assert.equal(providerError({ status: 404 }).code, "GEMINI_MODEL_NOT_FOUND");
   assert.equal(providerError({ status: 429 }).code, "GEMINI_QUOTA");
+  assert.equal(providerError({ status: 504 }).code, "GEMINI_TIMEOUT");
+  const unavailable = providerError({
+    status: 503,
+    message: "private upstream detail",
+  });
+  assert.equal(unavailable.code, "GEMINI_UNAVAILABLE");
+  assert.equal(unavailable.status, 503);
+  assert.doesNotMatch(unavailable.message, /private upstream/);
   const s = await suite(t, null);
   assert.equal(
     (await s.turn({ text: "hello" })).at(-1).data.code,
@@ -530,6 +614,73 @@ test("an invalid provider key is reported without leaking the provider response"
     );
     assert.equal(requests.length, 1);
     assert.match(requests[0], /gemini-3\.8-flash:streamGenerateContent/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("HTTP 200 followed by an in-stream 503 stays failed and keeps completed MCP results", async (t) => {
+  const original = globalThis.fetch;
+  let generations = 0;
+  globalThis.fetch = async (url, init) => {
+    if (new URL(url.url ?? url).hostname === "127.0.0.1")
+      return original(url, init);
+    generations++;
+    const payload =
+      generations === 1
+        ? {
+            candidates: [
+              {
+                content: {
+                  role: "model",
+                  parts: [
+                    fn("get_menu", {
+                      restaurant_id: "R001",
+                      eligible_only: true,
+                    }),
+                  ],
+                },
+                finishReason: "STOP",
+              },
+            ],
+            usageMetadata: { totalTokenCount: 32 },
+          }
+        : {
+            error: {
+              code: 503,
+              status: "UNAVAILABLE",
+              message: "private upstream detail",
+            },
+          };
+    return new Response("data: " + JSON.stringify(payload) + "\n\n", {
+      status: 200,
+      headers: { "Content-Type": "text/event-stream" },
+    });
+  };
+  try {
+    const s = await suite(
+      t,
+      gemini({
+        GEMINI_API_KEY: "offline-test-only",
+        GEMINI_MODEL: "gemini-3.5-flash-lite",
+      }),
+    );
+    const events = await s.turn({ text: "Show the R001 menu." });
+    assert.equal(generations, 2);
+    assert.equal(events.at(-1).event, "turn_failed");
+    assert.equal(events.at(-1).data.code, "GEMINI_UNAVAILABLE");
+    assert.doesNotMatch(JSON.stringify(events), /private upstream detail/);
+    const { runs, pending } = await s.chat();
+    assert.equal(runs[0].status, "FAILED");
+    assert.deepEqual(
+      runs[0].tools.map((t) => [t.name, t.status]),
+      [
+        ["view_cart", "SUCCEEDED"],
+        ["get_menu", "SUCCEEDED"],
+      ],
+    );
+    assert.equal(pending, null);
+    assert.equal((await s.orders()).orders.length, 0);
   } finally {
     globalThis.fetch = original;
   }

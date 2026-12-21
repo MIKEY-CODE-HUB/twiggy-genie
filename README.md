@@ -31,14 +31,16 @@ If the server is already running, only run the second block. Stop the server wit
 
 ## Gemini and manual ordering
 
-For chat, edit the existing ignored `.env` locally. Supply your own server key and leave the model as shown. Keep credentials out of browser settings, screenshots and Git.
+For chat, edit the ignored `.env` locally. Supply your own server key. The example selects the model that completed the latest tool-free generation. The code default remains `gemini-3.8-flash` when no model is set. Keep credentials out of browser settings, screenshots and Git.
 
 ```dotenv
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
-Restart Node after changing these values. Run `npm run smoke:gemini` with a migrated, seeded database to check access. This starts a private loopback instance, calls the model lookup, then runs two prompts with at most six generation requests combined. This can incur charges. It prints the model, tools, outcomes and available usage, leaves a separate demo cart and stops before approval. Missing configuration exits with code 2. Access, quota and protocol failures surface explicitly. The application never switches models automatically.
+Restart Node after changing these values. Run `npm run smoke:gemini` with a migrated, seeded database to check access. This starts a private loopback instance, calls the model lookup, then runs two prompts with at most six generation requests combined. This can incur charges. It prints the model, request counts, elapsed time, tool outcomes and available usage. A successful run leaves a separate demo cart and stops before approval. Missing configuration exits with code 2. Each invocation uses a new account and conversation. The smoke checks the eligible R001 menu, one D0001 in the cart, the persisted ₹343 preview and the pending review. It fails on any placement attempt or order. To lower the six-generation ceiling, set `GEMINI_SMOKE_LIMIT` to an integer between 1 and 6 for that invocation.
+
+Inspect completed tools before trying again. A stream can open with HTTP 200 and then fail with a provider error. `GEMINI_UNAVAILABLE` indicates 503, `GEMINI_TIMEOUT` indicates 504 and `GEMINI_QUOTA` indicates 429. Check the server credential and permissions for `GEMINI_CONFIG`, model availability for `GEMINI_MODEL_NOT_FOUND` and SDK or tool schemas for `GEMINI_REQUEST`. A local `SMOKE_GENERATION_LIMIT` means the test exhausted its own allowance. The application never switches models automatically.
 
 Try a vegetarian profile in Bengaluru, excluding peanut, with a ₹1,200 budget. Search for “Mysore Masala Dosa” and choose the dish from Chaat Hub 1. Expand **Why this fits** for the declaration, diet, total, ETA, spice and open status. Each recommendation uses menu data from its tool call. The receipt compares the proposed addition with the current cart. Checkout rechecks the live data. A dash means a limit was unspecified. Allergen declarations cannot guarantee absence of cross-contact.
 
@@ -101,7 +103,7 @@ npm test
 npm start
 ```
 
-Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client checks JavaScript syntax and bundles the React application with Vite. Run it after `npm ci`. `npm test` creates a uniquely named disposable PostgreSQL database, applies all three migrations, seeds twice, runs test files serially, then drops that database. The connection must have `CREATEDB`. Set `TEST_DATABASE_URL` to a separate development connection if needed. Use the npm script so tests run inside that isolation. The smoke script creates a persistent evaluation account and cancelled demo order on the running server. Keep the default simulator timing for smoke testing.
+Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client, checks JavaScript syntax and bundles the React application with Vite. Run it after `npm ci`. `npm test` creates a uniquely named disposable PostgreSQL database, applies all three migrations, seeds twice, runs test files serially, then drops that database. The connection must have `CREATEDB`. Set `TEST_DATABASE_URL` to a separate development connection if needed. Use the npm script so tests run inside that isolation. The smoke script creates a persistent evaluation account and cancelled demo order on the running server. Keep the default simulator timing for smoke testing.
 
 `PORT` defaults to 3000. `TRAVEL_KMPH` defaults to 25 and accepts values from 1 to 200. The JWT key is 32 random bytes represented as 64 hex digits. Generating a different key invalidates previous tokens.
 
@@ -317,10 +319,10 @@ npm run test:browser
 | Phase 3 check | Local outcome |
 | --- | --- |
 | Data, lint, build and migration status | Passed. 120 restaurants, 3,000 dishes, typed CSV/JSON parity, 40 intents, three migrations, two seed passes per test database |
-| Node suite | 52 passed, zero failed or skipped. Includes 34 earlier checks, a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
+| Node suite | 54 passed, zero failed or skipped. Includes 34 earlier checks, a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
 | Browser | Passed in Chrome at 1440×900 and 390×844. Signup, cookie scope, bad login, profile, menu, cart edits, reload, approval, second approval, live order updates, cancellation and history. Also tested the manual path without a provider |
 | Standalone MCP | `npm run smoke` passed all eight tools against `npm start`, including allergen rejection, placement, tracking and cancellation |
-| Gemini | `npm run smoke:gemini` stopped at the missing-key check. No live model access, generation or usage measurement was verified |
+| Live Gemini | Partial. `gemini-3.5-flash-lite` generated text and drove real MCP menu, cart and preview calls. No placement attempts or orders occurred. The last live run hit the generation cap before saving the approval card. The fix passed locally. A complete post-fix live run remains pending. See the [live verification record](ARCHITECTURE.md#live-gemini-verification). |
 
 The screenshots below come from Playwright with synthetic account details. The conversation used a scripted model and the real local MCP endpoint. The simulator advanced on a controlled clock. The last image shows manual use without a provider.
 

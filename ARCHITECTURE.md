@@ -22,9 +22,9 @@ React ← /api/orders/:order_id/events ← PostgreSQL simulator
 
 ### Gemini and state
 
-[The provider](src/agent/gemini.js) uses the pinned official `@google/genai` JavaScript SDK and the GenerateContent API throughout. See Google's [libraries](https://ai.google.dev/gemini-api/docs/libraries), [models](https://ai.google.dev/gemini-api/docs/models), [function calling](https://ai.google.dev/gemini-api/docs/function-calling), [streaming](https://ai.google.dev/gemini-api/docs/streaming) and [thought signatures](https://ai.google.dev/gemini-api/docs/thought-signatures) references. The configured default is `gemini-3.8-flash`. Account access requires the live smoke check.
+[The provider](src/agent/gemini.js) uses the pinned official `@google/genai` JavaScript SDK and the GenerateContent API throughout. See Google's [libraries](https://ai.google.dev/gemini-api/docs/libraries), [models](https://ai.google.dev/gemini-api/docs/models), [function calling](https://ai.google.dev/gemini-api/docs/function-calling), [streaming](https://ai.google.dev/gemini-api/docs/streaming) and [thought signatures](https://ai.google.dev/gemini-api/docs/thought-signatures) references. The default is `gemini-3.8-flash`. The latest verification explicitly selected `gemini-3.5-flash-lite` in the local server configuration. Use a new conversation after changing models. Provider parts and signatures are reused only for successful turns with a matching model.
 
-[Planning](src/agent/planning.js) uses the latest six completed turns plus structured state, current cart, diet, allergies, city, budget and relevant order reference. It sends the complete ordered model parts back to the same model, preserving opaque signatures. Function responses carry the name and supplied call ID in the original order. Only complete calls are executed after a successful stream finish. Incremental function arguments are disabled. Unexpected partial calls or truncated responses fail closed. Model prose streams in sentence-sized pieces for recommendations and questions. The server constructs action summaries from actual outcomes.
+[Planning](src/agent/planning.js) uses the latest six completed turns plus structured state, current cart, diet, allergies, city, budget and relevant order reference. It sends the complete ordered model parts back to the same model, preserving opaque signatures. Function responses carry the name and supplied call ID in the original order. Only complete calls are executed after a successful stream finish. Incremental function arguments are disabled. Unexpected partial calls or truncated responses fail closed. Model prose streams in sentence-sized pieces for recommendations and questions. The server constructs action summaries from actual outcomes. Once a tool batch ends with a valid preview, the planner saves the function responses and stops generating. The server validates and persists the pending action and shows its review directly. On the next model turn it includes that actual message after the signed calls and their responses. This removes a generation that could fail between a successful quote and the approval card.
 
 The [agent migration](prisma/migrations/20261221160137_agent/migration.sql) adds owner-linked `Conversation`, `AgentRun`, `Message`, `ToolInvocation` and `PendingAction` records. Composite foreign keys protect ownership. The database retains complete server-side outcomes and continuation data, usage when available, start and finish times and invocation durations. Public projections omit provider metadata and checkout nonces. The planner excludes delivery details from tool feedback. Anything typed into a chat can be sent to Gemini. Treat histories and quotes as private data.
 
@@ -155,11 +155,45 @@ The [HTTP policy](src/http-policy.js) checks the raw Host hostname and an explic
 
 ## Verification and remaining work
 
-- The full suite passed 52 Node checks. [Agent tests](test/agent.test.js) include a deliberately unauthorized model placement, duplicate approvals, parallel tabs, dropped response after commit and a two-stage ₹2,100 order. The [scripted adapter](verification/scripted.js) is injected only by tests. Offline HTTP fixtures also exercise the installed Google SDK's request conversion and streamed response parsing. No production fallback uses these fixtures.
-- [Chrome verification](verification/browser.js) used a disposable database, real MCP calls, a scripted model and a separate keyless app. A ₹343 review changed to ₹686 with no order until approval. It checked mobile edits, SSE recovery, a separate high-value purchase and cancellation. The live Gemini smoke stopped before model lookup because no server key was available. Real language quality, model access, usage and latency remain unverified.
+- The full suite passed 54 Node checks. [Agent tests](test/agent.test.js) include a deliberately unauthorized model placement, duplicate approvals, parallel tabs, dropped response after commit and a two-stage ₹2,100 order. The [scripted adapter](verification/scripted.js) is injected only by tests. Offline HTTP fixtures also exercise the installed Google SDK's request conversion and streamed response parsing. No production fallback uses these fixtures.
+- [Chrome verification](verification/browser.js) used a disposable database, real MCP calls, a scripted model and a separate keyless app. A ₹343 review changed to ₹686 with no order until approval. It checked mobile edits, SSE recovery, a separate high-value purchase and cancellation. These are deterministic browser results.
 
 - `npm run data:validate`, `npm run lint` and `npm run build` passed locally. The original migrations remain intact. All three migrations applied to empty test databases and the local database has no pending migrations.
 - [The test runner](scripts/run-tests.js) creates a fresh database, seeds twice, runs test files sequentially and drops that database in a finally block. Catalogue fixture changes are also restored in tests. An injected event-write failure verified rollback, and six simultaneous placement attempts yielded one order. A fresh Node process resumed the simulator schedule. Tests cover cancellation races, ownership, SSE recovery, host and Origin policy, and both sides of the ₹2,000 boundary.
 - The [smoke script](scripts/smoke.js) uses REST for token issuance and the official SDK for discovery and execution of all eight tools. A real local run rejected D0010, placed D0001 for 34,300 paise, tracked the order and cancelled it.
 - The 40 intent profiles check ingestion. M6 end-to-end evaluation, voice and group ordering are pending. The simulator never submits orders to real restaurants or takes payments.
 - Hosting configuration is ready for later integration. No deployment was created. Rate limits are process-local, history is unpaginated, SSE polls PostgreSQL and expired previews and evaluation accounts are retained. Before production, plan TLS, data retention, revocation, shared abuse controls and the real proxy topology.
+
+### Live Gemini verification
+
+**Latest result — partial.** Two sequential tool-free probes used the local server credential. SDK retries were disabled and each model received one generation request. Only the second returned generated text. The ignored local configuration changed only in `GEMINI_MODEL`.
+
+| Requested model | Returned version | HTTP | Elapsed | Reported tokens |
+| --- | --- | ---: | ---: | ---: |
+| `gemini-3.6-flash` | None | 504 | 29.283 s | Unavailable |
+| `gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` | 200 | 1.449 s | 6 input + 1 output |
+
+The two smoke invocations used different new evaluation accounts and conversations. Both lookups returned `models/gemini-3.5-flash-lite`. Completed generations returned version `gemini-3.5-flash-lite`. The following times are measured by the smoke script.
+
+| Smoke | Elapsed | Generation requests | Tokens reported | Result |
+| --- | ---: | ---: | ---: | --- |
+| Full eligible menu | 6.645 s | 2 | 2,223 input + 28 output | `view_cart` and `get_menu` succeeded. The next HTTP 200 stream reported an in-stream 503. The turn failed. |
+| Focused dosa menu and Hinglish edit | 6.210 s | 4 | 11,226 input + 214 output | Menu turn completed. The cart and preview tools succeeded. The turn reached the remaining four-generation cap before saving the approval card. |
+
+PostgreSQL confirmed that the second account had one D0001 at R001. The MCP preview matched the unconsumed checkout snapshot and cart revision, for 34,300 paise and 31 minutes. The tool sequence was `view_cart → get_menu → view_cart → add_to_cart → preview_order`. Both scenarios had zero `place_order` attempts and zero orders. The second account had no pending approval record, so the smoke failed despite the valid quote.
+
+The probes and smoke used ten provider requests in total, comprising two lookups and eight generations. Reported usage was 13,455 input and 243 output tokens. Neither the 504 nor the interrupted generation returned usage. No cost estimate is inferred.
+
+The planner now ends generation at the quote. A deterministic regression used four scripted generations with real authenticated MCP, PostgreSQL and the [same evidence checks](verification/gemini-evidence.js) as the live smoke. It verified a persisted review, call identities on the following turn and rejection of an invalidated review. A separate offline SDK fixture verifies that a 503 inside a successful HTTP stream remains a failed turn. The live request allowance was exhausted before the fix. Post-fix live verification, live browser checkout and M6 remain pending.
+
+#### Earlier availability check
+
+The separate live check against the Phase 3 baseline `21826ac` was blocked by provider availability. All three model lookups returned HTTP 200 and `models/gemini-3.8-flash` for configured model `gemini-3.8-flash`. Each first generation request returned HTTP 503. The last two responses explicitly reported `UNAVAILABLE` due to high demand. There were three lookups and three generation requests in total. No generation returned a model version or usage data.
+
+| Attempt | Smoke process elapsed | First generation HTTP response | Successful MCP calls |
+| --- | ---: | ---: | --- |
+| 1 | 12.002 s | 503 after 10.646 s | `view_cart` |
+| 2 | 14.299 s | 503 after 13.396 s | `view_cart` |
+| 3 | 5.252 s | 503 after 4.263 s | `view_cart` |
+
+Elapsed times include local setup and shutdown, excluding time between attempts. PostgreSQL confirmed zero carts, previews and orders across the three fresh smoke accounts. The cart reads happened before generation. No model-directed tool call was observed. The second prompt and the live Chrome flow were gated on smoke success and did not run. The stale-review rejection, zero orders before approval and exactly one ₹686 purchase still require live verification. M6 remains pending.

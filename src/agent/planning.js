@@ -196,14 +196,17 @@ export async function plan(ctx, text) {
     include: { messages: true },
   });
   const contents = previous.reverse().flatMap((r) => {
-    if (r.model === model.name && r.provider_turn.length)
-      return r.provider_turn;
-    const user = r.messages.find((m) => m.role === "USER");
     const assistant = r.messages.find((m) => m.role === "ASSISTANT");
-    return [
-      { role: "user", parts: [{ text: user.text }] },
-      { role: "model", parts: [{ text: assistant.text }] },
-    ];
+    const answer = { role: "model", parts: [{ text: assistant.text }] };
+    if (r.model === model.name && r.provider_turn.length) {
+      // A preview ends with a function response. Follow it with the review
+      // the server actually displayed, leaving the signed parts untouched.
+      return r.provider_turn.at(-1).role === "user"
+        ? [...r.provider_turn, answer]
+        : r.provider_turn;
+    }
+    const user = r.messages.find((m) => m.role === "USER");
+    return [{ role: "user", parts: [{ text: user.text }] }, answer];
   });
   const turn = [{ role: "user", parts: [{ text }] }];
   const usage = [];
@@ -287,6 +290,9 @@ export async function plan(ctx, text) {
         usage: JSON.parse(JSON.stringify(usage)),
       },
     });
+    // The server owns the review text and consent gate. Once MCP has quoted
+    // the cart, persist the review without asking Gemini to narrate it.
+    if (ctx.preview) return "";
     if (!calls.length) {
       const answer = parts
         .filter((p) => p.text && !p.thought)

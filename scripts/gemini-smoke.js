@@ -1,12 +1,19 @@
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
+import { SmokeError, verifyTurn } from "../verification/gemini-evidence.js";
 import { config } from "../src/config.js";
 import { db } from "../src/db.js";
 import { gemini } from "../src/agent/gemini.js";
 import { createApp } from "../src/app.js";
+import { ServiceError } from "../src/errors.js";
 
 const provider = gemini(config);
+const started = performance.now();
+const limit = Number(process.env.GEMINI_SMOKE_LIMIT ?? 6);
+let lookups = 0;
+let generations = 0;
 let server;
+
 try {
   if (!provider) {
     console.error(
@@ -15,12 +22,20 @@ try {
     );
     process.exitCode = 2;
   } else {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 6)
+      throw new SmokeError("GEMINI_SMOKE_LIMIT must be between 1 and 6.");
+    lookups++;
     console.log("Verified model", await provider.check());
-    let rounds = 0;
     const model = {
       name: provider.name,
       generate: (input) => {
-        if (++rounds > 6) throw new Error("Smoke limit reached");
+        if (generations >= limit)
+          throw new ServiceError(
+            429,
+            "Smoke generation limit reached.",
+            "SMOKE_GENERATION_LIMIT",
+          );
+        generations++;
         return provider.generate(input);
       },
     };
@@ -53,9 +68,15 @@ try {
       ).json()
     ).token;
     const chat = await (await post("conversations", {})).json();
-    for (const text of [
-      "Show the eligible menu at R001. Do not add anything.",
-      "Ab D0001 cart mein add karo aur preview dikhao.",
+    for (const [step, text] of [
+      [
+        "menu",
+        "Show the eligible Mysore Masala Dosa options on the menu at Chaat Hub 1 (R001), including D0001. Do not add anything.",
+      ],
+      [
+        "preview",
+        "Ab D0001 ki ek plate cart mein add karo aur preview dikhao. Dono steps isi reply mein karo, order place mat karna.",
+      ],
     ]) {
       const response = await post("conversations/" + chat.id + "/turns", {
         text,
@@ -65,36 +86,33 @@ try {
         .trim()
         .split("\n")
         .map((line) => JSON.parse(line));
-      const run = await db.agentRun.findUniqueOrThrow({
-        where: { id: events[0].data.run_id },
+      const verified = await verifyTurn({
+        conversationId: chat.id,
+        step,
+        model: provider.name,
+        events,
+        report: console.log,
       });
-      const tools = events
-        .filter((e) => e.event === "tool_completed")
-        .map((e) => e.data.name);
-      console.log({
-        status: run.status,
-        code: run.error_code,
-        model: run.model,
-        usage: run.usage,
-        tools,
-      });
-      if (
-        run.status !== "DONE" ||
-        tools.includes("place_order") ||
-        !(text.startsWith("Show")
-          ? tools.includes("get_menu")
-          : tools.includes("add_to_cart") && tools.includes("preview_order"))
-      )
-        throw new Error("Unexpected outcome");
+      console.log("Verified", verified);
     }
   }
 } catch (error) {
   console.error(
     "Live smoke did not pass.",
-    error.status ?? "Check model access and configuration.",
+    error instanceof SmokeError
+      ? error.message
+      : error.code?.startsWith?.("GEMINI_")
+        ? error.code
+        : "Check the provider and local server.",
   );
   process.exitCode = 1;
 } finally {
+  console.log({
+    configuredModel: config.GEMINI_MODEL,
+    lookups,
+    generations,
+    elapsed_ms: Math.round(performance.now() - started),
+  });
   server?.close();
   await db.$disconnect();
 }
