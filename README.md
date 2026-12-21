@@ -322,7 +322,7 @@ npm run test:browser
 | Node suite | 54 passed, zero failed or skipped. Includes 34 earlier checks, a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
 | Browser | Passed in Chrome at 1440×900 and 390×844. Signup, cookie scope, bad login, profile, menu, cart edits, reload, approval, second approval, live order updates, cancellation and history. Also tested the manual path without a provider |
 | Standalone MCP | `npm run smoke` passed all eight tools against `npm start`, including allergen rejection, placement, tracking and cancellation |
-| Live Gemini | Partial. `gemini-3.5-flash-lite` generated text and drove real MCP menu, cart and preview calls. No placement attempts or orders occurred. The last live run hit the generation cap before saving the approval card. The fix passed locally. A complete post-fix live run remains pending. See the [live verification record](ARCHITECTURE.md#live-gemini-verification). |
+| Live Gemini | Passed post-fix smoke and real Chrome checkout on loopback. See [acceptance evidence](REQUIREMENTS.md). |
 
 The screenshots below come from Playwright with synthetic account details. The conversation used a scripted model and the real local MCP endpoint. The simulator advanced on a controlled clock. The last image shows manual use without a provider.
 

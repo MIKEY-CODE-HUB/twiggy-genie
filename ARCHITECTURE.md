@@ -184,7 +184,7 @@ PostgreSQL confirmed that the second account had one D0001 at R001. The MCP prev
 
 The probes and smoke used ten provider requests in total, comprising two lookups and eight generations. Reported usage was 13,455 input and 243 output tokens. Neither the 504 nor the interrupted generation returned usage. No cost estimate is inferred.
 
-The planner now ends generation at the quote. A deterministic regression used four scripted generations with real authenticated MCP, PostgreSQL and the [same evidence checks](verification/gemini-evidence.js) as the live smoke. It verified a persisted review, call identities on the following turn and rejection of an invalidated review. A separate offline SDK fixture verifies that a 503 inside a successful HTTP stream remains a failed turn. The live request allowance was exhausted before the fix. Post-fix live verification, live browser checkout and M6 remain pending.
+The planner now ends generation at the quote. A deterministic regression used four scripted generations with real authenticated MCP, PostgreSQL and the [same evidence checks](verification/gemini-evidence.js) as the live smoke. It verified a persisted review, call identities on the following turn and rejection of an invalidated review. A separate offline SDK fixture verifies that a 503 inside a successful HTTP stream remains a failed turn. The live request allowance was exhausted before the fix. The [subsequent post-fix smoke and live browser checkout](REQUIREMENTS.md) both passed.
 
 #### Earlier availability check
 

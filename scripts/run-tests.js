@@ -7,12 +7,12 @@ import pg from "pg";
 const url = new URL(process.env.TEST_DATABASE_URL || process.env.DATABASE_URL);
 const admin = new pg.Client({ connectionString: url.href });
 const name = "twiggy_test_" + randomUUID().replaceAll("-", "");
-const run = (command, args) => {
+const run = (command, args, live = false) => {
   const child = spawnSync(command, args, {
     stdio: "inherit",
     env: {
       ...process.env,
-      GEMINI_API_KEY: "",
+      GEMINI_API_KEY: live ? process.env.GEMINI_API_KEY : "",
       COOKIE_SECURE: "false",
       DATABASE_URL: url.href,
       TWIGGY_TEST_DB: name,
@@ -23,7 +23,7 @@ const run = (command, args) => {
       TRUSTED_PROXIES: "",
       TRAVEL_KMPH: "25",
       PREVIEW_TTL_SECONDS: "300",
-      ORDER_STEP_MS: "30000",
+      ORDER_STEP_MS: live ? "4000" : "30000",
     },
   });
   if (child.status !== 0)
@@ -37,7 +37,9 @@ try {
     run(process.execPath, ["node_modules/.bin/prisma", "migrate", "deploy"]);
     run(process.execPath, ["scripts/seed.js"]);
     run(process.execPath, ["scripts/seed.js"]);
-    if (process.argv[2] === "browser")
+    if (process.argv[2] === "live-browser")
+      run(process.execPath, ["verification/live-browser.js"], true);
+    else if (process.argv[2] === "browser")
       run(process.execPath, ["verification/browser.js"]);
     else
       run(process.execPath, [
