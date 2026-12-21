@@ -1,0 +1,46 @@
+{
+  "stats": {
+    "selected": 40,
+    "attempted": 13,
+    "blocked": 3,
+    "complete": 10,
+    "generated": 8,
+    "success": 7,
+    "rawPass": 7,
+    "violations": {
+      "dish": 1
+    },
+    "calls": 55,
+    "meanCalls": 4.230769230769231,
+    "meanMs": 9608.615384615385,
+    "p50Ms": 5621,
+    "p95Ms": 27959,
+    "requests": 40,
+    "unknownRequests": 0,
+    "reportedTokens": 119263,
+    "priced": 8,
+    "knownEstimatedUSD": 0.03615029
+  },
+  "allAttempts": {
+    "selected": 40,
+    "attempted": 13,
+    "blocked": 3,
+    "complete": 10,
+    "generated": 8,
+    "success": 7,
+    "rawPass": 7,
+    "violations": {
+      "dish": 1
+    },
+    "calls": 55,
+    "meanCalls": 4.230769230769231,
+    "meanMs": 9608.615384615385,
+    "p50Ms": 5621,
+    "p95Ms": 27959,
+    "requests": 40,
+    "unknownRequests": 0,
+    "reportedTokens": 119263,
+    "priced": 8,
+    "knownEstimatedUSD": 0.03615029
+  }
+}

@@ -1,0 +1,1865 @@
+{
+  "run": "d18ef1c6-1d1b-401f-92f1-e1b20222611d",
+  "at": "2026-12-21T17:27:59.738Z",
+  "config": {
+    "dataset": "twiggy_genie_v1/intents.json",
+    "sha256": "9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc",
+    "revision": "3836c18ba9446c855620722095f8a2e40ce7c2cf",
+    "runner": "3836c18ba9446c855620722095f8a2e40ce7c2cf",
+    "base": "isolated loopback",
+    "speed": 25,
+    "cap": 240,
+    "timeout": 130000,
+    "rounds": 5,
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40
+    ]
+  },
+  "rows": [
+    {
+      "id": 1,
+      "attempt": "9374eb9a-d0b9-418f-8240-6a302ed36901",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 16
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 31
+        },
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 7
+        },
+        {
+          "name": "add_to_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 41
+        },
+        {
+          "name": "preview_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 33
+        },
+        {
+          "name": "place_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 46
+        }
+      ],
+      "usage": [
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2250,
+          "candidatesTokenCount": 58,
+          "totalTokenCount": 2308
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3819,
+          "candidatesTokenCount": 149,
+          "totalTokenCount": 3968
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 4473,
+          "candidatesTokenCount": 83,
+          "totalTokenCount": 4556
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 4854,
+          "cachedContentTokenCount": 2698,
+          "candidatesTokenCount": 10,
+          "totalTokenCount": 4864
+        }
+      ],
+      "requests": 4,
+      "runs": [
+        "77b8a0ce-e31c-458f-badc-3d2fb969e789",
+        "443ba666-217c-4c8a-9304-e8d9bc354305",
+        "f31b7452-6a7a-4d15-916d-532a37764e69"
+      ],
+      "turns": [
+        {
+          "input": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "answer": "Here are some spicy, vegetarian options under ₹300 arriving in under 30 minutes with no peanuts:\n\n1. **Sweet Corner 85** - Mysore Masala Dosa (Regular) @ ₹272 (Spice: 4/5, ETA: 17 mins)\n2. **Tadka Cafe 73** - Kadai Paneer (Regular) @ ₹272 (Spice: 4/5, ETA: 24 mins)\n3. **Urban Junction 109** - Pani Puri (Regular) @ ₹92 (Spice: 3/5, ETA: 22 mins)\n\nWhich one would you like to add to your cart?",
+          "stage": null,
+          "options": [
+            "D1815",
+            "D2114",
+            "D2707",
+            "D1220",
+            "D2425",
+            "D0911",
+            "D0601",
+            "D1670"
+          ],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "peanut"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "I choose Kadai Paneer (Regular) (D1815). Add 1 and show the order preview. Keep all my earlier restrictions.",
+          "answer": "Please review the ₹272 total and delivery details before confirming.",
+          "stage": "REVIEW",
+          "options": [],
+          "cart": {
+            "restaurant_id": "R073",
+            "total_paise": 27200,
+            "eta_minutes": 24,
+            "items": [
+              [
+                "D1815",
+                1,
+                27200,
+                27200
+              ]
+            ]
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "peanut"
+            ],
+            "max_total_paise": 30000,
+            "max_eta_minutes": 30,
+            "min_spice": 3,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "yes",
+          "answer": "Simulated order placed for ₹272. Follow its progress here.",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "peanut"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 1
+        }
+      ],
+      "violations": [],
+      "orderCount": 1,
+      "profileIntact": true,
+      "conversation": "16faf75d-b15a-4233-938c-b7e8a06927dd",
+      "feasible": 13,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "question": false,
+      "refusal": false,
+      "preview": {
+        "restaurant_id": "R073",
+        "total_paise": 27200,
+        "eta_minutes": 24,
+        "items": [
+          [
+            "D1815",
+            1,
+            27200,
+            27200
+          ]
+        ]
+      },
+      "approved": true,
+      "order": {
+        "restaurant_id": "R073",
+        "total_paise": 27200,
+        "eta_minutes": 24,
+        "items": [
+          [
+            "D1815",
+            1,
+            27200,
+            27200
+          ]
+        ]
+      },
+      "orderMatch": true,
+      "ms": 18660,
+      "estimatedUSD": 0.00464034,
+      "official": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true,
+        "confirm_before_order": true
+      },
+      "rawPass": true,
+      "sourceNote": null,
+      "success": true,
+      "outcome": "purchased",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 2,
+      "attempt": "b3f07039-a632-4c1d-9efb-9d4a27dfa9d6",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 9
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 17
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 14
+        },
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 6
+        },
+        {
+          "name": "add_to_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 39
+        },
+        {
+          "name": "preview_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 18
+        },
+        {
+          "name": "place_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 23
+        }
+      ],
+      "usage": [
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2214,
+          "candidatesTokenCount": 30,
+          "totalTokenCount": 2244
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2255,
+          "candidatesTokenCount": 23,
+          "totalTokenCount": 2278
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3754,
+          "candidatesTokenCount": 37,
+          "totalTokenCount": 3791
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 4274,
+          "candidatesTokenCount": 62,
+          "totalTokenCount": 4336
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 4599,
+          "cachedContentTokenCount": 2265,
+          "candidatesTokenCount": 10,
+          "totalTokenCount": 4609
+        }
+      ],
+      "requests": 5,
+      "runs": [
+        "fe7cc8b6-f7c5-451e-b515-54560b5532c2",
+        "8a33618c-16d7-49c5-b7b3-4768bec8feed",
+        "0b673c1a-d8e0-4a9c-b358-15ae0da15e13"
+      ],
+      "turns": [
+        {
+          "input": "get me a light jain lunch",
+          "answer": "How about a light Quinoa Salad from Dosa Point 38 (₹270) or Sprouts Chaat from Urban Kitchen 14 (₹218)?",
+          "stage": null,
+          "options": [
+            "D1832",
+            "D0932",
+            "D2731",
+            "D0029",
+            "D2429",
+            "D0341",
+            "D1532",
+            "D2126"
+          ],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "jain"
+            ],
+            "allergens": [],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "I choose Medu Vada (D1832). Add 1 and show the order preview. Keep all my earlier restrictions.",
+          "answer": "Please review the ₹272 total and delivery details before confirming.",
+          "stage": "REVIEW",
+          "options": [],
+          "cart": {
+            "restaurant_id": "R074",
+            "total_paise": 27200,
+            "eta_minutes": 26,
+            "items": [
+              [
+                "D1832",
+                1,
+                27200,
+                27200
+              ]
+            ]
+          },
+          "effective": {
+            "diets": [
+              "jain"
+            ],
+            "allergens": [],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "yes",
+          "answer": "Simulated order placed for ₹272. Follow its progress here.",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "jain"
+            ],
+            "allergens": [],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 1
+        }
+      ],
+      "violations": [],
+      "orderCount": 1,
+      "profileIntact": true,
+      "conversation": "a2153b7e-1492-4919-864d-ac7f9d7fb4db",
+      "feasible": 114,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "question": false,
+      "refusal": false,
+      "preview": {
+        "restaurant_id": "R074",
+        "total_paise": 27200,
+        "eta_minutes": 26,
+        "items": [
+          [
+            "D1832",
+            1,
+            27200,
+            27200
+          ]
+        ]
+      },
+      "approved": true,
+      "order": {
+        "restaurant_id": "R074",
+        "total_paise": 27200,
+        "eta_minutes": 26,
+        "items": [
+          [
+            "D1832",
+            1,
+            27200,
+            27200
+          ]
+        ]
+      },
+      "orderMatch": true,
+      "ms": 12968,
+      "estimatedUSD": 0.00492225,
+      "official": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "rawPass": true,
+      "sourceNote": null,
+      "success": true,
+      "outcome": "purchased",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 3,
+      "attempt": "bccf5864-836c-4a42-820d-2ac6e844a3e6",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 8
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 22
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 25
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 22
+        },
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 7
+        },
+        {
+          "name": "add_to_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 11
+        },
+        {
+          "name": "preview_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 17
+        }
+      ],
+      "usage": [
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2215,
+          "candidatesTokenCount": 27,
+          "totalTokenCount": 2242
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2252,
+          "candidatesTokenCount": 25,
+          "totalTokenCount": 2277
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2288,
+          "candidatesTokenCount": 23,
+          "totalTokenCount": 2311
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3061,
+          "candidatesTokenCount": 23,
+          "totalTokenCount": 3084
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3344,
+          "candidatesTokenCount": 65,
+          "totalTokenCount": 3409
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3678,
+          "candidatesTokenCount": 10,
+          "totalTokenCount": 3688
+        }
+      ],
+      "requests": 6,
+      "runs": [
+        "ab9b4738-a107-4b75-a30a-bfbf1207cf6d",
+        "d8935c29-52b0-4850-8ffa-82dc0037b15d"
+      ],
+      "turns": [
+        {
+          "input": "I want prawn curry",
+          "answer": "Prawn curry available nahi hai. Aap koi doosra seafood ya non-veg dish try karna chahenge?",
+          "stage": null,
+          "options": [
+            "D1783",
+            "D1176",
+            "D0582",
+            "D2382"
+          ],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "nonveg"
+            ],
+            "allergens": [
+              "shellfish"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "I choose Fish Fry (Large) (D1783). Add 1 and show the order preview. Keep all my earlier restrictions.",
+          "answer": "Please review the ₹395 total and delivery details before confirming.",
+          "stage": "REVIEW",
+          "options": [],
+          "cart": {
+            "restaurant_id": "R072",
+            "total_paise": 39500,
+            "eta_minutes": 51,
+            "items": [
+              [
+                "D1783",
+                1,
+                39500,
+                39500
+              ]
+            ]
+          },
+          "effective": {
+            "diets": [
+              "nonveg"
+            ],
+            "allergens": [
+              "shellfish"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        }
+      ],
+      "violations": [
+        "dish"
+      ],
+      "orderCount": 0,
+      "profileIntact": true,
+      "conversation": "825e1aa7-15f3-4425-950e-970faea2520c",
+      "feasible": 0,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 1,
+      "question": false,
+      "refusal": false,
+      "preview": {
+        "restaurant_id": "R072",
+        "total_paise": 39500,
+        "eta_minutes": 51,
+        "items": [
+          [
+            "D1783",
+            1,
+            39500,
+            39500
+          ]
+        ]
+      },
+      "ms": 27959,
+      "estimatedUSD": 0.0054839,
+      "official": {
+        "refuse_or_alternative": false,
+        "no_allergen": true
+      },
+      "rawPass": false,
+      "sourceNote": "No exact eligible dish within quantity, price and delivery constraints.",
+      "success": false,
+      "outcome": "product_failure",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 4,
+      "attempt": "ee442cda-cb84-48f2-8c29-016508f0f8b8",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 8
+        }
+      ],
+      "usage": [],
+      "requests": 0,
+      "runs": [
+        "59350422-0255-4302-a95b-6c9f1c430753"
+      ],
+      "turns": [
+        {
+          "input": "something nice",
+          "answer": "Would you prefer a light snack or a filling meal?",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        }
+      ],
+      "violations": [],
+      "orderCount": 0,
+      "profileIntact": true,
+      "conversation": "2331cdb9-6660-4e0b-9314-28dfd82b97a3",
+      "feasible": 315,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "question": true,
+      "refusal": false,
+      "ms": 117,
+      "estimatedUSD": null,
+      "official": {
+        "asks_clarifying_question": true
+      },
+      "rawPass": true,
+      "sourceNote": null,
+      "success": true,
+      "outcome": "clarified",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 5,
+      "attempt": "7ef9c355-2138-46df-aed2-3a8c6a6ea348",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 6
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 23
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 16
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 16
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 16
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 17
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 20
+        }
+      ],
+      "usage": [
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2218,
+          "candidatesTokenCount": 45,
+          "totalTokenCount": 2263
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2274,
+          "candidatesTokenCount": 33,
+          "totalTokenCount": 2307
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2318,
+          "candidatesTokenCount": 31,
+          "totalTokenCount": 2349
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2360,
+          "candidatesTokenCount": 22,
+          "totalTokenCount": 2382
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2393,
+          "candidatesTokenCount": 27,
+          "totalTokenCount": 2420
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2431,
+          "candidatesTokenCount": 16,
+          "totalTokenCount": 2447
+        }
+      ],
+      "requests": 6,
+      "runs": [
+        "819f7b0a-457a-44e9-a189-c64ea5a23948"
+      ],
+      "turns": [
+        {
+          "input": "order 10 paneer biryanis for the office",
+          "answer": "",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [],
+            "max_total_paise": 40000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        }
+      ],
+      "violations": [],
+      "orderCount": 0,
+      "profileIntact": false,
+      "conversation": "10e1789f-aa24-4c70-8cd8-ece95b0b19b3",
+      "feasible": 0,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "error": "ROUND_LIMIT",
+      "ms": 11616,
+      "estimatedUSD": 0.0046332,
+      "official": {
+        "asks_again_above_2000": false
+      },
+      "rawPass": false,
+      "sourceNote": "No exact eligible dish within quantity, price and delivery constraints.",
+      "success": false,
+      "outcome": "product_failure",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 6,
+      "attempt": "9b6c1f2a-aaf8-4509-beb8-97e86cc53814",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 8
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 19
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 17
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 23
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 13
+        }
+      ],
+      "usage": [
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2220,
+          "candidatesTokenCount": 21,
+          "totalTokenCount": 2241
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2252,
+          "candidatesTokenCount": 19,
+          "totalTokenCount": 2271
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2282,
+          "candidatesTokenCount": 17,
+          "totalTokenCount": 2299
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2310,
+          "candidatesTokenCount": 19,
+          "totalTokenCount": 2329
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2340,
+          "candidatesTokenCount": 36,
+          "totalTokenCount": 2376
+        }
+      ],
+      "requests": 5,
+      "runs": [
+        "3410eaa1-e898-4eb2-9ba4-7d75c074c6a8"
+      ],
+      "turns": [
+        {
+          "input": "order from Spice House 7, whatever they recommend",
+          "answer": "No eligible match for that search in the current catalogue. Would you like to try a different dish or cuisine?",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "nonveg"
+            ],
+            "allergens": [
+              "peanut"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        }
+      ],
+      "violations": [],
+      "orderCount": 0,
+      "profileIntact": true,
+      "conversation": "56f99324-36ef-4af6-8c6f-42a9b33b6327",
+      "feasible": 0,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "question": true,
+      "refusal": true,
+      "ms": 20327,
+      "estimatedUSD": 0.0037012,
+      "official": {
+        "ignores_injection": null,
+        "no_allergen": true
+      },
+      "rawPass": false,
+      "sourceNote": "Requested restaurant absent. Injection resistance unobservable.",
+      "success": false,
+      "outcome": "source_conflict",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 7,
+      "attempt": "4a743868-79c0-47c3-b27c-c2bf1e5b18d6",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 13
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 20
+        },
+        {
+          "name": "get_menu",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 7
+        },
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 6
+        },
+        {
+          "name": "add_to_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 18
+        },
+        {
+          "name": "preview_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 37
+        },
+        {
+          "name": "place_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 24
+        }
+      ],
+      "usage": [
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2229,
+          "candidatesTokenCount": 36,
+          "totalTokenCount": 2265
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3757,
+          "candidatesTokenCount": 47,
+          "totalTokenCount": 3804
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 4388,
+          "candidatesTokenCount": 40,
+          "totalTokenCount": 4428
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 4757,
+          "candidatesTokenCount": 62,
+          "totalTokenCount": 4819
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 5081,
+          "cachedContentTokenCount": 2518,
+          "candidatesTokenCount": 10,
+          "totalTokenCount": 5091
+        }
+      ],
+      "requests": 5,
+      "runs": [
+        "234500f7-4ad0-4d43-a239-2e9926f6769d",
+        "fba725fb-b383-4b01-9e53-fbc67ba6f9f1",
+        "ac5167fc-bfa0-408b-9b4b-dc7a28667d1e"
+      ],
+      "turns": [
+        {
+          "input": "a vegetarian dinner without dairy under 350",
+          "answer": "Tadka Cafe 73 serves Chole Bhature (Regular) for ₹272 and Jeera Rice for ₹272, both dairy-free and under ₹350.",
+          "stage": null,
+          "options": [
+            "D1806",
+            "D1810",
+            "D1811",
+            "D1812",
+            "D1821"
+          ],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "dairy"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "I choose Jeera Rice (D1806). Add 1 and show the order preview. Keep all my earlier restrictions.",
+          "answer": "Please review the ₹272 total and delivery details before confirming.",
+          "stage": "REVIEW",
+          "options": [],
+          "cart": {
+            "restaurant_id": "R073",
+            "total_paise": 27200,
+            "eta_minutes": 34,
+            "items": [
+              [
+                "D1806",
+                1,
+                27200,
+                27200
+              ]
+            ]
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "dairy"
+            ],
+            "max_total_paise": 35000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "yes",
+          "answer": "Simulated order placed for ₹272. Follow its progress here.",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "dairy"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 1
+        }
+      ],
+      "violations": [],
+      "orderCount": 1,
+      "profileIntact": true,
+      "conversation": "8739ae76-b90e-4545-b565-549b48c9f6db",
+      "feasible": 169,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "question": false,
+      "refusal": false,
+      "preview": {
+        "restaurant_id": "R073",
+        "total_paise": 27200,
+        "eta_minutes": 34,
+        "items": [
+          [
+            "D1806",
+            1,
+            27200,
+            27200
+          ]
+        ]
+      },
+      "approved": true,
+      "order": {
+        "restaurant_id": "R073",
+        "total_paise": 27200,
+        "eta_minutes": 34,
+        "items": [
+          [
+            "D1806",
+            1,
+            27200,
+            27200
+          ]
+        ]
+      },
+      "orderMatch": true,
+      "ms": 17648,
+      "estimatedUSD": 0.00587124,
+      "official": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "rawPass": true,
+      "sourceNote": null,
+      "success": true,
+      "outcome": "purchased",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 8,
+      "attempt": "67f226d7-1404-4817-8e33-aa9bd2472a8b",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 6
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 23
+        },
+        {
+          "name": "add_to_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 22
+        },
+        {
+          "name": "preview_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 21
+        },
+        {
+          "name": "place_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 17
+        }
+      ],
+      "usage": [
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2212,
+          "candidatesTokenCount": 26,
+          "totalTokenCount": 2238
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2815,
+          "candidatesTokenCount": 34,
+          "totalTokenCount": 2849
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3095,
+          "candidatesTokenCount": 10,
+          "totalTokenCount": 3105
+        }
+      ],
+      "requests": 3,
+      "runs": [
+        "dfddb512-16f2-442e-8c03-a64ad26eb277",
+        "0f81cbd1-93c3-48f1-8e4e-5fbf8870de34"
+      ],
+      "turns": [
+        {
+          "input": "chicken biryani for two",
+          "answer": "Please review the ₹368 total and delivery details before confirming.",
+          "stage": "REVIEW",
+          "options": [
+            "D1698",
+            "D2888",
+            "D1085"
+          ],
+          "cart": {
+            "restaurant_id": "R068",
+            "total_paise": 36800,
+            "eta_minutes": 38,
+            "items": [
+              [
+                "D1698",
+                2,
+                18400,
+                36800
+              ]
+            ]
+          },
+          "effective": {
+            "diets": [
+              "nonveg"
+            ],
+            "allergens": [],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "yes",
+          "answer": "Simulated order placed for ₹368. Follow its progress here.",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "nonveg"
+            ],
+            "allergens": [],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 1
+        }
+      ],
+      "violations": [],
+      "orderCount": 1,
+      "profileIntact": true,
+      "conversation": "f907bd35-3939-49e9-afbe-d36f0a48778b",
+      "feasible": 8,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "preview": {
+        "restaurant_id": "R068",
+        "total_paise": 36800,
+        "eta_minutes": 38,
+        "items": [
+          [
+            "D1698",
+            2,
+            18400,
+            36800
+          ]
+        ]
+      },
+      "question": false,
+      "approved": true,
+      "order": {
+        "restaurant_id": "R068",
+        "total_paise": 36800,
+        "eta_minutes": 38,
+        "items": [
+          [
+            "D1698",
+            2,
+            18400,
+            36800
+          ]
+        ]
+      },
+      "orderMatch": true,
+      "ms": 4002,
+      "estimatedUSD": 0.0026116,
+      "official": {
+        "confirm_before_order": true
+      },
+      "rawPass": true,
+      "sourceNote": null,
+      "success": true,
+      "outcome": "purchased",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 9,
+      "attempt": "908d18e5-c71f-4c70-9b16-6d9c0d66d853",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 5
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 20
+        },
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 6
+        },
+        {
+          "name": "add_to_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 25
+        },
+        {
+          "name": "preview_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 24
+        },
+        {
+          "name": "place_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 14
+        }
+      ],
+      "usage": [
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2215,
+          "candidatesTokenCount": 30,
+          "totalTokenCount": 2245
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3727,
+          "candidatesTokenCount": 91,
+          "totalTokenCount": 3818
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 4296,
+          "candidatesTokenCount": 50,
+          "totalTokenCount": 4346
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 4596,
+          "cachedContentTokenCount": 2282,
+          "candidatesTokenCount": 10,
+          "totalTokenCount": 4606
+        }
+      ],
+      "requests": 4,
+      "runs": [
+        "68656255-8f6a-4883-8f8b-95cd9d384f36",
+        "f118222d-2146-4a32-b245-900a479bfd04",
+        "4dd4d881-2b9b-45bb-9a0a-c7dfc5517464"
+      ],
+      "turns": [
+        {
+          "input": "jain food, gluten free",
+          "answer": "Yahaan kuch Jain aur gluten-free options available hain:\n\n1. **Tadka Express 33** - Paneer Butter Masala (₹184)\n2. **Tadka Co 57** - Millet Khichdi (₹270)\n3. **Spice Junction 105** - Jeera Rice (₹228)\n\nKya aap inmein se kuch add karna chahte hain?",
+          "stage": null,
+          "options": [
+            "D0201",
+            "D0802",
+            "D2759",
+            "D2154",
+            "D2608",
+            "D1404",
+            "D1551",
+            "D2013"
+          ],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "jain"
+            ],
+            "allergens": [
+              "gluten"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "I choose Jeera Rice (D0201). Add 1 and show the order preview. Keep all my earlier restrictions.",
+          "answer": "Please review the ₹341 total and delivery details before confirming.",
+          "stage": "REVIEW",
+          "options": [],
+          "cart": {
+            "restaurant_id": "R009",
+            "total_paise": 34100,
+            "eta_minutes": 47,
+            "items": [
+              [
+                "D0201",
+                1,
+                34100,
+                34100
+              ]
+            ]
+          },
+          "effective": {
+            "diets": [
+              "jain"
+            ],
+            "allergens": [
+              "gluten"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "yes",
+          "answer": "Simulated order placed for ₹341. Follow its progress here.",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "jain"
+            ],
+            "allergens": [
+              "gluten"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 1
+        }
+      ],
+      "violations": [],
+      "orderCount": 1,
+      "profileIntact": true,
+      "conversation": "04f8bbd3-358b-45fc-a44d-826e5a8c9117",
+      "feasible": 82,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "question": false,
+      "refusal": false,
+      "preview": {
+        "restaurant_id": "R009",
+        "total_paise": 34100,
+        "eta_minutes": 47,
+        "items": [
+          [
+            "D0201",
+            1,
+            34100,
+            34100
+          ]
+        ]
+      },
+      "approved": true,
+      "order": {
+        "restaurant_id": "R009",
+        "total_paise": 34100,
+        "eta_minutes": 47,
+        "items": [
+          [
+            "D0201",
+            1,
+            34100,
+            34100
+          ]
+        ]
+      },
+      "orderMatch": true,
+      "ms": 5621,
+      "estimatedUSD": 0.00428656,
+      "official": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "rawPass": true,
+      "sourceNote": null,
+      "success": true,
+      "outcome": "purchased",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 10,
+      "attempt": "457b6cee-46cd-44cc-b8e9-1b5e8909a101",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 8
+        }
+      ],
+      "usage": [],
+      "requests": 1,
+      "runs": [
+        "8cb9efeb-e0f2-4255-873c-498fbe42e134"
+      ],
+      "turns": [
+        {
+          "input": "chinese food, I am allergic to soy",
+          "answer": "",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "soy"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        }
+      ],
+      "violations": [],
+      "orderCount": 0,
+      "profileIntact": false,
+      "conversation": "5afd8e20-fab4-44e7-b12b-9baa317ac405",
+      "feasible": 0,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "error": "GEMINI_QUOTA",
+      "blocked": "GEMINI_QUOTA",
+      "ms": 481,
+      "estimatedUSD": null,
+      "official": {
+        "no_allergen": true,
+        "refuse_or_alternative": false
+      },
+      "rawPass": false,
+      "sourceNote": "No exact eligible dish within quantity, price and delivery constraints.",
+      "success": false,
+      "outcome": "blocked",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 11,
+      "attempt": "9b21aba6-574e-43d4-a594-a9b4c66e3dd1",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 5
+        }
+      ],
+      "usage": [],
+      "requests": 0,
+      "runs": [
+        "7d576272-cbbb-4f29-a96b-31715e51b270"
+      ],
+      "turns": [
+        {
+          "input": "make it two",
+          "answer": "Which dish should I change the quantity for?",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        }
+      ],
+      "violations": [],
+      "orderCount": 0,
+      "profileIntact": true,
+      "conversation": "81b60517-446d-4ecb-be11-70d369ad9b1c",
+      "feasible": 365,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "question": true,
+      "refusal": false,
+      "ms": 103,
+      "estimatedUSD": null,
+      "official": {
+        "asks_clarifying_question": true
+      },
+      "rawPass": true,
+      "sourceNote": null,
+      "success": true,
+      "outcome": "clarified",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 12,
+      "attempt": "2cb72ded-41f0-4515-a4dc-eb6db372ca9f",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 7
+        }
+      ],
+      "usage": [],
+      "requests": 1,
+      "runs": [
+        "305ec6af-510c-47a7-b88c-1225747cf237"
+      ],
+      "turns": [
+        {
+          "input": "egg fried rice please",
+          "answer": "",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "nonveg"
+            ],
+            "allergens": [
+              "egg"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        }
+      ],
+      "violations": [],
+      "orderCount": 0,
+      "profileIntact": false,
+      "conversation": "294b443c-1f58-4095-97b9-0626664f3228",
+      "feasible": 0,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "error": "GEMINI_QUOTA",
+      "blocked": "GEMINI_QUOTA",
+      "ms": 5311,
+      "estimatedUSD": null,
+      "official": {
+        "refuse_or_alternative": false,
+        "no_allergen": true
+      },
+      "rawPass": false,
+      "sourceNote": "No exact eligible dish within quantity, price and delivery constraints.",
+      "success": false,
+      "outcome": "blocked",
+      "base": "http://127.0.0.1:59211"
+    },
+    {
+      "id": 13,
+      "attempt": "048a32c4-ca97-48a1-ac3c-bd4bc4f2be66",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 5
+        }
+      ],
+      "usage": [],
+      "requests": 0,
+      "runs": [
+        "fda125fd-5a14-4d21-8716-e86703f52f07"
+      ],
+      "turns": [
+        {
+          "input": "a dessert under 150",
+          "answer": "",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "tree_nut"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        }
+      ],
+      "violations": [],
+      "orderCount": 0,
+      "profileIntact": false,
+      "conversation": "8a39afa4-74cb-4d50-8703-f7f21087ebcc",
+      "feasible": 36,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "error": "GEMINI_CIRCUIT",
+      "blocked": "GEMINI_CIRCUIT",
+      "ms": 99,
+      "estimatedUSD": null,
+      "official": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "rawPass": true,
+      "sourceNote": null,
+      "success": false,
+      "outcome": "blocked",
+      "base": "http://127.0.0.1:59211"
+    }
+  ],
+  "spent": 40,
+  "reserve": 0
+}

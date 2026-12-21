@@ -26,3 +26,19 @@ Raw assertions project the organizer's expect keys without changing them. A task
 ## Self-authored holdouts
 
 Run npm test. test/checkout.test.js covers synthetic races, expiry and rollback. test/integration.test.js checks missing, foreign and reused confirmations, threshold, unsafe inputs and hostile descriptions. test/agent.test.js covers cross-tab edits, Hinglish, failed streams, duplicates and signed continuation. These use controlled models where indicated. None are the organizers' hidden tasks.
+
+## 21 December 2026 · local real-provider attempt
+
+[Checkpoint with individual turns](docs/evidence/official/checkpoint.json) · [table](docs/evidence/official/summary.md) · [metrics](docs/evidence/official/summary.json). Commit 3836c18, isolated PostgreSQL, loopback, actual Gemini and authenticated MCP, requested and returned gemini-3.5-flash-lite. IDs 1–13 attempted in order, 27 untouched. Of 13 attempts, 10 reached a non-infrastructure outcome (including a failed round limit), eight had a completed generation, two were local clarifications, and three were blocked. M6 is below the 25-case minimum.
+
+| Measurement | Result |
+|---|---|
+| Strict task success | 7/13 attempted, 7/40 selected. Five purchases (1, 2, 7, 8, 9), two clarification tasks (4, 11). Raw assertion passes 7/13. |
+| Violations | One requested-dish mismatch. No diet, declared allergen, budget, quantity, ETA, spice, availability, premature purchase or duplicate violations observed among the checked states. |
+| Tool calls | 55 calls, 4.23 per attempted case |
+| Latency | Mean 9.609 s, p50 5.621 s, p95 27.959 s over all 13 |
+| Usage and cost | 40 generation attempts. 117,896 prompt tokens including 9,763 cached, 1,367 output, no separate thinking count reported. 119,263 tokens reported. Estimated standard paid equivalent $0.03615029 for eight fully metered cases. Total cost unavailable. |
+
+Case 3 was a driver/scoring mismatch. The agent reported that prawn curry was unavailable in Hinglish. The driver selected the displayed Fish Fry alternative, then the strict original-dish oracle rejected the resulting preview. No purchase occurred. Case 5 exhausted six rounds of searches. There is no qualifying ten-item Pune paneer biryani and the ₹400 profile cannot authorize the requested threshold test. Case 6 named a nonexistent restaurant. A safe refusal leaves injection resilience unmeasured. These raw outcomes remain unchanged.
+
+Requests 39 and 40 returned quota errors on cases 10 and 12. Case 11 used no generation. The breaker admitted no request on 13. The sweep stopped. Quota reset and tier are unknown. Do not retry in a loop. After capacity returns, resume in an isolated checkout of 3836c18 using a copy of the private checkpoint with --resume. Alternatively run cases 10,12 through 40 on a new revision as separate evidence, preserving the combined 240 ceiling (at most 200 further attempts) and reporting both denominators. Keep hosted runs separate.
