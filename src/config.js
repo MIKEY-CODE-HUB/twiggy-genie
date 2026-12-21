@@ -25,6 +25,7 @@ export function readConfig(env) {
   const result = z
     .object({
       PORT: positive.max(65535).default(3000),
+      AI_HOURLY_LIMIT: positive.max(10000).default(240),
       GEMINI_API_KEY: z.string().optional(),
       GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
       COOKIE_SECURE: z

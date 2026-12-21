@@ -1,3 +1,4 @@
+import { capacity } from "./capacity.js";
 import { GoogleGenAI } from "@google/genai";
 import { ServiceError } from "../errors.js";
 
@@ -83,6 +84,7 @@ export async function collectStream(stream, onText) {
 export function gemini(settings) {
   const name = settings.GEMINI_MODEL;
   if (!settings.GEMINI_API_KEY?.trim()) return null;
+  const admit = capacity({ perHour: settings.AI_HOURLY_LIMIT });
   const ai = new GoogleGenAI({
     apiKey: settings.GEMINI_API_KEY,
     vertexai: false,
@@ -107,23 +109,26 @@ export function gemini(settings) {
         throw providerError(error);
       }
     },
-    async generate({ contents, system, tools, signal, onText }) {
-      try {
-        const stream = await ai.models.generateContentStream({
-          model: name,
-          contents,
-          config: {
-            systemInstruction: system,
-            tools: [{ functionDeclarations: tools }],
-            automaticFunctionCalling: { disable: true },
-            maxOutputTokens: 2048,
-            abortSignal: signal,
-          },
-        });
-        return await collectStream(stream, onText);
-      } catch (error) {
-        throw providerError(error);
-      }
+    async generate({ contents, system, tools, signal, onText, onAttempt }) {
+      return admit(signal, async () => {
+        onAttempt?.();
+        try {
+          const stream = await ai.models.generateContentStream({
+            model: name,
+            contents,
+            config: {
+              systemInstruction: system,
+              tools: [{ functionDeclarations: tools }],
+              automaticFunctionCalling: { disable: true },
+              maxOutputTokens: 2048,
+              abortSignal: signal,
+            },
+          });
+          return await collectStream(stream, onText);
+        } catch (error) {
+          throw providerError(error);
+        }
+      });
     },
   };
 }

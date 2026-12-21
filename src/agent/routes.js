@@ -23,6 +23,7 @@ const action = z.discriminatedUnion("type", [
 const inputSchema = z
   .strictObject({
     client_message_id: z.uuid(),
+    generation_limit: z.int().min(0).max(6).optional(),
     text: z.string().trim().min(1).max(2000).optional(),
     action: action.optional(),
     reply_to: reply.optional(),
@@ -115,11 +116,17 @@ export function agentRoutes(app, settings, options) {
       pending,
       emit,
       count: 0,
+      generationLimit: input.generation_limit ?? 6,
+      metrics: { requested: model?.name, attempts: 0, usage: [] },
       model,
       profile: req.user.profile,
       state: chat.state,
       signal: AbortSignal.timeout(55000),
     };
+    const metrics =
+      req.user.profile.is_demo && input.generation_limit !== undefined
+        ? ctx.metrics
+        : undefined;
     try {
       if (!model && input.text && !input.reply_to)
         throw new ServiceError(
@@ -130,7 +137,7 @@ export function agentRoutes(app, settings, options) {
       await connectTools(ctx, settings.INTERNAL_MCP_URL, req.bearer);
       const answer = await executeTurn(ctx, input);
       await finish(ctx, answer);
-      emit("turn_completed", { text: answer });
+      emit("turn_completed", { text: answer, metrics });
     } catch (error) {
       const known = error instanceof ServiceError;
       const code = ctx.signal.aborted
@@ -142,7 +149,7 @@ export function agentRoutes(app, settings, options) {
         ? error.message
         : "Turn interrupted. Check cart and orders before retrying.";
       await finish(ctx, message, code);
-      emit("turn_failed", { code, message });
+      emit("turn_failed", { code, message, metrics });
     } finally {
       res.end();
       await ctx.close?.().catch(() => {});

@@ -229,7 +229,16 @@ export async function plan(ctx, text) {
     let buffer = "";
     // Release complete recommendation sentences only. Order claims are rendered
     // exclusively from verified server actions, never provider prose.
+    if (round >= ctx.generationLimit)
+      throw new ServiceError(
+        429,
+        "Generation allowance exhausted.",
+        "GENERATION_LIMIT",
+      );
     const reply = await model.generate({
+      onAttempt: () => {
+        ctx.metrics.attempts++;
+      },
       contents: [...contents, ...turn],
       system,
       tools: ctx.declarations,
@@ -248,6 +257,24 @@ export async function plan(ctx, text) {
           buffer = "";
         }
       },
+    });
+    const {
+      version,
+      promptTokenCount,
+      cachedContentTokenCount,
+      candidatesTokenCount,
+      thoughtsTokenCount,
+      totalTokenCount,
+      toolUsePromptTokenCount,
+    } = reply.usage ?? {};
+    ctx.metrics.usage.push({
+      version,
+      promptTokenCount,
+      cachedContentTokenCount,
+      candidatesTokenCount,
+      thoughtsTokenCount,
+      totalTokenCount,
+      toolUsePromptTokenCount,
     });
     const { parts } = reply;
     turn.push({ role: "model", parts });

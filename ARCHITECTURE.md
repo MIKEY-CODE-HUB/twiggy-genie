@@ -197,3 +197,9 @@ The separate live check against the Phase 3 baseline `21826ac` was blocked by pr
 | 3 | 5.252 s | 503 after 4.263 s | `view_cart` |
 
 Elapsed times include local setup and shutdown, excluding time between attempts. PostgreSQL confirmed zero carts, previews and orders across the three fresh smoke accounts. The cart reads happened before generation. No model-directed tool call was observed. The second prompt and the live Chrome flow were gated on smoke success and did not run. The stale-review rejection, zero orders before approval and exactly one ₹686 purchase still require live verification. M6 remains pending.
+
+## Provider admission
+
+Every real application adapter has a rolling one-hour generation ceiling (AI_HOURLY_LIMIT, default 240 per process) and uses a single SDK attempt. A transient failure delays the next independent request by 1.5 seconds, or five seconds for quota. Two consecutive failures open the circuit for one minute, followed by one recovery probe. No automatic mutation, turn or generation replay occurs. The circuit is local to the process and resets on restart. Use one persistent replica and provider-side hard quotas for public use.
+
+An optional generation_limit of 0–6 can only reduce the per-turn bound. With this field, synthetic evaluation accounts receive attempted generation counts, model IDs and numeric usage on their own final NDJSON event. Browser sessions never receive this telemetry. Tests caught an initial overbroad metrics response and now verify the existing provider metadata boundary.
