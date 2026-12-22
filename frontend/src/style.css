@@ -1037,6 +1037,15 @@ details[open] > summary svg:last-child:not(:first-child) {
 .review .compact {
   font-size: 13px;
 }
+.review .review-line small,
+.review p small {
+  display: block;
+  text-align: left;
+}
+.review-line b {
+  flex: none;
+  white-space: nowrap;
+}
 .total {
   border-top: 1px dashed #bcc9b9;
   padding-top: 10px;

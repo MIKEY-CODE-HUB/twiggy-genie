@@ -318,7 +318,10 @@ function Kitchen({ user, setUser }) {
     <Navigation {...{ chat, user, index, busy, select, send, open, logout }} />
   );
   const basket = (
-    <Cart {...{ cart, send, busy, open, profile, pending: chat.pending }} />
+    <Cart
+      {...{ cart, send, busy, open, profile, pending: chat.pending }}
+      spiceEdit={chat.state.spice_edit}
+    />
   );
   const reconnecting = Object.values(offline).some(Boolean) || active;
   return (

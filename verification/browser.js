@@ -292,6 +292,8 @@ try {
   const swap = button("Swap for 2 × Idli Sambar (Regular)").first();
   await swap.waitFor();
   assert.equal(await button("Confirm simulated order").count(), 0);
+  assert.ok(await button("Review order").isDisabled());
+  await visible("Choose a replacement in chat before reviewing.");
   await page.setViewportSize({ width: 390, height: 844 });
   await swap.scrollIntoViewIfNeeded();
   assert.equal(await page.getByText(/3–2 requested/).count(), 0);
@@ -301,6 +303,23 @@ try {
   await swap.click();
   await button("Confirm simulated order").waitFor();
   await visible("2 × Idli Sambar (Regular)");
+  const { quote } = await db.pendingAction.findFirstOrThrow({
+    where: { stage: "REVIEW" },
+  });
+  const { cart } = quote;
+  assert.equal(cart.items[0].dish_id, "D0013");
+  const prep = cart.items[0].details.prep_minutes;
+  assert.equal(quote.eta_minutes, prep + cart.travel_minutes);
+  await visible(prep + " min prep + " + cart.travel_minutes + " min travel");
+  assert.match(await page.locator(".review").innerText(), /R001[\s\S]*D0013/);
+  assert.ok(
+    await page.locator(".review-line b").evaluate((amount) => {
+      const range = amount.ownerDocument.createRange();
+      range.selectNodeContents(amount);
+      return range.getClientRects().length === 1 &&
+        amount.getBoundingClientRect().right <= globalThis.innerWidth;
+    }),
+  );
   assert.equal(await page.locator(".review .total strong").innerText(), "₹572");
   await shot("mild-review");
   assert.equal(await db.order.count(), 2);

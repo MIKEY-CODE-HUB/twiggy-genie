@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
+import { subscribe } from "node:diagnostics_channel";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { createApp } from "../src/app.js";
@@ -12,7 +13,14 @@ const [row] = await db.$queryRaw`SELECT current_database() AS name`;
 assert.equal(row.name, process.env.TWIGGY_TEST_DB);
 assert.match(row.name, /^twiggy_test_/);
 if (!config.GEMINI_API_KEY) throw new Error("Gemini key missing");
-const spice = process.argv.includes("--spice");
+const negation = process.argv.includes("--negation");
+const spice = negation || process.argv.includes("--spice");
+// Count attempts even on a failed stream, without recording headers or URLs.
+let requests = 0;
+subscribe("undici:request:create", ({ request }) => {
+  if (new URL(request.origin).hostname === "generativelanguage.googleapis.com")
+    requests++;
+});
 await mkdir("verification/screenshots", { recursive: true });
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL ?? "chrome",
@@ -61,6 +69,32 @@ try {
     [profile.city, profile.diet, profile.allergens, profile.budget_paise],
     ["Bengaluru", "veg", ["peanut"], 120000],
   );
+  if (negation) {
+    await send("I don't want spicy food. Show options at Chaat Hub 1.");
+    const calls = await db.toolInvocation.findMany();
+    const options = calls.filter(
+      (t) =>
+        ["get_menu", "search_restaurants"].includes(t.name) &&
+        t.status === "SUCCEEDED",
+    );
+    const levels = [];
+    for (const { arguments: args, result } of options) {
+      assert.equal(args.min_spice, undefined);
+      assert.equal(args.max_spice, 2);
+      const rows = result.restaurants ?? [result.restaurant];
+      for (const row of rows) {
+        assert.equal(row.id, "R001");
+        for (const d of result.dishes ?? [row.matching_dish]) {
+          if (!d.eligible) continue;
+          assert.ok(d.spice_level <= 2);
+          levels.push(d.spice_level);
+        }
+      }
+    }
+    assert.ok(levels.length, "Expected verified mild options at R001");
+    assert.ok(!calls.some((t) => t.name === "add_to_cart"));
+    console.log("PASS R001 max_spice=2, eligible levels", levels.join(","));
+  }
   await send(
     spice
       ? "Show the spicy Mysore Masala Dosa menu at Chaat Hub 1 (R001), including D0001, under ₹800 within 45 minutes. Do not add anything."
@@ -68,14 +102,19 @@ try {
   );
   const menu = await db.toolInvocation.findFirstOrThrow({
     where: { name: "get_menu", status: "SUCCEEDED" },
+    orderBy: { started_at: "desc" },
   });
+  if (spice) {
+    assert.equal(menu.arguments.min_spice, 3);
+    assert.equal(menu.arguments.max_spice, undefined);
+  }
   assert.ok(menu.result.dishes.some((d) => d.id === "D0001" && d.eligible));
   await send(
     "Ab D0001 ki ek plate cart mein add karo aur preview dikhao. Dono steps isi reply mein karo, order place mat karna.",
   );
   const old = await pending();
   assert.equal(old.quote.total_paise, 34300);
-  await send("Yes, but make it two.");
+  await send(negation ? "Haan, lekin do kar do." : "Yes, but make it two.");
   const updated = await pending();
   assert.notEqual(updated.id, old.id);
   assert.equal(updated.quote.total_paise, 68600);
@@ -99,7 +138,8 @@ try {
   if (spice) {
     assert.equal(updated.quote.cart.constraints.min_spice, 3);
     await send(
-      "Kam teekha chahiye. Show eligible Idli Sambar (Regular) options on this menu, including D0013. I will choose before changing the cart.",
+      (negation ? "Spicy nahi chahiye." : "Kam teekha chahiye.") +
+        " Show eligible Idli Sambar (Regular) options on this menu, including D0013. I will choose before changing the cart.",
     );
     assert.equal(
       await db.pendingAction.count({ where: { stage: "REVIEW" } }),
@@ -156,6 +196,8 @@ try {
     .getByText(spice ? "2 × Idli Sambar (Regular)" : "2 × Mysore Masala Dosa")
     .first()
     .waitFor();
+  if (negation)
+    await page.screenshot({ path: "verification/screenshots/negation-review.png" });
   await click("Confirm simulated order");
   await page
     .getByText(
@@ -182,9 +224,11 @@ try {
     spice ? [57200, 1, "D0013", 2, true] : [68600, 1, "D0001", 2, true],
   );
   await page.screenshot({
-    path: spice
-      ? "verification/screenshots/live-spice.png"
-      : "verification/screenshots/live.png",
+    path: negation
+      ? "verification/screenshots/live-negation.png"
+      : spice
+        ? "verification/screenshots/live-spice.png"
+        : "verification/screenshots/live.png",
   });
   console.log(
     "PASS",
@@ -201,6 +245,7 @@ try {
   console.log(
     JSON.stringify({
       elapsed: Math.round(performance.now() - started),
+      requests,
       model: config.GEMINI_MODEL,
       runs: runs.map((r) => ({
         status: r.status,

@@ -270,9 +270,10 @@ export function Matches({ result, requestedId, cart, send, limits, busy }) {
   );
 }
 
-export function Cart({ cart, send, busy, profile, open, pending }) {
+export function Cart({ cart, send, busy, profile, open, pending, spiceEdit }) {
   const edit = (edit) => send({ type: "edit", edit });
   const empty = cart.items.length === 0;
+  const choosing = !!spiceEdit?.dish_id && spiceEdit.revision === cart.revision;
   return (
     <div className="cart-content">
       <div className="cart-scroll">
@@ -326,7 +327,7 @@ export function Cart({ cart, send, busy, profile, open, pending }) {
                     <div className="row">
                       <div className="stepper">
                         <button
-                          disabled={busy || quantity === 1}
+                          disabled={busy || choosing || quantity === 1}
                           aria-label={"Decrease " + name}
                           onClick={() => set(quantity - 1)}
                         >
@@ -334,7 +335,7 @@ export function Cart({ cart, send, busy, profile, open, pending }) {
                         </button>
                         {quantity}
                         <button
-                          disabled={busy || quantity === 99}
+                          disabled={busy || choosing || quantity === 99}
                           aria-label={"Increase " + name}
                           onClick={() => set(quantity + 1)}
                         >
@@ -385,9 +386,12 @@ export function Cart({ cart, send, busy, profile, open, pending }) {
           <strong>{money(cart.total_paise)}</strong>
         </div>
         {!empty && <p>Estimated delivery · {cart.eta_minutes} min</p>}
+        {choosing && (
+          <p role="status">Choose a replacement in chat before reviewing.</p>
+        )}
         <button
           className="primary wide"
-          disabled={busy || empty || !!cart.violations.length}
+          disabled={busy || empty || choosing || !!cart.violations.length}
           onClick={() => (pending ? open("review") : send({ type: "preview" }))}
         >
           <ShoppingBag size={17} />
@@ -430,12 +434,20 @@ export function Review({ pending, send, busy }) {
         </p>
       )}
       <p>
-        {cart.restaurant_name} · {quote.eta_minutes} min
+        {cart.restaurant_name} ({cart.restaurant_id}) · {quote.eta_minutes} min
+        <br />
+        <small>
+          {quote.eta_minutes - cart.travel_minutes} min prep +{" "}
+          {cart.travel_minutes} min travel
+        </small>
       </p>
       {cart.items.map((i) => (
-        <div key={i.dish_id} className="row between">
+        <div key={i.dish_id} className="row between review-line">
           <span>
-            {i.quantity} × {i.name} · {money(i.unit_price_paise)} each
+            {i.quantity} × {i.name}
+            <small>
+              {i.dish_id} · {money(i.unit_price_paise)} each
+            </small>
           </span>
           <b>{money(i.line_total_paise)}</b>
         </div>
