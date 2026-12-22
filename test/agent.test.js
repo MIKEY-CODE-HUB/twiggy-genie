@@ -9,7 +9,11 @@ import { advanceDue } from "../src/simulator.js";
 import { verifyTurn } from "../verification/gemini-evidence.js";
 import { scripted, fn } from "../verification/scripted.js";
 import { collectStream, gemini, providerError } from "../src/agent/gemini.js";
-import { categoryQuery } from "../src/agent/planning.js";
+import {
+  categoryQuery,
+  limitsFromText,
+  spicePreference,
+} from "../src/agent/planning.js";
 import { isApproval } from "../src/agent/turn.js";
 
 before(async () => {
@@ -909,6 +913,159 @@ test("time-based suggestions come from eligible MCP rows under remaining cart, E
     );
   }
   assert.equal((await s.cart()).total_paise, 34300);
+});
+
+const avoidSpicy = [
+  "Not spicy",
+  "I don't want spicy food",
+  "I do not want spicy food",
+  "Spicy nahi chahiye",
+  "Teekha nahi chahiye",
+];
+const keepHeat = ["Don't change the spice", "Don't make it less spicy"];
+
+test("spice negation distinguishes avoiding heat from declining an edit", () => {
+  const other = {
+    allergens: ["gluten"],
+    max_total_paise: 80000,
+    max_eta_minutes: 45,
+  };
+  const previous = { ...other, min_spice: 3 };
+  for (const text of [...avoidSpicy, "I DON’T want   spicy food!"]) {
+    assert.deepEqual(spicePreference(text, 4), { max_spice: 2 }, text);
+    assert.deepEqual(
+      limitsFromText(text, previous),
+      { ...other, max_spice: 2 },
+      text,
+    );
+  }
+  for (const text of keepHeat) {
+    assert.equal(spicePreference(text, 4), undefined, text);
+    assert.deepEqual(limitsFromText(text, previous), previous, text);
+  }
+  for (const text of [
+    "I want spicy food",
+    "Teekha chahiye",
+    "No peanuts, spicy please",
+  ])
+    assert.deepEqual(spicePreference(text), { min_spice: 3 }, text);
+  assert.deepEqual(spicePreference("Bilkul teekha nahi chahiye"), {
+    max_spice: 0,
+  });
+});
+
+test("spice negation reaches authenticated MCP search and menu before any cart edit", async (t) => {
+  for (const text of avoidSpicy) {
+    const s = await suite(
+      t,
+      scripted(
+        fn("search_restaurants", {
+          restaurant_name: "Chaat Hub 1",
+          min_spice: 3,
+        }),
+        fn("get_menu", {
+          restaurant_id: "R001",
+          max_spice: 2,
+          eligible_only: true,
+        }),
+        "What would you like?",
+      ),
+    );
+    const events = await s.turn({ text });
+    assert.equal(events.at(-1).event, "turn_completed", text);
+    const { state, runs } = await s.chat();
+    const tools = runs.at(-1).tools.slice(1);
+    assert.deepEqual(
+      tools.map((x) => x.name),
+      ["search_restaurants", "get_menu"],
+      text,
+    );
+    for (const { args, status } of tools) {
+      assert.equal(status, "SUCCEEDED", text);
+      assert.equal(args.min_spice, undefined, text);
+      assert.equal(args.max_spice, 2, text);
+    }
+    assert.deepEqual(state.limits, { max_spice: 2 }, text);
+    assert.ok(tools[0].result.restaurants[0].matching_dish.spice_level <= 2);
+    const dishes = tools[1].result.dishes;
+    assert.ok(dishes.some((d) => d.id === "D0013"));
+    assert.ok(
+      dishes.every((d) => d.eligible && d.spice_level <= 2),
+      text,
+    );
+    assert.equal((await s.cart()).items.length, 0);
+  }
+});
+
+test("spice negation preserves a declined edit and requires a fresh review after a selected swap", async (t) => {
+  const menu = () => fn("get_menu", { restaurant_id: "R001", max_spice: 2 });
+  const s = await suite(
+    t,
+    scripted(
+      menu(),
+      fn("add_to_cart", {
+        dish_id: "D0001",
+        quantity: 2,
+        constraints: { allergens: ["gluten"] },
+      }),
+      fn("preview_order"),
+      ...keepHeat.flatMap(() => [menu(), "Your current options."]),
+      menu(),
+      "Idli?",
+    ),
+  );
+  await s.turn({
+    text: "Add two spicy dosas under ₹800 within 45 minutes and preview.",
+  });
+  const start = await s.chat();
+  assert.equal(start.runs[0].tools[1].args.min_spice, 3);
+  assert.equal(start.runs[0].tools[1].args.max_spice, undefined);
+  const original = await s.cart();
+  for (const text of keepHeat) {
+    await s.turn({ text });
+    const { state, runs } = await s.chat();
+    assert.equal(state.spice_edit, undefined, text);
+    assert.deepEqual(state.limits, original.constraints, text);
+    const read = runs.at(-1).tools.at(-1);
+    assert.equal(read.name, "get_menu");
+    assert.equal(read.status, "SUCCEEDED");
+    assert.equal(read.args.min_spice, 3, text);
+    assert.equal(read.args.max_spice, undefined, text);
+  }
+  await s.act("preview");
+  const old = (await s.chat()).pending;
+  await s.turn({ text: "I don't want spicy food" });
+  const choices = await s.chat();
+  assert.equal(choices.pending, null);
+  const args = choices.runs.at(-1).tools.at(-1).args;
+  assert.equal(args.min_spice, undefined);
+  assert.equal(args.max_spice, 2);
+  assert.equal(args.max_price_paise, 40000);
+  assert.equal(args.max_eta_minutes, 45);
+  assert.deepEqual(args.allergens, ["gluten"]);
+  assert.deepEqual(await s.cart(), original);
+  await s.act("edit", {
+    edit: {
+      operation: "swap",
+      dish_id: "D0001",
+      replacement_dish_id: "D0013",
+      replace_spice_at_revision: original.revision,
+    },
+  });
+  const fresh = (await s.chat()).pending;
+  assert.notEqual(fresh.id, old.id);
+  assert.equal(fresh.quote.total_paise, 57200);
+  assert.equal(fresh.quote.cart.items[0].quantity, 2);
+  assert.deepEqual(fresh.quote.cart.constraints, {
+    max_spice: 2,
+    max_total_paise: 80000,
+    max_eta_minutes: 45,
+    allergens: ["gluten"],
+  });
+  assert.equal((await s.turn(confirm(old), 409)).code, "APPROVAL_STALE");
+  assert.equal((await s.orders()).orders.length, 0);
+  await s.turn(confirm(fresh));
+  assert.equal((await s.orders()).orders.length, 1);
 });
 
 test("holdout: spicy review to mild swap and back requires verified choices and fresh approval", async (t) => {

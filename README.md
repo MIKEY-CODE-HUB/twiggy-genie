@@ -332,7 +332,7 @@ npm run test:browser
 | Check | Local outcome |
 | --- | --- |
 | Data, lint, build and migration status | Passed. 120 restaurants, 3,000 dishes, typed CSV/JSON parity, 40 intents, four migrations, two seed passes per test database |
-| Node suite | 76 passed, zero failed or skipped. Includes a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
+| Node suite | 79 passed, zero failed or skipped. Includes a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
 | Browser | Passed in Chrome at 1440×900 and 390×844. Signup, cookie scope, bad login, profile, menu, cart edits, reload, approval, second approval, live order updates, cancellation and history. Also tested manual ordering without a key and 360px keyboard, profile, long text and menu journeys in Chromium 159 and WebKit 27.2 |
 | Standalone MCP | `npm run smoke` passed all eight tools against the local release, including cross-user rejection, replay, actual expiry with `--check-expiry`, tracking, cancellation and terminal SSE closure |
 | Live Gemini | Passed pending review, two-dosa checkout and [revised spice checkout](docs/evidence/live-spice.png) on loopback. See [acceptance evidence](REQUIREMENTS.md). |

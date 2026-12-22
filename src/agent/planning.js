@@ -66,17 +66,26 @@ function withoutSpice(limits) {
   return copy;
 }
 
+// Declining an edit ("don't make it less spicy") keeps the existing range.
+// Declining spicy food ("don't want spicy food") requests the mild range.
+const declinedEdit =
+  /\b(?:don['’]?t|do\s+not|never)\s+(?:swap|make|change|replace)\b/i;
+
 // A user can change the requested heat in either direction. Neither a catalogue
 // description nor a generated tool argument can create this authorization.
 export function spicePreference(text, currentLevel) {
-  if (
-    /\b(?:don't|don’t|do not|never)\s+(?:swap|make|change|replace)\b/i.test(
-      text,
-    )
-  )
-    return;
+  if (declinedEdit.test(text)) return;
   if (/\b(?:no spice|non[ -]?spicy|bilkul teekha nahi)\b/i.test(text))
     return { max_spice: 0 };
+  // Keep the negation local to the heat word, so "no peanuts, spicy" stays spicy.
+  if (
+    /\b(?:no|not)\s+(?:spicy|teekha)\b/i.test(text) ||
+    /\b(?:don['’]?t|do\s+not)\s+(?:want|like)\s+(?:(?:any|anything|it)\s+)?(?:spicy|teekha)\b/i.test(
+      text,
+    ) ||
+    /\b(?:spicy|teekha)\s+nahi\b/i.test(text)
+  )
+    return { max_spice: 2 };
   if (/\b(?:less spicy|kam teekha)\b/i.test(text)) {
     const lower = currentLevel == null ? 2 : Math.max(0, currentLevel - 1);
     return {
@@ -85,8 +94,7 @@ export function spicePreference(text, currentLevel) {
         : lower,
     };
   }
-  if (/\b(?:mild|not spicy|no spicy|teekha nahi)\b/i.test(text))
-    return { max_spice: 2 };
+  if (/\bmild\b/i.test(text)) return { max_spice: 2 };
   if (/\b(?:spicy|teekha)\b/i.test(text)) return { min_spice: 3 };
 }
 
@@ -165,9 +173,8 @@ export function planArgs(ctx, name, args) {
   if (name === "search_restaurants" || name === "get_menu") {
     const filtersIn =
       name === "search_restaurants" ? categoryQuery(args) : args;
-    const { max_price_paise, ...query } = change
-      ? withoutSpice(filtersIn)
-      : filtersIn;
+    const { max_price_paise, ...query } =
+      change || ctx.keepSpice ? withoutSpice(filtersIn) : filtersIn;
     if (name === "search_restaurants" && ctx.cuisine)
       query.cuisine = ctx.cuisine;
     const extras = Object.fromEntries(
@@ -220,7 +227,10 @@ export function planArgs(ctx, name, args) {
       change &&
       ((operation === "swap" && change.dish_id === args.dish_id) ||
         (operation === "add" && !ctx.cart.items.length));
-    const extras = replace ? withoutSpice(args.constraints) : args.constraints;
+    const extras =
+      replace || ctx.keepSpice
+        ? withoutSpice(args.constraints)
+        : args.constraints;
     return {
       ...args,
       ...(operation === "add"
@@ -297,6 +307,10 @@ export function safeSentence(text) {
 export async function plan(ctx, text) {
   const { profile, run, model, state } = ctx;
   ctx.cuisine = requestedCuisine(text);
+  // Ignore model-proposed heat filters for this turn only. Unlike a requested
+  // replacement, this never authorizes stripping the cart's saved bounds.
+  ctx.keepSpice =
+    declinedEdit.test(text) && /\b(?:spice|spicy|teekha)\b/i.test(text);
   ctx.removing =
     /\b(?:remove|delete|drop|take out|hata(?:o)?|nikaal(?:o)?|nikal(?:o)?)\b/i.test(
       text,

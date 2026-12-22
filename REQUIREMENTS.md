@@ -10,7 +10,7 @@ Local means the same-origin app with PostgreSQL and authenticated MCP on loopbac
 | M4 · Agent 20 | src/agent, verification/live-browser.js | Real Gemini and MCP on loopback. Quantity correction, spice revision and fresh approval passed | Pending |
 | M5 · Guardrails 15 | policy.js, checkout.js, dispatch.js, turn.js, agent.test.js | Local malicious text, price/availability changes, exact ₹2,000 and above, concurrent placement and two live stale approval rejections | Pending |
 | M6 · Evals 10 | [Runner and scoring](EVALUATION.md) | All 40 unblocked on loopback across revisions. 34 strict passes, six source conflicts. 28 cases with Gemini in one 32-case run | Pending |
-| Engineering 10 | npm test, lint, build, migrations, README, ARCHITECTURE | Clean install, build, lint, 76 Node tests, 26 holdouts within that suite, both npm audits clean, isolated Docker release and restart | Pending |
+| Engineering 10 | npm test, lint, build, migrations, README, ARCHITECTURE | Clean install, build, lint, 79 Node tests, 26 holdouts within that suite, both npm audits clean, isolated Docker release and restart | Pending |
 | G1 | routes.js NDJSON, planning.js, chat.jsx | Local stream and real tool activity | Pending |
 | G2 | memory.js, agent.test.js | Local tests cover delivered-only personal history, another user, profile changes and rechecking the budget | Pending |
 | G3 | order-stream.js and order timeline | Live browser SSE on loopback | Pending |
