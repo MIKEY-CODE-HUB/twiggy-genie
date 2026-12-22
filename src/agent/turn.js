@@ -12,6 +12,7 @@ import {
   units,
   limitsFromText,
   spicePreference,
+  withoutSpice,
   merge,
 } from "./planning.js";
 
@@ -313,11 +314,12 @@ function askLine(ctx, kind, request) {
 
 async function setQuantity(ctx, line, quantity, needsReview) {
   if (ctx.state.spice_edit?.dish_id) return explain("CHOOSE_REPLACEMENT");
-  const result = await dispatch(ctx, "add_to_cart", {
+  const args = planArgs(ctx, "add_to_cart", {
     operation: "set",
     dish_id: line.dish_id,
     quantity,
   });
+  const result = await dispatch(ctx, "add_to_cart", args);
   if (result.error === "BUDGET_EXCEEDED")
     return quantity > line.quantity
       ? alternatives(ctx, quantity - line.quantity, ctx.cart.total_paise)
@@ -357,7 +359,10 @@ export async function executeTurn(ctx, input) {
     ctx.state.spice_edit.revision !== current.revision
   ) {
     delete ctx.state.spice_edit;
-    ctx.state.limits = current.constraints;
+    ctx.state.limits = merge(
+      current.constraints,
+      withoutSpice(ctx.state.limits ?? {}),
+    );
     ctx.state.options = [];
   }
   if (action) {

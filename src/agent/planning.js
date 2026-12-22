@@ -59,7 +59,7 @@ export function merge(a, b) {
   return result;
 }
 
-function withoutSpice(limits) {
+export function withoutSpice(limits) {
   const copy = { ...limits };
   delete copy.min_spice;
   delete copy.max_spice;
@@ -83,7 +83,7 @@ export function spicePreference(text, currentLevel) {
   // Keep the negation local to the heat word, so "no peanuts, spicy" stays spicy.
   if (
     /\b(?:no|not)\s+(?:spicy|teekha)\b/i.test(text) ||
-    /\b(?:don['’]?t|do\s+not)\s+(?:want|like)\s+(?:(?:any|anything|it)\s+)?(?:spicy|teekha)\b/i.test(
+    /\b(?:don['’]?t|do\s+not)\s+(?:want|like)\s+(?:(?:any|anything|it(?: to be)?|my food(?: to be)?)\s+)?(?:spicy|teekha)\b/i.test(
       text,
     ) ||
     /\b(?:spicy|teekha)\s+nahi\b/i.test(text)
@@ -251,6 +251,15 @@ export function planArgs(ctx, name, args) {
   if (name === "add_to_cart") {
     const operation = args.operation ?? "add";
     if (!["add", "set", "swap"].includes(operation)) return args;
+    // A reduction can safely withdraw food even if a newer restriction makes
+    // the remaining cart invalid. Never mix a withdrawal with a limits edit.
+    if (
+      operation === "set" &&
+      !args.constraints &&
+      args.quantity <
+        ctx.cart.items.find((i) => i.dish_id === args.dish_id)?.quantity
+    )
+      return args;
     const replace =
       change &&
       ((operation === "swap" && change.dish_id === args.dish_id) ||
@@ -309,7 +318,12 @@ export function remember(ctx, name, result) {
     if (ctx.spiceSwapped) ctx.needsReview = ctx.state.spice_edit?.review;
     delete ctx.state.spice_edit;
     ctx.state.quantity = 1;
-    ctx.state.limits = result.constraints;
+    const operation = ctx.lastMutation?.args.operation;
+    // Remove and reduce do not write new limits to the cart. Retain any
+    // stricter food, time and spending requests for the next edit and review.
+    ctx.state.limits = ["remove", "set"].includes(operation)
+      ? merge(result.constraints, withoutSpice(ctx.state.limits ?? {}))
+      : result.constraints;
   }
 }
 

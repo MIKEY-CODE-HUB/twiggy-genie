@@ -270,10 +270,27 @@ export function Matches({ result, requestedId, cart, send, limits, busy }) {
   );
 }
 
-export function Cart({ cart, send, busy, profile, open, pending, spiceEdit }) {
+export function Cart({
+  cart,
+  send,
+  busy,
+  profile,
+  open,
+  pending,
+  spiceEdit,
+  limits,
+}) {
   const edit = (edit) => send({ type: "edit", edit });
   const empty = cart.items.length === 0;
   const choosing = !!spiceEdit?.dish_id && spiceEdit.revision === cart.revision;
+  // The pending range applies to replacement candidates. The old line is
+  // still priced and labeled with its original heat until the swap succeeds.
+  const extra = choosing
+    ? { ...limits, min_spice: undefined, max_spice: undefined }
+    : limits;
+  const blocked = checks(cart, null, null, extra).some(
+    ([pass]) => pass === false,
+  );
   return (
     <div className="cart-content">
       <div className="cart-scroll">
@@ -356,8 +373,8 @@ export function Cart({ cart, send, busy, profile, open, pending, spiceEdit }) {
                 );
               },
             )}
-            <Receipt cart={cart} expand />
-            {cart.violations.length > 0 && (
+            <Receipt cart={cart} extra={extra} expand />
+            {(blocked || cart.violations.length > 0) && (
               <span role="alert">
                 Cart needs attention. Edit or clear it to continue.
               </span>
@@ -391,7 +408,9 @@ export function Cart({ cart, send, busy, profile, open, pending, spiceEdit }) {
         )}
         <button
           className="primary wide"
-          disabled={busy || empty || choosing || !!cart.violations.length}
+          disabled={
+            busy || empty || choosing || blocked || !!cart.violations.length
+          }
           onClick={() => (pending ? open("review") : send({ type: "preview" }))}
         >
           <ShoppingBag size={17} />
@@ -403,7 +422,7 @@ export function Cart({ cart, send, busy, profile, open, pending, spiceEdit }) {
   );
 }
 
-export function Review({ pending, send, busy }) {
+export function Review({ pending, send, busy, limits }) {
   const { quote, stage } = pending;
   const { delivery, cart, expires_at, total_paise } = quote;
   const high = stage === "HIGH_VALUE";
@@ -461,7 +480,7 @@ export function Review({ pending, send, busy }) {
         {delivery.address_label}, {delivery.city} · {delivery.lat},{" "}
         {delivery.lng}
       </div>
-      <Receipt cart={cart} />
+      <Receipt cart={cart} extra={limits} />
       <button
         className="primary wide"
         disabled={busy}

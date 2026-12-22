@@ -321,6 +321,7 @@ function Kitchen({ user, setUser }) {
     <Cart
       {...{ cart, send, busy, open, profile, pending: chat.pending }}
       spiceEdit={chat.state.spice_edit}
+      limits={chat.state.limits}
     />
   );
   const reconnecting = Object.values(offline).some(Boolean) || active;

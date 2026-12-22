@@ -294,6 +294,9 @@ try {
   assert.equal(await button("Confirm simulated order").count(), 0);
   assert.ok(await button("Review order").isDisabled());
   await visible("Choose a replacement in chat before reviewing.");
+  await send("Show my cart.");
+  await swap.waitFor();
+  assert.ok(await button("Review order").isDisabled());
   await page.setViewportSize({ width: 390, height: 844 });
   await swap.scrollIntoViewIfNeeded();
   assert.equal(await page.getByText(/3–2 requested/).count(), 0);
@@ -316,8 +319,10 @@ try {
     await page.locator(".review-line b").evaluate((amount) => {
       const range = amount.ownerDocument.createRange();
       range.selectNodeContents(amount);
-      return range.getClientRects().length === 1 &&
-        amount.getBoundingClientRect().right <= globalThis.innerWidth;
+      return (
+        range.getClientRects().length === 1 &&
+        amount.getBoundingClientRect().right <= globalThis.innerWidth
+      );
     }),
   );
   assert.equal(await page.locator(".review .total strong").innerText(), "₹572");

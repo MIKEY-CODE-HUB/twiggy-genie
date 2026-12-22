@@ -920,6 +920,7 @@ const avoidSpicy = [
   "Not spicy",
   "I don't want spicy food",
   "I do not want spicy food",
+  "I don't want my food to be too spicy",
   "Spicy nahi chahiye",
   "Teekha nahi chahiye",
 ];
@@ -1534,6 +1535,39 @@ test("limits stated after adding an item prevent approval of an incompatible old
   const old = await review(s, "D0003");
   const response = await s.turn({ text: "No gluten, please review my order." });
   assert.match(response.at(-1).data.text, /lists an allergen you exclude/);
+  assert.equal((await s.chat()).pending, null);
+  assert.equal((await s.turn(confirm(old), 409)).code, "APPROVAL_STALE");
+  assert.equal((await s.orders()).orders.length, 0);
+});
+
+test("new conversation exclusions survive withdrawals and block an unsafe quantity increase", async (t) => {
+  const s = await suite(t, scripted(fn("preview_order")), 3000);
+  await s.turn(add("D0003", 2));
+  const old = await review(s, "D0004");
+  await s.turn({
+    text: "No gluten, under ₹2,000 within 45 minutes. Review my cart.",
+  });
+  assert.equal((await s.chat()).pending, null);
+  await s.act("edit", {
+    edit: { dish_id: "D0003", operation: "set", quantity: 1 },
+  });
+  await s.act("edit", { edit: { dish_id: "D0003", operation: "remove" } });
+  assert.deepEqual((await s.chat()).state.limits, {
+    allergens: ["gluten"],
+    max_total_paise: 200000,
+    max_eta_minutes: 45,
+  });
+  const before = await s.cart();
+  assert.deepEqual(
+    before.items.map((i) => i.dish_id),
+    ["D0004"],
+  );
+  const events = await s.turn({ text: "Make it two." });
+  const failure = events.find((e) => e.event === "tool_failed").data;
+  assert.equal(failure.error_code, "ALLERGEN_VIOLATION");
+  assert.deepEqual(failure.args.constraints.allergens, ["gluten"]);
+  assert.deepEqual(await s.cart(), before);
+  await s.act("preview");
   assert.equal((await s.chat()).pending, null);
   assert.equal((await s.turn(confirm(old), 409)).code, "APPROVAL_STALE");
   assert.equal((await s.orders()).orders.length, 0);

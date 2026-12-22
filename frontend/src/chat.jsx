@@ -270,6 +270,15 @@ export function Chat({
   const feed = useRef(null);
   const runs = live ? [...chat.runs, live] : chat.runs;
   const pending = !busy && chat.pending;
+  // A cart read or clarification can follow the menu. Keep only the last
+  // verified menu actionable while the same revision awaits a replacement.
+  const change = chat.state.spice_edit;
+  const proposal =
+    change?.revision === cart.revision && chat.state.options?.length
+      ? runs.findLast((r) =>
+          r.tools.some((t) => t.result?.restaurants || t.result?.dishes),
+        )
+      : null;
   useEffect(() => {
     const node = feed.current;
     const target = pending
@@ -310,9 +319,10 @@ export function Chat({
               cart={cart}
               limits={{
                 ...chat.state.limits,
-                spice_edit: run === runs.at(-1) ? chat.state.spice_edit : null,
-                superseded: !!chat.state.spice_edit && run !== runs.at(-1),
-                quantity: run === runs.at(-1) ? chat.state.quantity : 1,
+                spice_edit: run === proposal ? change : null,
+                superseded: !!change && run !== proposal,
+                quantity:
+                  run === (proposal ?? runs.at(-1)) ? chat.state.quantity : 1,
                 usual_id: run === runs.at(-1) ? chat.state.usual_id : null,
               }}
               send={send}
@@ -324,6 +334,7 @@ export function Chat({
             <Review
               key={pending.id}
               pending={pending}
+              limits={chat.state.limits}
               send={send}
               busy={busy}
             />
