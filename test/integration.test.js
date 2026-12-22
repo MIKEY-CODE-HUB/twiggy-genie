@@ -795,3 +795,50 @@ test("all eight real MCP tools enforce identity, constraints, error codes and si
     cancelled,
   );
 });
+
+test("holdout: withdraw from a cart with multiple unsafe lines after an allergy change", async (t) => {
+  const { token } = await account({ ...demo, budget: 1200 });
+  const client = await connect(t, token);
+  const edit = (body) => request("/api/cart", { token, body });
+  await edit({ dish_id: "D0003" });
+  const before = await edit({
+    dish_id: "D0004",
+    quantity: 2,
+    constraints: { max_eta_minutes: 45 },
+  });
+  const { confirmation_id } = await call(client, "preview_order", {});
+  await request("/api/me/profile", {
+    token,
+    method: "PATCH",
+    body: { allergens: ["gluten", "peanut"] },
+  });
+  const partial = await edit({ operation: "remove", dish_id: "D0003" });
+  assert.equal(partial.revision, before.revision + 1);
+  assert.deepEqual(partial.violations, ["ALLERGEN_VIOLATION"]);
+  const smaller = await call(client, "add_to_cart", {
+    operation: "set",
+    dish_id: "D0004",
+    quantity: 1,
+  });
+  assert.deepEqual(smaller.violations, partial.violations);
+  assert.equal(smaller.total_paise, 28600);
+  assert.deepEqual(smaller.constraints, before.constraints);
+  for (const op of [
+    { dish_id: "D0003" },
+    { operation: "set", dish_id: "D0004", quantity: 2 },
+    { operation: "swap", dish_id: "D0004", replacement_dish_id: "D0009" },
+  ])
+    await toolError(client, "add_to_cart", op, "ALLERGEN_VIOLATION");
+  assert.deepEqual(await call(client, "view_cart", {}), smaller);
+  await toolError(client, "preview_order", {}, "ALLERGEN_VIOLATION");
+  await toolError(
+    client,
+    "place_order",
+    { confirmation_id },
+    "CONFIRMATION_STALE",
+  );
+  const empty = await edit({ operation: "remove", dish_id: "D0004" });
+  assert.deepEqual(empty.items, []);
+  assert.deepEqual(empty.violations, []);
+  assert.equal((await request("/api/orders", { token })).orders.length, 0);
+});

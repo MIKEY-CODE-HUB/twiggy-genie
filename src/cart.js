@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { Prisma } from "@prisma/client";
 import { db } from "./db.js";
 import { config } from "./config.js";
@@ -272,9 +273,18 @@ async function saveCart(tx, userId, quote) {
 
 export function editCart(userId, input) {
   return withCart(userId, async (tx, state) => {
+    // Under the same lock, distinguish a withdrawal from a new commitment.
+    // A withdrawal cannot change another line or alter the saved limits.
+    const previous = state.quantities.get(input.dish_id);
+    const limits = state.limits;
     applyEdit(state, input);
+    const withdrawal =
+      input.operation === "remove" ||
+      (input.operation === "set" &&
+        input.quantity < previous &&
+        isDeepStrictEqual(state.limits, limits));
     const quote = await priceCart(tx, state);
-    requireValid(quote);
+    if (!withdrawal) requireValid(quote);
     return saveCart(tx, userId, quote);
   });
 }

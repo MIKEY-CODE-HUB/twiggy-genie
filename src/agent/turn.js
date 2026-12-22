@@ -150,6 +150,8 @@ async function manual(ctx, action) {
     });
     if (result.error) return explain(result.error);
     remember(ctx, "add_to_cart", result);
+    if (result.violations.length)
+      return "Cart updated. " + explain(result.violations[0]);
     return result.items.length
       ? "Cart updated. Your total is " + money(result.total_paise) + "."
       : "Your cart is empty.";
@@ -291,6 +293,8 @@ export async function executeTurn(ctx, input) {
       return alternatives(ctx, quantity, 0);
     if (result.error) return explain(result.error);
     remember(ctx, "add_to_cart", result);
+    if (result.violations.length)
+      return "Quantity reduced. " + explain(result.violations[0]);
     if (ctx.pending) return review(ctx);
     return (
       "Your cart now has " +
@@ -339,6 +343,8 @@ export async function executeTurn(ctx, input) {
   }
   ctx.state.limits = limitsFromText(text, ctx.state.limits ?? {});
   const answer = await plan(ctx, text);
+  if (ctx.edited && ctx.cart.violations.length)
+    return "Cart updated. " + explain(ctx.cart.violations[0]);
   if (ctx.preview || (ctx.edited && ctx.pending && ctx.cart.items.length))
     return review(ctx);
   if (ctx.failed === "BUDGET_EXCEEDED" && !ctx.edited)

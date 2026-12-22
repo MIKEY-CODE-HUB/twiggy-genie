@@ -249,3 +249,48 @@ test("profile writes racing checkout are observed inside the transaction", async
   await assert.rejects(previewOrder(id, now), { code: "BUDGET_EXCEEDED" });
   assert.equal((await editCart(id, { operation: "clear" })).items.length, 0);
 });
+
+test("holdout: a lower budget or closed restaurant permits only withdrawals while invalid", async () => {
+  const { id } = await setup(2000);
+  const set = (quantity, constraints) =>
+    editCart(id, { operation: "set", dish_id: "D0001", quantity, constraints });
+  await set(4);
+  await db.profile.update({
+    where: { user_id: id },
+    data: { budget_paise: 50000 },
+  });
+  const partial = await set(3);
+  assert.deepEqual(partial.violations, ["BUDGET_EXCEEDED"]);
+  await assert.rejects(set(2, { max_total_paise: 40000 }), {
+    code: "BUDGET_EXCEEDED",
+  });
+  await assert.rejects(set(3), { code: "BUDGET_EXCEEDED" });
+  await assert.rejects(previewOrder(id, now), { code: "BUDGET_EXCEEDED" });
+  assert.deepEqual(await viewCart(id), partial);
+  await set(1);
+  await assert.rejects(editCart(id, { dish_id: "D0013" }), {
+    code: "BUDGET_EXCEEDED",
+  });
+  await db.profile.update({
+    where: { user_id: id },
+    data: { budget_paise: 150000 },
+  });
+  await set(2);
+  await editCart(id, { dish_id: "D0013" });
+  const old = await previewOrder(id, now);
+  const where = { id: "R001" };
+  try {
+    await db.restaurant.update({ where, data: { is_open: false } });
+    const reduced = await set(1);
+    assert.deepEqual(reduced.violations, ["RESTAURANT_CLOSED"]);
+    const fewer = await editCart(id, { operation: "remove", dish_id: "D0013" });
+    assert.deepEqual(fewer.violations, reduced.violations);
+    await assert.rejects(set(2), { code: "RESTAURANT_CLOSED" });
+    await assert.rejects(previewOrder(id, now), { code: "RESTAURANT_CLOSED" });
+  } finally {
+    await db.restaurant.update({ where, data: { is_open: true } });
+  }
+  await assert.rejects(placeOrder(id, old, now), {
+    code: "CONFIRMATION_STALE",
+  });
+});
