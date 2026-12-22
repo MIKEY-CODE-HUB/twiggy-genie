@@ -1083,3 +1083,38 @@ test("holdout: category singulars and misplaced whole categories keep the user's
   ])
     assert.deepEqual(categoryQuery(literal), literal);
 });
+
+test("holdout: a broader model search cannot switch the requested cuisine without a new user turn", async (t) => {
+  const s = await suite(
+    t,
+    scripted(
+      fn("search_restaurants", { cuisine: "Chinese", allergens: ["soy"] }),
+      fn("search_restaurants", {}),
+      fn("search_restaurants", { cuisine: "South Indian" }),
+      "Some new options.",
+    ),
+  );
+  const first = await s.turn({ text: "Chinese food please, without soy." });
+  const searches = first.filter(
+    (e) => e.event === "tool_completed" && e.data.name === "search_restaurants",
+  );
+  assert.equal(searches.length, 2);
+  for (const { data } of searches) {
+    assert.equal(data.args.cuisine, "Chinese");
+    assert.deepEqual(data.args.allergens, ["soy"]);
+    assert.deepEqual(data.result.restaurants, []);
+  }
+  const next = await s.turn({ text: "Try South Indian instead." });
+  const pick = next.find(
+    (e) => e.event === "tool_completed" && e.data.name === "search_restaurants",
+  ).data;
+  assert.ok(pick.result.restaurants.length);
+  assert.ok(
+    pick.result.restaurants.every(
+      (r) =>
+        r.cuisine === "South Indian" &&
+        !r.matching_dish.allergens.includes("soy"),
+    ),
+  );
+  assert.equal((await s.orders()).orders.length, 0);
+});

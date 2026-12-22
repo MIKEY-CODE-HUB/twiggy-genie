@@ -122,6 +122,31 @@ function category(value) {
     return lower === key || (lower.endsWith("s") && lower.slice(0, -1) === key);
   });
 }
+// Keep one explicitly requested cuisine through retries in this turn. The
+// next user message can opt into alternatives. Never bind a negated choice.
+function requestedCuisine(text) {
+  const words = text.toLowerCase().replaceAll("-", " ");
+  if (
+    /\b(?:not|avoid|except|without|no|nahi|other than|instead of)\s+(?:any\s+)?(?:\w+ )?(?:food|cuisine)\b/i.test(
+      words,
+    )
+  )
+    return;
+  const candidates = cuisines.filter((name) => {
+    if (name === "Biryani") return false;
+    const term = name.toLowerCase().replace(/s$/, "s?");
+    return (
+      new RegExp("\\b" + term + "\\b").test(words) &&
+      !new RegExp(
+        "\\b(?:not|avoid|except|without|no|nahi|other than|instead of)\\s+(?:any\\s+)?" +
+          term +
+          "\\b",
+      ).test(words)
+    );
+  });
+  if (candidates.length === 1) return candidates[0];
+}
+
 export function categoryQuery(args) {
   const next = { ...args };
   if (args.cuisine) next.cuisine = category(args.cuisine) ?? args.cuisine;
@@ -143,6 +168,8 @@ export function planArgs(ctx, name, args) {
     const { max_price_paise, ...query } = change
       ? withoutSpice(filtersIn)
       : filtersIn;
+    if (name === "search_restaurants" && ctx.cuisine)
+      query.cuisine = ctx.cuisine;
     const extras = Object.fromEntries(
       Object.entries(query).filter(([key]) =>
         [
@@ -269,6 +296,7 @@ export function safeSentence(text) {
 
 export async function plan(ctx, text) {
   const { profile, run, model, state } = ctx;
+  ctx.cuisine = requestedCuisine(text);
   ctx.removing =
     /\b(?:remove|delete|drop|take out|hata(?:o)?|nikaal(?:o)?|nikal(?:o)?)\b/i.test(
       text,
