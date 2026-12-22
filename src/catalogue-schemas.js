@@ -30,12 +30,27 @@ const dishFilters = {
   max_spice: spice.optional(),
   max_eta_minutes: minutes.optional(),
 };
+// Hints for clients, not an enum. Literal unknown cuisines still return no rows.
+export const cuisines = [
+  "South Indian",
+  "Chinese",
+  "Biryani",
+  "Street Food",
+  "Healthy",
+  "Desserts",
+  "North Indian",
+  "Seafood",
+];
 export const searchInput = z.strictObject({
   city: city
     .optional()
     .describe("Defaults to delivery city. Other cities are browse-only."),
   restaurant_name: label.optional().describe("Exact name, case-insensitive"),
-  cuisine: label.optional(),
+  cuisine: label
+    .optional()
+    .describe(
+      "Exact cuisine category. Available names: " + cuisines.join(", "),
+    ),
   min_rating: rating.optional(),
   include_closed: z
     .boolean()

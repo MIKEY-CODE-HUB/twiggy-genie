@@ -1,3 +1,4 @@
+import { cuisines } from "../catalogue-schemas.js";
 import { db } from "../db.js";
 import { ServiceError } from "../errors.js";
 import { dispatch } from "./dispatch.js";
@@ -112,12 +113,36 @@ export function limitsFromText(text, previous, spice = spicePreference(text)) {
   });
 }
 
+// Exact category terms sometimes arrive as singulars or as a dish-name filter.
+// Biryani also occurs in actual dish names, so preserve it as a literal dish.
+function category(value) {
+  const key = value?.toLowerCase().trim();
+  return cuisines.find((name) => {
+    const lower = name.toLowerCase();
+    return lower === key || (lower.endsWith("s") && lower.slice(0, -1) === key);
+  });
+}
+export function categoryQuery(args) {
+  const next = { ...args };
+  if (args.cuisine) next.cuisine = category(args.cuisine) ?? args.cuisine;
+  const term = category(args.dish_name);
+  if (term && term !== "Biryani" && (!next.cuisine || term === next.cuisine)) {
+    next.cuisine = term;
+    delete next.dish_name;
+  }
+  return next;
+}
+
 export function planArgs(ctx, name, args) {
   const state = ctx.state;
   if (!ctx.tools.get(name)?.input(args)) return args;
   const change = state.spice_edit;
   if (name === "search_restaurants" || name === "get_menu") {
-    const { max_price_paise, ...query } = change ? withoutSpice(args) : args;
+    const filtersIn =
+      name === "search_restaurants" ? categoryQuery(args) : args;
+    const { max_price_paise, ...query } = change
+      ? withoutSpice(filtersIn)
+      : filtersIn;
     const extras = Object.fromEntries(
       Object.entries(query).filter(([key]) =>
         [

@@ -1,12 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadDataset, validateDataset } from "../scripts/dataset.js";
+import { cuisines } from "../src/catalogue-schemas.js";
 import { db } from "../src/db.js";
 
 test("official snapshot matches PostgreSQL field for field after seeding", async (t) => {
   t.after(() => db.$disconnect());
   const { restaurants, dishes, intents } = validateDataset();
   assert.equal(intents.length, 40);
+  assert.deepEqual(
+    new Set(restaurants.map((r) => r.cuisine)),
+    new Set(cuisines),
+  );
   assert.equal(dishes.filter((d) => d.spice_level === 0).length, 430);
   assert.equal(restaurants.filter((r) => !r.is_open).length, 9);
   assert.equal(

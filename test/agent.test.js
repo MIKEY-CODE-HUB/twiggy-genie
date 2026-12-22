@@ -9,6 +9,7 @@ import { advanceDue } from "../src/simulator.js";
 import { verifyTurn } from "../verification/gemini-evidence.js";
 import { scripted, fn } from "../verification/scripted.js";
 import { collectStream, gemini, providerError } from "../src/agent/gemini.js";
+import { categoryQuery } from "../src/agent/planning.js";
 import { isApproval } from "../src/agent/turn.js";
 
 before(async () => {
@@ -414,12 +415,30 @@ test("memory counts only delivered orders, rechecks menu and never purchases on 
   }
   const before = (await s.orders()).orders.length;
   assert.equal((await s.req("conversations", null, s.token)).usual.count, 2);
+  const outsider = await s.account();
+  assert.equal(
+    (await s.req("conversations", null, outsider.token)).usual,
+    null,
+  );
+  assert.match(
+    (await outsider.turn({ text: "my usual" })).at(-1).data.text,
+    /can’t identify/,
+  );
   const events = await s.turn({ text: "my usual" });
   assert.ok(
     events.some(
       (e) => e.event === "tool_completed" && e.data.name === "get_menu",
     ),
   );
+  assert.equal((await s.orders()).orders.length, before);
+  const user = await s.req("me", null, s.token);
+  await db.profile.update({
+    where: { user_id: user.id },
+    data: { budget_paise: 10000 },
+  });
+  const denied = await s.turn({ text: "my usual" });
+  assert.match(denied.at(-1).data.text, /doesn’t fit/);
+  assert.equal((await s.cart()).items.length, 0);
   assert.equal((await s.orders()).orders.length, before);
 });
 
@@ -1023,4 +1042,44 @@ test("holdout: explicit mild edits replace a prior minimum, but model flags have
       ),
     );
   }
+});
+
+test("holdout: category singulars and misplaced whole categories keep the user's filters", async (t) => {
+  const model = scripted(
+    fn("search_restaurants", { cuisine: "dessert", allergens: ["tree_nut"] }),
+    "Choose one.",
+    fn("search_restaurants", { dish_name: "dessert" }),
+    "Options.",
+  );
+  const s = await suite(t, model);
+  for (const text of ["A sweet treat under ₹150", "Show more choices"]) {
+    const events = await s.turn({ text });
+    const query = events.find(
+      (e) =>
+        e.event === "tool_completed" && e.data.name === "search_restaurants",
+    ).data;
+    assert.equal(query.args.cuisine, "Desserts");
+    assert.equal(query.args.dish_name, undefined);
+    assert.equal(query.args.max_price_paise, 15000);
+    assert.ok(query.result.restaurants.length > 0);
+    for (const { cuisine, matching_dish: d } of query.result.restaurants) {
+      assert.equal(cuisine, "Desserts");
+      assert.ok(
+        d.eligible &&
+          d.price_paise <= 15000 &&
+          d.veg_type === "veg" &&
+          !d.allergens.some((a) => ["peanut", "tree_nut"].includes(a)),
+      );
+    }
+  }
+  assert.deepEqual(categoryQuery({ dish_name: "Street Food" }), {
+    cuisine: "Street Food",
+  });
+  for (const literal of [
+    { dish_name: "Biryani" },
+    { dish_name: "Chocolate Dessert" },
+    { cuisine: "Chinese", dish_name: "Dessert" },
+    { restaurant_name: "Spice House 7" },
+  ])
+    assert.deepEqual(categoryQuery(literal), literal);
 });
