@@ -18,6 +18,20 @@ if (
   )
 )
   throw Error("Use a clean HTTPS or loopback origin");
+if (process.env.DEPLOYED_SHA) {
+  assert.match(process.env.DEPLOYED_SHA, /^[0-9a-f]{40}$/);
+  const health = await fetch(base + "/health", {
+    redirect: "error",
+    signal: AbortSignal.timeout(90000),
+  });
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), { ok: true });
+  assert.equal(
+    health.headers.get("x-twiggy-revision"),
+    process.env.DEPLOYED_SHA,
+  );
+  console.log("PASS expected deployment revision", process.env.DEPLOYED_SHA);
+}
 const sample = {
   diet: "veg",
   city: "Bengaluru",
@@ -294,6 +308,17 @@ try {
   const placed = both.find((r) => !r.isError).structuredContent;
   assert.equal((await first.read("orders")).orders.length, 2);
   await call("cancel_order", { order_id: placed.order_id });
+  await call("add_to_cart", { dish_id: "D1354", quantity: 20 });
+  const exact = await call("preview_order");
+  assert.equal(exact.total_paise, 200000);
+  assert.equal(exact.requires_high_value_ack, false);
+  const boundary = await call("place_order", {
+    confirmation_id: exact.confirmation_id,
+  });
+  assert.equal(boundary.total_paise, 200000);
+  assert.equal((await first.read("orders")).orders.length, 3);
+  await call("cancel_order", { order_id: boundary.order_id });
+  console.log("PASS ordinary approval at exactly ₹2,000");
   console.log(
     "PASS distinct users, bearer isolation, closed and diet checks, SSE reconnect, extra approval, concurrency",
   );

@@ -70,6 +70,8 @@ export function createApp(settings = config, options = {}) {
   app.use(express.json({ limit: "64kb", inflate: false }));
   app.get("/health", async (_req, res) => {
     await db.$queryRaw`SELECT 1`;
+    if (settings.RELEASE_SHA)
+      res.set("X-Twiggy-Revision", settings.RELEASE_SHA);
     res.json({ ok: true });
   });
 

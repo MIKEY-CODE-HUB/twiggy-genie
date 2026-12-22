@@ -1,0 +1,26 @@
+# One same-origin service. Bring a dedicated persistent PostgreSQL URL.
+# Set secrets in the dashboard only. No managed database or paid add-ons.
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    maxShutdownDelaySeconds: 65
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: AI_HOURLY_LIMIT
+        value: "10"
+      - key: HOST
+        value: "0.0.0.0"
+      - key: COOKIE_SECURE
+        value: "true"

@@ -22,9 +22,27 @@ function validOrigin(s) {
 }
 const positive = z.coerce.number().int().positive();
 export function readConfig(env) {
+  // Only process settings supply a hosted identity. Never derive an origin
+  // from Host or X-Forwarded-* on an incoming request.
+  if (env.RENDER_EXTERNAL_HOSTNAME) {
+    const host = z
+      .string()
+      .regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.onrender\.com$/)
+      .parse(env.RENDER_EXTERNAL_HOSTNAME);
+    env = {
+      ...env,
+      ALLOWED_HOSTS: env.ALLOWED_HOSTS ?? host + ",127.0.0.1",
+      ALLOWED_ORIGINS: env.ALLOWED_ORIGINS ?? "https://" + host,
+      COOKIE_SECURE: "true",
+    };
+  }
   const result = z
     .object({
       PORT: positive.max(65535).default(3000),
+      RELEASE_SHA: z
+        .string()
+        .regex(/^[0-9a-f]{40}$/)
+        .optional(),
       AI_HOURLY_LIMIT: positive.max(10000).default(240),
       GEMINI_API_KEY: z.string().optional(),
       GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
@@ -60,7 +78,11 @@ export function readConfig(env) {
           "Generate a secret with openssl rand -hex 32",
         ),
     })
-    .parse(env);
+    .parse({
+      ...env,
+      RELEASE_SHA:
+        env.RENDER_GIT_COMMIT || env.RAILWAY_GIT_COMMIT_SHA || env.RELEASE_SHA,
+    });
   result.ALLOWED_HOSTS = result.ALLOWED_HOSTS.map((host) => host.toLowerCase());
   result.INTERNAL_MCP_URL ||= "http://127.0.0.1:" + result.PORT + "/mcp";
   result.ALLOWED_ORIGINS ??= ["127.0.0.1", "localhost", "[::1]"].map(

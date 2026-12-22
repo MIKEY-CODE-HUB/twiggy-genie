@@ -15,6 +15,50 @@ const env = {
 };
 after(() => db.$disconnect());
 
+test("Render configuration pins the service origin and only publishes a validated revision", async (t) => {
+  const hosted = {
+    JWT_SECRET: env.JWT_SECRET,
+    RENDER_EXTERNAL_HOSTNAME: "twiggy-test.onrender.com",
+    RENDER_GIT_COMMIT: "a".repeat(40),
+    PORT: "10000",
+  };
+  for (const host of [
+    "*.onrender.com",
+    "foo.onrender.com.example",
+    "a.onrender.com,b.org",
+  ])
+    assert.throws(() =>
+      readConfig({ ...hosted, RENDER_EXTERNAL_HOSTNAME: host }),
+    );
+  assert.throws(() => readConfig({ ...hosted, RENDER_GIT_COMMIT: "invalid" }));
+  const settings = readConfig(hosted);
+  assert.deepEqual(settings.ALLOWED_HOSTS, [
+    hosted.RENDER_EXTERNAL_HOSTNAME,
+    "127.0.0.1",
+  ]);
+  assert.deepEqual(settings.ALLOWED_ORIGINS, [
+    "https://twiggy-test.onrender.com",
+  ]);
+  assert.equal(settings.COOKIE_SECURE, true);
+  assert.equal(settings.INTERNAL_MCP_URL, "http://127.0.0.1:10000/mcp");
+  assert.equal(
+    readConfig({ ...env, RAILWAY_GIT_COMMIT_SHA: hosted.RENDER_GIT_COMMIT })
+      .RELEASE_SHA,
+    hosted.RENDER_GIT_COMMIT,
+  );
+  const server = createApp(settings).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const health = await fetch(
+    "http://127.0.0.1:" + server.address().port + "/health",
+  );
+  assert.equal(
+    health.headers.get("x-twiggy-revision"),
+    hosted.RENDER_GIT_COMMIT,
+  );
+  assert.deepEqual(await health.json(), { ok: true });
+});
+
 test("hosted allowlists reject wildcards and proxy trust is limited to named IPs", () => {
   for (const extra of [
     { ALLOWED_HOSTS: "*" },

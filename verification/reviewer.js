@@ -1,6 +1,7 @@
 // External acceptance. No model calls, no database access and no fixtures.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { createInterface } from "node:readline/promises";
 import { chromium, webkit } from "playwright";
 const origin = process.argv[2] ?? "http://127.0.0.1:3000";
 const url = new URL(origin);
@@ -76,6 +77,79 @@ try {
   if (url.protocol === "https:") assert.equal(session.secure, true);
   const me = await page.request.get(origin + "/api/me").then((r) => r.json());
   assert.equal(me.profile.budget_paise, 120000);
+  if (process.argv.includes("--restart")) {
+    // Disposable account only. The operator restarts the service externally.
+    // Keep the browser session in memory and never persist its cookie.
+    const api = async (path, data) => {
+      const res = await page.request.fetch(origin + "/api/" + path, {
+        method: data ? "POST" : "GET",
+        headers: { Origin: origin },
+        data,
+        maxRedirects: 0,
+      });
+      assert.ok(res.ok(), "Unexpected restart check response " + res.status());
+      if (path.endsWith("/turns")) {
+        const events = (await res.text())
+          .trim()
+          .split("\n")
+          .map((s) => JSON.parse(s));
+        assert.equal(events.at(-1).event, "turn_completed");
+        return Object.fromEntries(events.map((e) => [e.event, e.data]));
+      }
+      return res.json();
+    };
+    const chat = await api("conversations", {});
+    const turn = (action, reply_to) =>
+      api("conversations/" + chat.id + "/turns", {
+        client_message_id: randomUUID(),
+        action,
+        reply_to,
+      });
+    await turn({ type: "edit", edit: { dish_id: "D0001" } });
+    const { approval_required: review } = await turn({ type: "preview" });
+    assert.equal(review.stage, "REVIEW");
+    assert.equal(review.quote.total_paise, 34300);
+    const { order_placed: order } = await turn(
+      { type: "approve" },
+      { id: review.id, stage: review.stage },
+    );
+    assert.equal(order.status, "PLACED");
+    const prompt = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    try {
+      const answer = await prompt.question(
+        "PLACED. Restart this service, wait for health, then type restarted and Enter.\n",
+        { signal: AbortSignal.timeout(300000) },
+      );
+      assert.equal(answer, "restarted");
+    } finally {
+      prompt.close();
+    }
+    assert.equal((await api("me")).id, me.id);
+    const { restaurants } = await api("restaurants/search", {
+      restaurant_name: "Chaat Hub 1",
+    });
+    assert.equal(restaurants[0].id, "R001");
+    assert.equal((await api("orders")).orders.length, 1);
+    const path = "orders/" + order.order_id;
+    const result = await page.request.get(origin + "/api/" + path + "/events", {
+      timeout: 160000,
+    });
+    assert.equal(result.status(), 200);
+    const stream = await result.text();
+    assert.match(stream, /id: DELIVERED/);
+    const recovered = await api(path);
+    assert.equal(recovered.total_paise, review.quote.total_paise);
+    assert.deepEqual(
+      recovered.events.map((e) => e.status),
+      ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"],
+    );
+    console.log(
+      "PASS retained browser session, catalogue, order and five events through terminal SSE",
+    );
+  }
   await page.setViewportSize({ width: 360, height: 780 });
   await press("Navigation");
   await dialog.waitFor();
