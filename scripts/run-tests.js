@@ -79,7 +79,11 @@ try {
         true,
       );
     else if (process.argv[2] === "live-browser")
-      run(process.execPath, ["verification/live-browser.js"], true);
+      run(
+        process.execPath,
+        ["verification/live-browser.js", ...process.argv.slice(3)],
+        true,
+      );
     else if (process.argv[2] === "browser")
       run(process.execPath, ["verification/browser.js"]);
     else

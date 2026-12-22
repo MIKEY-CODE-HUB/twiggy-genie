@@ -1,0 +1,318 @@
+{
+  "date": "2026-12-22",
+  "environment": "Chrome 159.0.8154.110 on loopback, fresh disposable PostgreSQL per attempt",
+  "command": "npm run smoke:browser -- --spice",
+  "usageColumns": [
+    "modelVersion",
+    "prompt",
+    "candidates",
+    "total",
+    "cached",
+    "thinking"
+  ],
+  "attempts": [
+    {
+      "result": "GEMINI_UNAVAILABLE during first generation",
+      "elapsedMs": 7145,
+      "model": "gemini-3.5-flash-lite",
+      "requests": 1,
+      "runs": [
+        {
+          "status": "FAILED",
+          "code": "GEMINI_UNAVAILABLE",
+          "usage": [],
+          "tools": [
+            [
+              "view_cart",
+              "SUCCEEDED"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "result": "Timed out looking for the swap card after an eligible menu result",
+      "elapsedMs": 33790,
+      "model": "gemini-3.5-flash-lite",
+      "requests": 6,
+      "runs": [
+        {
+          "status": "DONE",
+          "code": null,
+          "usage": [
+            [
+              "gemini-3.5-flash-lite",
+              2357,
+              55,
+              2412,
+              null,
+              null
+            ],
+            [
+              "gemini-3.5-flash-lite",
+              2901,
+              192,
+              3093,
+              null,
+              null
+            ]
+          ],
+          "tools": [
+            [
+              "view_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "get_menu",
+              "SUCCEEDED"
+            ]
+          ]
+        },
+        {
+          "status": "DONE",
+          "code": null,
+          "usage": [
+            [
+              "gemini-3.5-flash-lite",
+              3362,
+              64,
+              3426,
+              null,
+              null
+            ],
+            [
+              "gemini-3.5-flash-lite",
+              3700,
+              10,
+              3710,
+              null,
+              null
+            ]
+          ],
+          "tools": [
+            [
+              "view_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "add_to_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "preview_order",
+              "SUCCEEDED"
+            ]
+          ]
+        },
+        {
+          "status": "DONE",
+          "code": null,
+          "usage": [],
+          "tools": [
+            [
+              "view_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "add_to_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "preview_order",
+              "SUCCEEDED"
+            ]
+          ]
+        },
+        {
+          "status": "DONE",
+          "code": null,
+          "usage": [
+            [
+              "gemini-3.5-flash-lite",
+              4046,
+              55,
+              4101,
+              null,
+              null
+            ],
+            [
+              "gemini-3.5-flash-lite",
+              5087,
+              132,
+              5219,
+              2464,
+              null
+            ]
+          ],
+          "tools": [
+            [
+              "view_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "get_menu",
+              "SUCCEEDED"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "result": "PASS after card change, two stale reviews rejected, no early placement, two D0013 for 57200 paise, SSE accepted",
+      "elapsedMs": 23547,
+      "model": "gemini-3.5-flash-lite",
+      "requests": 6,
+      "runs": [
+        {
+          "status": "DONE",
+          "code": null,
+          "usage": [
+            [
+              "gemini-3.5-flash-lite",
+              2357,
+              75,
+              2432,
+              null,
+              null
+            ],
+            [
+              "gemini-3.5-flash-lite",
+              2824,
+              218,
+              3042,
+              null,
+              null
+            ]
+          ],
+          "tools": [
+            [
+              "view_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "get_menu",
+              "SUCCEEDED"
+            ]
+          ]
+        },
+        {
+          "status": "DONE",
+          "code": null,
+          "usage": [
+            [
+              "gemini-3.5-flash-lite",
+              3264,
+              83,
+              3347,
+              null,
+              null
+            ],
+            [
+              "gemini-3.5-flash-lite",
+              3636,
+              10,
+              3646,
+              null,
+              null
+            ]
+          ],
+          "tools": [
+            [
+              "view_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "add_to_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "preview_order",
+              "SUCCEEDED"
+            ]
+          ]
+        },
+        {
+          "status": "DONE",
+          "code": null,
+          "usage": [],
+          "tools": [
+            [
+              "view_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "add_to_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "preview_order",
+              "SUCCEEDED"
+            ]
+          ]
+        },
+        {
+          "status": "DONE",
+          "code": null,
+          "usage": [
+            [
+              "gemini-3.5-flash-lite",
+              4064,
+              73,
+              4137,
+              null,
+              null
+            ],
+            [
+              "gemini-3.5-flash-lite",
+              4429,
+              159,
+              4588,
+              2072,
+              null
+            ]
+          ],
+          "tools": [
+            [
+              "view_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "get_menu",
+              "SUCCEEDED"
+            ]
+          ]
+        },
+        {
+          "status": "DONE",
+          "code": null,
+          "usage": [],
+          "tools": [
+            [
+              "view_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "add_to_cart",
+              "SUCCEEDED"
+            ],
+            [
+              "preview_order",
+              "SUCCEEDED"
+            ]
+          ]
+        },
+        {
+          "status": "DONE",
+          "code": null,
+          "usage": [],
+          "tools": [
+            [
+              "place_order",
+              "SUCCEEDED"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

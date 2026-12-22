@@ -30,7 +30,6 @@ const model = scripted(
   fn("preview_order"),
   fn("get_menu", {
     restaurant_id: "R001",
-    dish_name: "Idli Sambar (Regular)",
     min_spice: 3,
   }),
   "Idli chalegi?",
@@ -281,8 +280,15 @@ try {
   await visible("Explore cuisines");
   await send("Add two spicy dosas under ₹800 and preview.");
   await button("Confirm simulated order").waitFor();
-  await send("Kam teekha chahiye.");
+  await send("Kam teekha chahiye. Show D0013.");
   await page.reload();
+  const matches = page.locator(".exchange").last().locator(".matches");
+  assert.equal(
+    await matches.locator(".dish-code").first().innerText(),
+    "D0013",
+  );
+  await matches.getByRole("button", { name: /Show more/ }).click();
+  assert.ok((await matches.locator(".dish").count()) > 2);
   const swap = button("Swap for 2 × Idli Sambar (Regular)").first();
   await swap.waitFor();
   assert.equal(await button("Confirm simulated order").count(), 0);

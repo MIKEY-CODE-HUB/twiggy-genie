@@ -128,7 +128,7 @@ export function Receipt({ cart, dish, restaurant, extra, expand = false }) {
   );
 }
 
-export function Matches({ result, cart, send, limits, busy }) {
+export function Matches({ result, requestedId, cart, send, limits, busy }) {
   const [count, more] = useState(2);
   const change = limits.spice_edit;
   const replacing =
@@ -168,6 +168,10 @@ export function Matches({ result, cart, send, limits, busy }) {
       (!limits.usual_id || d.id === limits.usual_id),
   );
   if (!rows.length) return null;
+  // A broad menu can contain multiple portions with the same display name.
+  // Only promote an eligible result. Never select or add it automatically.
+  const requested = rows.findIndex(([, d]) => d.id === requestedId);
+  if (requested > 0) rows.unshift(...rows.splice(requested, 1));
   return (
     <div className="matches">
       {replacing && (
@@ -206,6 +210,7 @@ export function Matches({ result, cart, send, limits, busy }) {
                 >
                   {r.name} · Menu
                 </button>
+                <small className="dish-code">{d.id}</small>
                 <div className="row metrics">
                   <Star />
                   {d.rating}
@@ -220,6 +225,7 @@ export function Matches({ result, cart, send, limits, busy }) {
                 <button
                   disabled={busy || blocked}
                   className="add"
+                  aria-description={d.id}
                   aria-label={
                     (replacing ? "Swap for " : "Add ") +
                     (quantity > 1 ? quantity + " × " : "") +
