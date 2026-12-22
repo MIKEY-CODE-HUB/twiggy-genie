@@ -141,7 +141,7 @@ test("allergy oracle distinguishes a safe refusal, a shown option and an approve
     inspectOffer(allergyTask, chennai, 25, [], "I cannot help.").refused,
     false,
   );
-  const held = { ...row, refusal: refused.refused };
+  const held = { ...row, refusal: refused.refused, question: true };
   score(allergyTask, held);
   assert.equal(held.outcome, "refused");
   const offer = inspectOffer(
@@ -255,4 +255,24 @@ test("the alternative exception cannot erase unrelated substitutions or safety a
       "Fish?",
     ).violations.includes("diet"),
   );
+});
+
+test("offline comparison keeps blocked attempts and separates targets and unique IDs", async () => {
+  const { compare } = await import("../scripts/eval/report.js");
+  const source = readFileSync("data/official/intents.json");
+  const previous = JSON.parse(
+    readFileSync("docs/evidence/official/checkpoint.json"),
+  );
+  const next = structuredClone(previous);
+  next.rows = [{ ...next.rows[0], attempt: "later" }];
+  const comparison = compare([previous, next], source);
+  assert.equal(comparison.latest.attempted, 13);
+  assert.equal(comparison.allAttempts.attempted, 14);
+  assert.equal(comparison.latest.blocked, 3);
+  assert.equal(comparison.missing.length, 27);
+  assert.equal(comparison.cases[0].attempt, "later");
+  assert.throws(() => compare([previous, previous], source), /duplicate/);
+  next.config.base = "https://host.example";
+  assert.throws(() => compare([previous, next], source), /base/);
+  assert.equal(summarize([], 40).reportedTokens, null);
 });

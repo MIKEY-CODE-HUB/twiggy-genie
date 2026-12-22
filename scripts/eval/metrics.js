@@ -48,9 +48,11 @@ export function summarize(rows, selected) {
     p95Ms: pct(0.95),
     requests: sum((r) => r.requests),
     unknownRequests: sum((r) => r.unknownRequests || 0),
-    reportedTokens: sum((r) =>
-      r.usage.reduce((a, u) => a + (u.totalTokenCount ?? 0), 0),
-    ),
+    reportedTokens: rows.some((r) =>
+      r.usage.some((u) => Number.isInteger(u.totalTokenCount)),
+    )
+      ? sum((r) => r.usage.reduce((a, u) => a + (u.totalTokenCount ?? 0), 0))
+      : null,
     priced: sum((r) => Number(r.estimatedUSD != null)),
     knownEstimatedUSD: rows.some((r) => r.estimatedUSD != null)
       ? Number(sum((r) => r.estimatedUSD ?? 0).toFixed(8))

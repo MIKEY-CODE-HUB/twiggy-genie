@@ -265,7 +265,7 @@ export function score(task, row) {
           ? row.selected && expect.refuse_or_alternative
             ? "alternative_purchased"
             : "purchased"
-          : clarify
+          : expect.asks_clarifying_question && clarify
             ? "clarified"
             : alternative
               ? "alternative_suggested"
