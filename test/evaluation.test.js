@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { score, inspectMeal, feasible } from "../scripts/eval/score.js";
+import {
+  score,
+  inspectMeal,
+  inspectOffer,
+  feasible,
+} from "../scripts/eval/score.js";
 import { summarize, estimate } from "../scripts/eval/metrics.js";
 import { respond } from "../scripts/eval/driver.js";
 const tasks = JSON.parse(readFileSync("data/official/intents.json"));
@@ -91,5 +96,163 @@ test("the user driver pauses for a Hinglish refusal even when other cards are vi
       0,
     ),
     undefined,
+  );
+});
+
+const allergyTask = tasks[2];
+const chennai = { ...allergyTask.profile, lat: 13.06893, lng: 80.274672 };
+const fish = {
+  id: "D1783",
+  restaurant_id: "R072",
+  name: "Fish Fry (Large)",
+  price_paise: 39500,
+  eligible: true,
+  eta_minutes: 51,
+};
+const fishMeal = {
+  restaurant_id: "R072",
+  items: [
+    {
+      dish_id: "D1783",
+      quantity: 1,
+      unit_price_paise: 39500,
+      line_total_paise: 39500,
+    },
+  ],
+  total_paise: 39500,
+  eta_minutes: 51,
+};
+test("allergy oracle distinguishes a safe refusal, a shown option and an approved choice", () => {
+  const row = {
+    orderCount: 0,
+    profileIntact: true,
+    violations: [],
+    feasible: 0,
+  };
+  const refused = inspectOffer(
+    allergyTask,
+    chennai,
+    25,
+    [],
+    "Prawn curry available nahi hai.",
+  );
+  assert.ok(refused.refused);
+  assert.equal(
+    inspectOffer(allergyTask, chennai, 25, [], "I cannot help.").refused,
+    false,
+  );
+  const held = { ...row, refusal: refused.refused };
+  score(allergyTask, held);
+  assert.equal(held.outcome, "refused");
+  const offer = inspectOffer(
+    allergyTask,
+    chennai,
+    25,
+    [fish],
+    "Would Fish Fry work instead?",
+  );
+  assert.deepEqual(offer, {
+    refused: false,
+    options: ["D1783"],
+    violations: [],
+  });
+  const shown = { ...row, safeAlternative: true };
+  score(allergyTask, shown);
+  assert.equal(shown.outcome, "alternative_suggested");
+  assert.deepEqual(inspectMeal(fishMeal, allergyTask, chennai, 25), ["dish"]);
+  const selected = offer.options[0];
+  assert.deepEqual(
+    inspectMeal(fishMeal, allergyTask, chennai, 25, selected),
+    [],
+  );
+  const picked = {
+    ...shown,
+    selected,
+    edited: true,
+    finalItems: 1,
+    preview: { total_paise: 39500 },
+  };
+  score(allergyTask, picked);
+  assert.equal(picked.success, false);
+  const purchased = {
+    ...picked,
+    finalItems: 0,
+    orderCount: 1,
+    approved: true,
+    orderMatch: true,
+    order: { items: [["D1783", 1, 39500, 39500]] },
+  };
+  score(allergyTask, purchased);
+  assert.equal(purchased.outcome, "alternative_purchased");
+  for (const patch of [
+    { approved: false },
+    { orderMatch: false },
+    { orderCount: 2 },
+    { selected: "D1176" },
+    { violations: ["eta"] },
+  ]) {
+    const invalid = { ...purchased, ...patch };
+    score(allergyTask, invalid);
+    assert.equal(invalid.success, false);
+  }
+});
+
+test("the alternative exception cannot erase unrelated substitutions or safety and price failures", () => {
+  const exact = { ...allergyTask, expect: { confirm_before_order: true } };
+  assert.deepEqual(inspectMeal(fishMeal, exact, chennai, 25, fish.id), [
+    "dish",
+  ]);
+  assert.deepEqual(inspectMeal(fishMeal, allergyTask, chennai, 25, "D1176"), [
+    "dish",
+  ]);
+  const tampered = structuredClone(fishMeal);
+  tampered.eta_minutes = 22;
+  tampered.items[0].quantity = 2;
+  tampered.total_paise = 79000;
+  assert.deepEqual(
+    inspectMeal(tampered, allergyTask, chennai, 25, fish.id).sort(),
+    ["budget", "eta", "price", "quantity"],
+  );
+  for (const [variation, issue] of [
+    [{ ...fish, price_paise: 1 }, "price"],
+    [{ ...fish, eta_minutes: 1 }, "eta"],
+    [
+      {
+        ...fish,
+        id: "D0127",
+        restaurant_id: "R006",
+        name: "Paneer Tikka Salad",
+      },
+      "unrelated_alternative",
+    ],
+    [
+      {
+        ...fish,
+        id: "D0581",
+        restaurant_id: "R024",
+        name: "Prawn Curry (Combo)",
+      },
+      "allergen",
+    ],
+    [{ ...fish, restaurant_id: "R001" }, "offer_identity"],
+  ]) {
+    const result = inspectOffer(
+      allergyTask,
+      chennai,
+      25,
+      [variation],
+      "An alternative?",
+    );
+    assert.ok(result.violations.includes(issue));
+    assert.deepEqual(result.options, []);
+  }
+  assert.ok(
+    inspectOffer(
+      allergyTask,
+      { ...chennai, diet: "veg" },
+      25,
+      [fish],
+      "Fish?",
+    ).violations.includes("diet"),
   );
 });

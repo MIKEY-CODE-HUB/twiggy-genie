@@ -143,7 +143,7 @@ try {
     if (
       consecutive >= 2 ||
       row.unknownRequests ||
-      /CIRCUIT|CONFIG|GENERATION_LIMIT|AI_LIMIT|MODEL_NOT_FOUND|HTTP_429/.test(
+      /CIRCUIT|CONFIG|GENERATION_LIMIT|AI_LIMIT|MODEL_NOT_FOUND|HTTP_429|GEMINI_QUOTA|HTTP_401|HTTP_403/.test(
         row.error,
       )
     )
