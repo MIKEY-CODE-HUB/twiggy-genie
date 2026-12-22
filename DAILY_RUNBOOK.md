@@ -7,7 +7,11 @@ cd ~/Desktop/twiggy-genie
 date -u
 TZ=Asia/Kolkata date
 git status --short --branch
+git rev-parse HEAD
+git log -6 --oneline
+test "$(git remote get-url --push origin)" = https://github.com/MIKEY-CODE-HUB/twiggy-genie.git
 env -u GH_TOKEN -u GITHUB_TOKEN /opt/homebrew/bin/gh api user --jq .login
+env -u GH_TOKEN -u GITHUB_TOKEN /opt/homebrew/bin/gh api repos/MIKEY-CODE-HUB/twiggy-genie/commits/main --jq .sha
 for zone in Asia/Kolkata UTC; do
   for field in ad cd; do
     echo "$zone $field"
@@ -16,12 +20,12 @@ for zone in Asia/Kolkata UTC; do
 done
 ```
 
-At the first acceptance run both author and committer dates were 21 Dec 2026 in both IST and UTC. One genuine date, four more required. Retain immutable history, inspect each diff, test first, stage explicit paths, push each milestone normally and compare HEAD to the GitHub main SHA. No automatic future runs.
+The reviewed db455758c29b00ffc51c68e1dc0389d955771a66 had 26 commits dated 21 Dec 2026. The audit fixes and measurements are dated 22 Dec 2026. Both the author and committer date sets contain those same two dates in IST (UTC+05:30) and UTC. **2/5 genuine development dates, three still needed.** Count the local calendar days actually worked. Keep the UTC check to expose any midnight differences. A push date adds no development day. Retain immutable history, inspect each diff, test first, stage explicit paths, push each milestone normally and compare HEAD to the GitHub main SHA. No automatic future runs.
 
 Use the following windows for real work as needed. Adapt to the latest ledger.
 
 - 21 Dec · live checkout, implementation and local acceptance.
-- 22 Dec · measure failures and test fixes against new cases.
+- 22 Dec · audit fixes, official follow-up, failure analysis, fresh retests, live spice checkout and Docker release checks completed locally.
 - 23 Dec · independent microphone, browser and group usability checks.
 - 24 Dec · hosted reliability, expiry, security and remote client tests.
 - 25 Dec · fresh release acceptance and walkthrough rehearsal.
@@ -29,7 +33,7 @@ Use the following windows for real work as needed. Adapt to the latest ledger.
 
 ## Current handoff
 
-On 21 Dec the code was verified locally through the Docker release and browser checks. No hosted deployment. The working provider generated earlier, then signalled quota. Do not assume it has reset. See [requirements](REQUIREMENTS.md), [evaluation](EVALUATION.md) and [hosting](DEPLOYMENT.md).
+On 22 Dec the latest local results cover 40 distinct supplied IDs. No public deployment. The earlier quota interruption and later provider availability error are recorded. Model availability at the next session is unknown. See [requirements](REQUIREMENTS.md), [evaluation](EVALUATION.md) and [hosting](DEPLOYMENT.md).
 
 | Pushed main milestone | Evidence |
 |---|---|
@@ -46,7 +50,22 @@ On 21 Dec the code was verified locally through the Docker release and browser c
 | 360d8a1 | Docker release, closed and dietary rejection, high-value race, SSE, restart, WebKit group |
 | 54ac798 | 20 selected holdouts and two-engine external keyboard checks |
 
-The documentation commit can be identified with git log -1 -- SUBMISSION.md. Each listed SHA was separately pushed and compared with GitHub main. One calendar day is still one day even with many milestones. Check both date lists above on each fresh invocation and explain any UTC versus IST rollover before updating the ledger.
+The 21 December reviewer package ended at db45575. The next milestones were developed on 22 December.
+
+| Pushed main milestone | Evidence |
+|---|---|
+| 266f50c | Scoped mysql2 patch, clean install, full and production audit, generation, migration, repeat seed and baseline tests |
+| 9c48f09 | Invalid-cart withdrawals after new allergies, reduced budget and closure |
+| 6d8d44a | Revision-bound spice replacement, stale approval refusal, reload and mobile receipt |
+| 9403eb3 | Refusal versus alternative assertions and prompt quota stop, 32-case real follow-up |
+| a2b29c8 | Category-only searches and delivered-order privacy and budget checks |
+| ae74e80 | Offline checkpoint comparison and label preservation |
+| f5e30c6 | Explicit cuisine preserved on fallback. 76 Node checks and 26 selected holdouts passed |
+| d655496 | External confirmation and SSE tests. Three official live retests passed |
+| f9c37fd | Exact visible dish ID and real Hinglish swap, both stale reviews denied, one ₹572 simulated order |
+| 022c267 | Redacted 32-case and three-case checkpoints and reproducible 48-attempt comparison |
+
+Identify the latest reviewer notes with git log -1 -- SUBMISSION.md. Each listed SHA was separately pushed and compared with GitHub main. One calendar day is still one day even with many milestones. Check both date lists above on each fresh invocation and explain any UTC versus IST rollover before updating the ledger.
 
 ### Fresh verification
 
@@ -63,17 +82,30 @@ npm run test:browser
 npm start
 ~~~
 
-Use a dedicated local database. In a second terminal run npm run smoke and the client commands from README. Use the live provider commands only after the quota or access issue is resolved. For an exact resume, preserve the original checkpoint and run its copy at the original revision. For a separate follow-up measuring fixes on a clean current revision use the following once, after checking capacity.
+Use a dedicated development database with CREATEDB for test isolation. In a second terminal run npm run smoke and the [Inspector commands](README.md). Rebuild and rerun only the relevant checks when diagnosing a change. The evidence comparison makes no network requests.
 
 ~~~sh
-npm run eval -- --cases 10,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40 --cap 200 --out verification/runs/follow-up
+node scripts/eval/report.js docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest
 ~~~
 
-Append --resume with the same arguments to continue that follow-up. Count distinct completed cases, keep blocked attempts and costs, report both tested revisions and review mismatches manually. Do not add the two clarification probes or holdouts to the official denominator. Never silently combine local and hosted runs.
+### Provider ledger · check before any new live request
+
+| Date | Generation requests including failures | Lookup requests |
+|---|---:|---:|
+| 21 Dec · previous availability checks, alternate model probes, smokes and live browser | 19 | 6 |
+| 21 Dec · first official sweep | 40 | 0 |
+| 22 Dec · review smoke | 4 | 1 |
+| 22 Dec · official follow-up and three retests | 84 + 10 | 0 |
+| 22 Dec · three live browser attempts | 1 + 6 + 6 | 0 |
+| Total recorded | 170 | 7 |
+
+Budget conservatively against the shared 240 ceiling. Counting lookups too leaves **at most 63 further requests** before any unrecorded usage or stricter provider limit. This bookkeeping gives no assurance of available quota or free usage. The app's per-process hourly rate limit is independent. The browser and official runs have their own caps. Do not create a new directory, process or key to reset accounting. Check whether any other usage has occurred. Reserve the full next bound and subtract actual attempts including failures. Do not start another unrestricted campaign.
+
+On capacity or access failure, stop and preserve completed outcomes. For a genuinely interrupted run use the original code, same options and a private checkpoint copy with --resume. Keep each new revision and target separate. The [published checkpoints](EVALUATION.md) already cover every ID. Only run new cases for a concrete regression or an authorized hosted check. Skip the two zero-generation driver checks when scoring. Never count holdouts as official cases.
 
 ### Acceptance work still open
 
-- Establish real provider capacity. Verify the improved empty-search and mixed-language handling live, then review remaining official outcomes.
-- Test dictation on a supported physical browser with permission. Check that a spoken yes leaves the pending order untouched until explicit submission. Check the second approval separately.
-- Connect an authorized host and PostgreSQL with sufficient allowance through 31 Jan 2027. Recheck public URLs, TLS, origin and proxy settings and run the hosted checklist. Never paste a credential into an issue, recording or chat.
-- Rehearse [the walkthrough](WALKTHROUGH.md), review any new failures, check actual dates, verify clean Git status and confirm link availability before handing the package to the entrant. Do not submit or lock links.
+1. Obtain an existing authorized persistent Docker and PostgreSQL workspace covering 31 January 2027. Project creation on the connected Railway trial was refused. No billing changes. Set host secrets through the host's secret manager. Keep JWT_SECRET stable. Follow [release and hosted acceptance](DEPLOYMENT.md) and record the public URLs, version, TLS, proxy, restart and remote-client observations.
+2. On the secure origin, use two independent browser sessions for the shared link. Test speech on a physical device. Verify a spoken yes remains editable, requires Send, and cannot skip a second approval. Check both permission denial and working audio playback. Use only synthetic accounts for captures.
+3. Repeat a bounded real model check on the authorized origin within the ledger. Keep any hosted evaluation separate. Document any provider or infrastructure failures. Do not submit a local screenshot as hosted acceptance.
+4. Rehearse [the walkthrough](WALKTHROUGH.md), address newly observed failures, recheck both date sets, Git status, published SHA and link lifetime. Target 25 Dec and treat 26 Dec as the operational deadline. Leave submission and locking to the entrant.

@@ -1,6 +1,6 @@
 # Reviewer package
 
-**Status** · Local release candidate. Hold submission while hosting, M6, microphone verification and the genuine five-date requirement remain open.
+**Status** · Local release candidate. Hold submission while public deployment, hosted acceptance, real-device dictation and the genuine five-date requirement remain open. Local M6 covers the 40 supplied IDs across revisions.
 
 ## Three-line description
 
@@ -21,6 +21,8 @@ The React workspace includes real tool activity, live order tracking, shared mea
 2. Run npm run smoke in a second terminal. This issues two synthetic tokens, exercises all eight SDK tools, checks users cannot share carts or orders, rejects a closed venue, unsafe dishes and missing high-value acknowledgement, and cancels two simulated orders. Run the separate Inspector example in README to exercise a second client.
 3. With model access, follow the [two-dosa demonstration](WALKTHROUGH.md). Show the activity detail and receipt. For an additional challenge set a fresh account budget to ₹2,500, review six D0001 at ₹2,058, and verify there is no order between the first and second approval.
 4. For a group, choose Chaat Hub 1 and open the copied invitation in an independent browser profile. Join with another account and contribute one dosa from each. Only the organizer gets checkout. Revoke the link before taking screenshots. For speech, select a language, dictate into a draft, edit before sending, and play or stop the last reply.
-5. Read the [raw official attempt](docs/evidence/official/summary.md) and the [failure analysis](EVALUATION.md). The self-authored holdouts are separate. The official run did not reach 25 cases.
+5. Read [all official measurements](EVALUATION.md) and the [latest result per ID](docs/evidence/comparison.json). The real follow-up reached 32 unblocked cases on one revision. The combined local comparison has 34/40 strict passes across three revisions and retains all 48 attempts. The 26 self-authored holdouts are separate.
+
+For a visible edit regression, follow the [spice example](REQUIREMENTS.md) with a new conversation. The [recorded outcome](docs/evidence/live-spice.png) is a local real-provider run. Check [remaining request capacity](DAILY_RUNBOOK.md) before starting another live demo. Personal checkout, shared meals and delivery tracking are simulations with no real payment.
 
 Target release is 25 December 2026. Use 26 December as the operational deadline until the discrepancy with 27 December is resolved. The review window runs through 31 January 2027. Confirm the links and hosting lifetime again before submission. No competition form was submitted or locked.

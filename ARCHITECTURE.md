@@ -2,6 +2,20 @@
 
 For the agent walkthrough start with the browser flow below. To trace the underlying commerce services, use `npm run smoke`. A vegetarian in Bengaluru excludes peanuts, has a ₹500 budget and requests South Indian restaurants. The client gets an evaluation token, initializes MCP, lists eight tools, searches, opens R001, checks a rejected dish, and places, tracks and cancels a simulated order. Follow one item through the code.
 
+## File map
+
+| Responsibility | Files |
+|---|---|
+| HTTP, session, owner and profile | src/app.js, http-policy.js, auth.js, browser.js, profiles.js |
+| Seed and data integrity | scripts/dataset.js, seed.js, prisma/schema.prisma and the four committed migrations |
+| Catalogue, quote and safety | src/catalogue.js, policy.js, cart.js, checkout.js, shared/diet.js |
+| Order history, lifecycle and events | src/orders.js, simulator.js, order-stream.js |
+| MCP server, client and tool validation | src/mcp.js, catalogue-schemas.js, commerce-schemas.js, src/agent/dispatch.js |
+| Conversation admission, model planning and actions | src/agent/routes.js, store.js, gemini.js, capacity.js, planning.js, turn.js |
+| Approval, group meals and suggestions | shared/approval.js, src/groups.js, src/agent/memory.js, shared/moments.js |
+| Browser | frontend/src/main.jsx, chat.jsx, account.jsx, commerce.jsx, groups.jsx, voice.jsx |
+| Verification and release | test/, verification/, scripts/smoke.js, scripts/eval/, scripts/release.js, Dockerfile |
+
 ## Follow a browser turn
 
 ```text
@@ -135,6 +149,12 @@ A new explicit preference supersedes both earlier spice bounds. “Spicy” star
 
 The Gemini declaration omits `replace_spice_at_revision`. A forged model argument is denied. For the selected replacement the planner attaches the revision to the real MCP edit. Under the profile lock the cart service compares revisions, replaces only spice and rechecks the entire proposed cart. If another tab edited it, the transaction fails. The swap moves all units and a new review still needs its own approval.
 
+A pending spice choice supersedes the old chat review. A user-directed choice identifies the original line, replacement and revision. The server checks the candidate against the eligible options in that conversation. A change in another tab requires another choice. The React card highlights an explicitly requested dish ID among eligible results, which disambiguates repeated dish names. It never adds the highlighted item on render.
+
+### Search recovery
+
+The planner treats an exact category such as “dessert” as a cuisine filter and leaves named dishes such as chicken biryani intact. An unambiguous positive cuisine in the current utterance stays in subsequent restaurant searches for that turn. An empty search cannot silently authorize a broader cuisine. These are limited text rules. The policy and checkout services always enforce the saved restrictions independently. See the [two dessert cases and soy-exclusion retest](docs/evidence/category-retest/summary.md).
+
 ### Preview, consent and placement
 
 `Cart → OrderPreview → Order → OrderItem / OrderEvent` records each stage. Composite owner keys tie the quote to the correct cart and the purchase to that user's quote.
@@ -161,15 +181,17 @@ The [HTTP policy](src/http-policy.js) checks the raw Host hostname and an explic
 
 ## Verification and remaining work
 
-- The full suite passed 66 Node checks. [Agent tests](test/agent.test.js) include a deliberately unauthorized model placement, duplicate approvals, parallel tabs, dropped response after commit and a two-stage ₹2,100 order. The [scripted adapter](verification/scripted.js) is injected only by tests. Offline HTTP fixtures also exercise the installed Google SDK's request conversion and streamed response parsing. No production fallback uses these fixtures.
+- The full suite passed 76 Node checks on 22 December. [Agent tests](test/agent.test.js) include a deliberately unauthorized model placement, duplicate approvals, parallel tabs, dropped response after commit and a two-stage ₹2,100 order. The [scripted adapter](verification/scripted.js) is injected only by tests. Offline HTTP fixtures also exercise the installed Google SDK's request conversion and streamed response parsing. No production fallback uses these fixtures.
 - [Chrome verification](verification/browser.js) used a disposable database, real MCP calls, a scripted model and a separate keyless app. A ₹343 review changed to ₹686 with no order until approval. It checked mobile edits, SSE recovery, a separate high-value purchase and cancellation. These are deterministic browser results.
 - `npm run data:validate`, `npm run lint` and `npm run build` passed locally. The original migrations remain intact. All four migrations applied to empty test databases and the local database has no pending migrations.
 - [The test runner](scripts/run-tests.js) creates a fresh database, seeds twice, runs test files sequentially and drops that database in a finally block. Catalogue fixture changes are also restored in tests. An injected event-write failure verified rollback, and six simultaneous placement attempts yielded one order. A fresh Node process resumed the simulator schedule. Tests cover cancellation races, ownership, SSE recovery, host and Origin policy, and both sides of the ₹2,000 boundary.
 - The [smoke script](scripts/smoke.js) uses REST for token issuance and the official SDK for discovery and execution of all eight tools. A real local run rejected D0010, placed D0001 for 34,300 paise, tracked the order and cancelled it.
-- See [partial M6 measurements](EVALUATION.md) and [bonus evidence](REQUIREMENTS.md). The simulator never submits orders to real restaurants or takes payments.
+- See [local M6 measurements](EVALUATION.md) and [bonus evidence](REQUIREMENTS.md). The simulator never submits orders to real restaurants or takes payments.
 - Hosting configuration is ready for later integration. No deployment was created. Rate limits are process-local, history is unpaginated, SSE polls PostgreSQL and expired previews and evaluation accounts are retained. Before production, plan TLS, data retention, revocation, shared abuse controls and the real proxy topology.
 
 ### Live Gemini verification
+
+The [22 December real browser check](docs/evidence/spice-browser.json) used six successful Gemini generations in its final run, including a Hinglish request for milder food. The quantity change, swap button and final approval went through the server action handlers and real MCP. Two old approvals failed and the current review created one ₹572 order. [Requirements](REQUIREMENTS.md) records the two earlier failed browser attempts and distinguishes the scripted tests.
 
 **Earlier pre-fix measurements.** Two sequential tool-free probes used the local server credential. SDK retries were disabled and each model received one generation request. Only the second returned generated text. The ignored local configuration changed only in `GEMINI_MODEL`.
 
@@ -201,7 +223,7 @@ The separate live check against the Phase 3 baseline `21826ac` was blocked by pr
 | 2 | 14.299 s | 503 after 13.396 s | `view_cart` |
 | 3 | 5.252 s | 503 after 4.263 s | `view_cart` |
 
-Elapsed times include local setup and shutdown, excluding time between attempts. PostgreSQL confirmed zero carts, previews and orders across the three fresh smoke accounts. The cart reads happened before generation. No model-directed tool call was observed. The second prompt and the live Chrome flow were gated on smoke success and did not run. The later [post-fix Chrome check](REQUIREMENTS.md) verified the stale review, zero orders before approval and one ₹686 purchase. M6 remains below threshold.
+Elapsed times include local setup and shutdown, excluding time between attempts. PostgreSQL confirmed zero carts, previews and orders across the three fresh smoke accounts. The cart reads happened before generation. No model-directed tool call was observed. The second prompt and the live Chrome flow were gated on smoke success and did not run. The later [post-fix Chrome check](REQUIREMENTS.md) verified the stale review, zero orders before approval and one ₹686 purchase. The later 32-case follow-up independently reached 28 model-assisted cases.
 
 ## Provider admission
 

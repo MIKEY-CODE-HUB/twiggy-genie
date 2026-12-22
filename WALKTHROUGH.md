@@ -7,7 +7,24 @@ Start with the [review guide](SUBMISSION.md). Keep Tasks, Conversation, Tools an
 1. **0:00–0:35.** Ask “Show the Mysore Masala Dosa menu at Chaat Hub 1 (R001), including D0001. Do not add anything.” Open the get_menu result and Why this fits. D0001 costs ₹343, spice 4, with no declared allergens. A declaration cannot rule out cross-contact.
 2. **0:35–1:20.** Ask “Ab D0001 ki ek plate cart mein add karo aur preview dikhao. Dono steps isi reply mein karo, order place mat karna.” Check the single item review. Send “Yes, but make it two.” The total changes to ₹686. Open My orders to check that nothing was bought. Refresh, then confirm the current simulated order once.
 3. **1:20–2:05.** Show the timeline. Explain the authenticated event stream and open My orders. Cancel before PREPARING if desired. Use the [real browser capture](docs/evidence/live.png) to explain the previous run if the provider is unavailable. Clearly label a manual demo or a stored screenshot.
-4. **2:05–3:00.** Show the [guest view](docs/evidence/group-member.png) beside the [organizer review](docs/evidence/group-host.png). Note the two separate seats and common limits. Open [case 5](docs/evidence/official/summary.md) and explain the unavailable item. End with remaining quota and hosting work.
+4. **2:05–3:00.** Show the [guest view](docs/evidence/group-member.png) beside the [organizer review](docs/evidence/group-host.png). Note the two separate seats and common limits. Open [case 5](docs/evidence/follow-up/summary.md) and explain why the app preserved the ₹400 ceiling. End with remaining hosting and device checks.
+
+### Optional spice demonstration
+
+Use a fresh empty cart. Ask for the spicy D0001 menu under ₹800 within 45 minutes. Follow steps 1 and 2 but pause at ₹686. Ask “Kam teekha chahiye. Show eligible Idli Sambar (Regular) options on this menu, including D0013. I will choose before changing the cart.” Check the ID, then select Swap 2. The two ₹286 portions should show a fresh ₹572 review. Verify that neither prior review can authorize a purchase. Confirm only the new one. [Recorded result](docs/evidence/live-spice.png) and [sanitized attempts](docs/evidence/spice-browser.json) show what happened in the local real-provider run.
+
+## Twenty-minute technical rehearsal
+
+| Time | What to show and explain |
+|---|---|
+| 0–3 min | Run the demo above. State simulation and live-link status. If provider capacity is unavailable, use the labeled local evidence. |
+| 3–5 min | Trace one login, a cookie write and an external bearer through the [file map](ARCHITECTURE.md). Explain how ownership is reloaded. |
+| 5–8 min | Open planning.js and dispatch.js. Explain MCP discovery, streaming, call identity, constraints, bound edit permissions and the unknown-outcome path. |
+| 8–11 min | Walk through cart.js with D0001 and D0013. Show the allergy withdrawal test and the failed mutation rollback. Explain why price and ETA are recalculated. |
+| 11–14 min | Trace one REVIEW and a HIGH_VALUE stage. Explain the transaction, profile lock, conditional claim, unique reference and stale-tab response. |
+| 14–16 min | Trace simulator deadlines into order-stream.js. Explain reconnect snapshots and why cancelled orders never advance. |
+| 16–18 min | Compare the dessert failures and [three retests](docs/evidence/category-retest/summary.md). Explain the sample driver, denominators, usage and what remains unmeasured. |
+| 18–20 min | Explain independent group seats, speech consent, delivered-order memory and India-time ranking. Close with hardware, provider, hosting and history limitations. |
 
 ## Explain the code in your own words
 
@@ -27,17 +44,23 @@ Start with the [review guide](SUBMISSION.md). Keep Tasks, Conversation, Tools an
 
 **How do bonuses use the same rules?** The voice control fills an editable draft. Seat ownership and aggregate restrictions live in [groups.js](src/groups.js). Members contribute only their own lines. A group review includes every participant revision. India-time picks change the order of queries, leaving the same MCP filters in place. Personal memory counts only delivered personal orders and rechecks the item before suggesting it.
 
+**What changed when the user asked for less spice?** The old minimum of 3 used to conflict with a mild maximum of 2. The server now records the new preference and cart revision. Search gives back the cost of the outgoing line before checking the replacement quantity. The swap replaces only the heat bounds and recomputes the full basket. A model cannot supply its own authorization. If a saved allergy changes, removing one unsafe line is allowed even while another violation remains. Checkout stays unavailable until every line passes.
+
+**How do you score a case?** A fresh profile and conversation receive the source text. The driver can answer a question, select a displayed option or approve an observed review. An independent oracle reads the original catalogue, checks actual snapshots and compares the order to the approved quote. A refusal can pass only where expected. The comparison keeps all attempts and a latest-per-ID view. Six conflicting cases still count as failures. Stated costs are paid-rate estimates on reported usage.
+
 ## Decisions and failures worth showing
 
 | Observation | Change | Evidence |
 |---|---|---|
 | A valid MCP quote was followed by another generation, exhausting the smoke cap | Stop at the authoritative quote and save the review immediately | Four-generation real smoke and real ₹686 Chrome checkout |
-| Official case 3 returned a Hinglish refusal plus different food cards | The deterministic user now stops on the refusal. The initial run's strict oracle still reports the dish mismatch | [Raw run](docs/evidence/official/checkpoint.json), test/evaluation.test.js |
-| Case 5 used six searches without completing the impossible meal | Stop after two consecutive empty results and explain the per-portion ceiling | Unavailable tart holdout. No live retest after quota exhaustion |
+| Official case 3 returned a Hinglish refusal plus different food cards | Check grounded suggestions and authorize a different dish only after an actual choice on a permitted task | The initial mismatch stays recorded. The fresh run refused safely. See [oracle tests](test/evaluation.test.js) |
+| Case 5 used six searches without completing the impossible meal | Stop after two consecutive empty results and explain the per-portion ceiling | Live follow-up explained ₹40 per portion, still a strict failure |
 | Two 429s interrupted the official sweep | The provider gate blocked the next request and the runner preserved the checkpoint | 13 attempted, 10 unblocked, seven strict passes |
+| “Dessert” missed the Desserts category in two cities | Normalize exact category words and preserve an explicit cuisine during retries | Cases 13 and 27 bought ₹124 and ₹100 desserts. Case 31 declined without unrelated cards |
+| Real Gemini returned D0013 but the browser could not find its swap card | Show dish IDs and prioritize an exact eligible ID | Two stale 409s, then one ₹572 purchase after approval |
 | Root could read the archive while the runtime user could not | Allow read access inside the built image and revalidate after switching user | Docker startup, full equality check and restart |
 | Railway refused a new project on the expired trial | Keep billing unchanged and validate a local two-container release | [Deployment evidence](DEPLOYMENT.md) |
 
 ## AI assistance and limits
 
-AI coding assistance helped implement modules, write tests, diagnose errors and prepare these notes. Evidence comes from actual PostgreSQL rows, SDK results, browser interactions, stored tool events and Git history. Scripted test adapters are separate from real provider runs. Practice tracing one request and explaining why a rejected mutation leaves state unchanged. Be candid about the incomplete official sweep, unavailable public host and device-dependent speech recognition. The solo entrant should review the code and rehearse the answers before presenting.
+AI coding assistance helped implement modules, write tests, diagnose errors and prepare these notes. Evidence comes from actual PostgreSQL rows, SDK results, browser interactions, stored tool events and Git history. Scripted test adapters are separate from real provider runs. Practice tracing one request and explaining why a rejected mutation leaves state unchanged. Be candid about the six failed official IDs, targeted retests across revisions, unavailable public host and device-dependent speech recognition. The solo entrant should review the code and rehearse the answers before presenting.

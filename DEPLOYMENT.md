@@ -52,10 +52,17 @@ curl -fsS "$PUBLIC_ORIGIN/health"
 npm run smoke -- "$PUBLIC_ORIGIN" --check-expiry
 node scripts/inspector.js "$PUBLIC_ORIGIN"
 node verification/groups.js "$PUBLIC_ORIGIN"
-npm run eval -- --base "$PUBLIC_ORIGIN" --revision "$DEPLOYED_SHA" --out verification/runs/hosted
+node verification/reviewer.js "$PUBLIC_ORIGIN"
+node verification/reviewer.js "$PUBLIC_ORIGIN" --webkit
 ~~~
 
-Wait for provider quota before the last command. Separately repeat signup, bad login, refresh, profile editing, Hinglish ordering, stale approval, voice permission and playback, time picks, order updates and reconnect from WALKTHROUGH.md. The personal smoke creates two distinct users and two cancelled simulated orders. The group check creates two more accounts and one cancelled group order. Confirm HTTPS redirects, Secure cookies and unauthorized access from another session. No public result has been measured. On 22 Dec only one connected Railway workspace was available. Although account information still displayed a trial balance, creating a private Twiggy project returned “Your trial has expired. Please select a plan to continue using Railway.” Access to a workspace with an active allowance for both services is required.
+Check [remaining allowance](DAILY_RUNBOOK.md) first. With confirmed provider capacity, perform one bounded live conversation on the public web app before running any official cases there. Require fresh approvals, a visible order and reconnect recovery. Record version, model, timings, provider attempts and failures separately. For a hosted evaluation set HOSTED_CAP to a positive integer within the remaining authorization after the smoke. The command below deliberately requires that value. Do not reuse a local checkpoint or reset the shared allowance. It can stop with incomplete coverage.
+
+~~~sh
+npm run eval -- --base "$PUBLIC_ORIGIN" --revision "$DEPLOYED_SHA" --cap "${HOSTED_CAP:?check remaining allowance}" --out verification/runs/hosted
+~~~
+
+Separately repeat signup, bad login, refresh, profile editing, Hinglish ordering, stale approval, voice permission and playback, time picks, order updates and reconnect from WALKTHROUGH.md. The personal smoke creates two distinct users and two cancelled simulated orders. The group check creates two more accounts and one cancelled group order. Confirm HTTPS redirects, Secure cookies and unauthorized access from another session. No public result has been measured. On 22 Dec only one connected Railway workspace was available. Although account information still displayed a trial balance, creating a private Twiggy project returned “Your trial has expired. Please select a plan to continue using Railway.” Access to a workspace with an active allowance for both services is required.
 
 ## Review through 31 January 2027
 
@@ -81,3 +88,9 @@ A Prisma-scoped override pins mysql2 to the advisory's fixed version 3.25.0. Pri
 ## 22 December confirmation acceptance
 
 The private Compose build on loopback passed release migrations, seed, health and runtime mysql2 3.25.0 verification. The extended smoke negotiated MCP 2025-11-25, exercised eight tools and rejected every invalid confirmation category above, including a real 25-second preview timeout. The second account could not read the first account's order or its event stream. Reconnect and terminal closure passed. This is local HTTP evidence. The hosted procedure still requires a real HTTPS origin and retention checks through 31 January 2027.
+
+The refreshed container passed the Chrome 159 and WebKit 27.2 keyboard, profile, refresh, long-message and 360px checks after the exact dish ID change. The retained isolated volume had four finished migrations, three cancelled synthetic orders, 120 restaurants and 3,000 dishes. The runtime verified full catalogue equality again. The local container had no Gemini key. Real-model tests used separate local processes.
+
+### Remaining hosted evidence
+
+Record the deployed commit from the host, public origin, /mcp URL, release logs without secrets, service and database retention dates, region, ingress policy, provider allowance and time of each check. With synthetic accounts only, check anonymous denial, two independent cookies, cross-user order and conversation denial, member privacy and stage-bound approvals. Restart only this app during an authorized test, verify the same session and order after restart and check for duplicate events. Use an actual device on that HTTPS origin for microphone permission, editable transcription, playback and Stop. No such hosted evidence is available yet.

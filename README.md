@@ -6,7 +6,7 @@ Order from a React workspace in English or Hinglish. The Gemini agent connects t
 
 [Architecture and walkthrough](ARCHITECTURE.md) · [Original dataset README](data/official/README.md) · [Sample intents](data/official/intents.json)
 
-**Release status · 21 December 2026.** Local app and [Docker release](DEPLOYMENT.md) verified. Public app and MCP URLs are unavailable. Railway declined project creation on an expired trial. The post-fix Gemini smoke and Chrome checkout passed on loopback before quota interrupted the official evaluation. No form has been submitted.
+**22 December 2026 · Local verification complete for the four audit fixes.** The [Docker release](DEPLOYMENT.md), actual Gemini and two MCP clients passed local checks. [Measured results](EVALUATION.md) include 40 distinct official IDs, 34 latest strict passes across three revisions and six unresolved source conflicts. The hosted app and HTTPS MCP URLs are unavailable. The authorized Railway trial refused project creation. Physical microphone recognition, public acceptance, retention through January and three further genuine development dates remain open. No form has been submitted.
 
 [Reviewer guide](SUBMISSION.md) · [Walkthrough](WALKTHROUGH.md) · [Requirements](REQUIREMENTS.md) · [Evaluation](EVALUATION.md) · [Resume work](DAILY_RUNBOOK.md)
 
@@ -50,6 +50,8 @@ Restart Node after changing these values. Run `npm run smoke:gemini` with a migr
 Inspect completed tools before trying again. A stream can open with HTTP 200 and then fail with a provider error. `GEMINI_UNAVAILABLE` indicates 503, `GEMINI_TIMEOUT` indicates 504 and `GEMINI_QUOTA` indicates 429. Check the server credential and permissions for `GEMINI_CONFIG`, model availability for `GEMINI_MODEL_NOT_FOUND` and SDK or tool schemas for `GEMINI_REQUEST`. A local `SMOKE_GENERATION_LIMIT` means the test exhausted its own allowance. The application never switches models automatically.
 
 Try a vegetarian profile in Bengaluru, excluding peanut, with a ₹1,200 budget. Search for “Mysore Masala Dosa” and choose the dish from Chaat Hub 1. Expand **Why this fits** for the declaration, diet, total, ETA, spice and open status. Each recommendation uses menu data from its tool call. The receipt compares the proposed addition with the current cart. Checkout rechecks the live data. A dash means a limit was unspecified. Allergen declarations cannot guarantee absence of cross-contact.
+
+Cards show the source ID because different dishes can have the same name. Asking for a specific ID brings that eligible result to the front. It still requires selection. [Mobile example](docs/evidence/requested-id.png).
 
 With chat enabled, try “Mysore Masala Dosa dikhao at Chaat Hub 1”, “Add one to my cart”, **Review order**, then “Yes, but make it two.” A new review should show ₹686. Confirm only after checking that review. Without a key, use menu search, Add, the quantity controls and Review order. For a total above ₹2,000, the app requires a second distinct approval. Orders can be cancelled until preparation starts. **My orders** and the conversation timeline recover current status from the server.
 
@@ -330,30 +332,28 @@ npm run test:browser
 | Check | Local outcome |
 | --- | --- |
 | Data, lint, build and migration status | Passed. 120 restaurants, 3,000 dishes, typed CSV/JSON parity, 40 intents, four migrations, two seed passes per test database |
-| Node suite | 66 passed, zero failed or skipped. Includes 34 earlier checks, a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
-| Browser | Passed in Chrome at 1440×900 and 390×844. Signup, cookie scope, bad login, profile, menu, cart edits, reload, approval, second approval, live order updates, cancellation and history. Also tested the manual path without a provider |
-| Standalone MCP | `npm run smoke` passed all eight tools against `npm start`, including allergen rejection, placement, tracking and cancellation |
-| Live Gemini | Passed post-fix smoke and real Chrome checkout on loopback. See [acceptance evidence](REQUIREMENTS.md). |
+| Node suite | 76 passed, zero failed or skipped. Includes a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
+| Browser | Passed in Chrome at 1440×900 and 390×844. Signup, cookie scope, bad login, profile, menu, cart edits, reload, approval, second approval, live order updates, cancellation and history. Also tested manual ordering without a key and 360px keyboard, profile, long text and menu journeys in Chromium 159 and WebKit 27.2 |
+| Standalone MCP | `npm run smoke` passed all eight tools against the local release, including cross-user rejection, replay, actual expiry with `--check-expiry`, tracking, cancellation and terminal SSE closure |
+| Live Gemini | Passed pending review, two-dosa checkout and [revised spice checkout](docs/evidence/live-spice.png) on loopback. See [acceptance evidence](REQUIREMENTS.md). |
 
 The screenshots below come from Playwright with synthetic account details. The conversation used a scripted model and the real local MCP endpoint. The simulator advanced on a controlled clock. The last image shows manual use without a provider.
 
 [Home](docs/phase-3/home.png) · [Recommendation](docs/phase-3/menu.png) · [Review](docs/phase-3/review.png) · [Mobile review](docs/phase-3/mobile.png) · [Cart receipt](docs/phase-3/cart.png) · [Tracking](docs/phase-3/tracking.png) · [Manual search](docs/phase-3/manual.png)
 
-The runner saves new captures under ignored `verification/screenshots/`. The 40-profile test covers ingestion only. The separate [real M6 run](EVALUATION.md) remains below threshold.
+The runner saves new captures under ignored `verification/screenshots/`. The 40-profile test only checks ingestion. Run `npm run test:holdout` for the 26 self-authored edge checks within the Node suite. No holdout contributes to the official denominator.
 
-## Verification and evaluation
+## Official results and live checks
 
-Use npm run test:holdout for 20 self-authored edge checks within the Node suite. Run npm run test:browser after building for the isolated scripted and keyless Chrome journeys. Only npm run smoke:gemini, npm run smoke:browser and npm run eval opt into live provider checks. They can consume quota. An account with access to the configured model is required.
+Review the [measurements](EVALUATION.md) offline with this command.
 
 ~~~sh
-npm run test:holdout
-npm run test:browser
-npm run smoke:gemini
-npm run smoke:browser
-npm run eval -- --out verification/runs/new-run
+node scripts/eval/report.js docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest
 ~~~
 
-The full evaluation command is for a new campaign. For this run, follow [the resume policy](DAILY_RUNBOOK.md) instead of replaying finished cases. The checkpoint covers 13 of 40 selected, 10 unblocked outcomes, seven strict passes, one requested-dish mismatch, 4.23 tools per attempt and 9.609 seconds mean elapsed. Estimated known usage cost is $0.03615029 at standard paid list prices. Full cost is unknown. See [method, percentiles, raw evidence and failures](EVALUATION.md).
+On loopback, 34/40 latest tasks passed, with no detected constraint flags in those latest rows. They averaged 4.075 calls and 11.866 seconds, with p50 9.406 and p95 25.629 seconds. Reported usage was 369,881 tokens, an estimated $0.11340648 at standard paid rates for metered rows. The three checkpoints preserve all 48 attempts including three provider blocks, three earlier violation flags and 418,802 reported tokens. The actual bill is unknown. Six of the 40 were handled by server clarification logic without generation. See the separate [hosted acceptance procedure](DEPLOYMENT.md).
+
+Only run provider checks after reviewing [request accounting](DAILY_RUNBOOK.md). With local Gemini access, `npm run smoke:gemini` checks the pre-approval path. After building, `npm run smoke:browser` checks two dosas, or `npm run smoke:browser -- --spice` checks two milder replacements and both superseded approvals. Each browser command uses a separate test database with at most ten generations. The [evaluation CLI](EVALUATION.md) supports selected IDs, checkpoints and hosted targets. All three commands can consume provider quota.
 
 ## Speech
 
