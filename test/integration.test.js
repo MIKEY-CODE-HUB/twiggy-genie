@@ -1,6 +1,7 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { SignJWT } from "jose";
 import { once } from "node:events";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -98,6 +99,16 @@ test("health and bearer rejection at both HTTP boundaries", async (t) => {
     await request("/api/me", { token, status: 401 });
     await request("/mcp", { token, body: {}, status: 401 });
   }
+  const { user } = await account();
+  const expired = await new SignJWT({})
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuer("twiggy-genie")
+    .setAudience("twiggy-api")
+    .setSubject(user.id)
+    .setExpirationTime(1)
+    .sign(Buffer.from(process.env.JWT_SECRET, "hex"));
+  for (const path of ["/api/me", "/mcp"])
+    await request(path, { token: expired, status: 401 });
   const { client, transport } = mcpClient(t, "invalid");
   await assert.rejects(
     client.connect(transport),

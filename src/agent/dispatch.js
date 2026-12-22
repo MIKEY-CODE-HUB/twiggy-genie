@@ -145,6 +145,22 @@ export async function dispatch(ctx, name, args = {}, options = {}) {
   )
     denied = "EXPLICIT_ACTION_REQUIRED";
   if (options.model && valid && name === "add_to_cart") {
+    const target = ctx.state.spice_edit?.dish_id;
+    const replacement = ctx.state.options?.find(
+      (d) => d.dish_id === args.replacement_dish_id,
+    );
+    // A request for milder options is not a choice of a particular substitute.
+    if (
+      target &&
+      (args.operation !== "swap" ||
+        args.dish_id !== target ||
+        !replacement ||
+        !(
+          ctx.userText.includes(replacement.dish_id.toLowerCase()) ||
+          ctx.userText.includes(replacement.name.toLowerCase())
+        ))
+    )
+      denied = "CHOOSE_REPLACEMENT";
     if (
       options.forgedSpiceEdit ||
       args.operation === "constraints" ||
@@ -166,13 +182,10 @@ export async function dispatch(ctx, name, args = {}, options = {}) {
           !ctx.referenced.has(args.replacement_dish_id)))
     )
       denied = "UNKNOWN_DISH_REFERENCE";
+    if (!denied && ctx.readOnly) denied = "EXPLICIT_ACTION_REQUIRED";
     if (ctx.changed?.has(args.dish_id)) denied = "DUPLICATE_MUTATION";
   }
-  if (
-    options.model &&
-    name === "preview_order" &&
-    ctx.state.spice_edit?.dish_id
-  )
+  if (name === "preview_order" && ctx.state.spice_edit?.dish_id)
     denied = "CHOOSE_REPLACEMENT";
   if (options.model && ctx.failed && mutations.has(name))
     denied = "PRIOR_ACTION_FAILED";
@@ -216,6 +229,19 @@ export async function dispatch(ctx, name, args = {}, options = {}) {
         if (!schema.output(response.structuredContent))
           throw new Error("Invalid MCP result");
         result = response.structuredContent;
+        // A valid menu response may still be for the wrong named venue or
+        // cuisine. Never present it to the model or renderer as a match.
+        if (
+          options.model &&
+          name === "get_menu" &&
+          ((ctx.venue &&
+            ctx.venue.toLowerCase() !== result.restaurant.name.toLowerCase()) ||
+            (ctx.cuisine && ctx.cuisine !== result.restaurant.cuisine))
+        ) {
+          code = "MENU_SCOPE_MISMATCH";
+          status = "FAILED";
+          result = undefined;
+        }
       }
     } catch {
       status = mutations.has(name) ? "UNKNOWN" : "FAILED";

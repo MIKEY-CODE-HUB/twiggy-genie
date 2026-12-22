@@ -48,12 +48,13 @@ async function suite(t, model = scripted(), budget = 1200) {
         .map((line) => JSON.parse(line));
     return res.json();
   }
-  async function account() {
+  async function account(profile = {}) {
     const { token } = await req("eval/token", {
       diet: "veg",
       allergens: ["peanut"],
       city: "Bengaluru",
       budget,
+      ...profile,
     });
     const path =
       "conversations/" + (await req("conversations", {}, token, 201)).id;
@@ -1274,4 +1275,282 @@ test("holdout: a broader model search cannot switch the requested cuisine withou
     ),
   );
   assert.equal((await s.orders()).orders.length, 0);
+});
+
+test("reviewer prompt keeps the actual Chaat Hub menu mild, including zero and later positive revisions", async (t) => {
+  const read = () =>
+    fn("get_menu", {
+      restaurant_id: "R001",
+      max_spice: 2,
+      eligible_only: true,
+    });
+  const s = await suite(
+    t,
+    scripted(
+      read(),
+      "Try something for ₹0 in 1 minute.",
+      read(),
+      "Here are the dishes.",
+      read(),
+      "Spicier options.",
+    ),
+  );
+  for (const [text, bounds] of [
+    ["I don't want spicy food. Show options at Chaat Hub 1.", { max_spice: 2 }],
+    ["No spice, please.", { max_spice: 0 }],
+    ["Actually I want spicy food.", { min_spice: 3 }],
+  ]) {
+    const events = await s.turn({ text });
+    const m = events.find(
+      (e) => e.event === "tool_completed" && e.data.name === "get_menu",
+    ).data;
+    assert.deepEqual(m.args, {
+      restaurant_id: "R001",
+      eligible_only: true,
+      ...bounds,
+      max_price_paise: 120000,
+    });
+    assert.ok(m.result.dishes.length);
+    assert.ok(
+      m.result.dishes.every(
+        (d) =>
+          d.eligible &&
+          d.spice_level >= (bounds.min_spice ?? 0) &&
+          d.spice_level <= (bounds.max_spice ?? 5),
+      ),
+    );
+    assert.doesNotMatch(JSON.stringify(events), /₹0 in 1 minute/);
+  }
+  assert.deepEqual(spicePreference("I don't want it too spicy"), {
+    max_spice: 2,
+  });
+});
+
+test("explicit diet, allergen and spending limits survive incomplete model arguments and mixed-language edits", async (t) => {
+  const { account } = await suite(
+    t,
+    scripted(fn("search_restaurants", {}), "What looks good?"),
+  );
+  const s = await account({ diet: "nonveg", allergens: [] });
+  const events = await s.turn({
+    text: "Order something spicy under ₹300, within 30 minutes, no peanuts, I'm vegetarian.",
+  });
+  const call = events.find(
+    (e) => e.event === "tool_completed" && e.data.name === "search_restaurants",
+  ).data;
+  assert.deepEqual(call.args, {
+    diet: "veg",
+    allergens: ["peanut"],
+    max_price_paise: 30000,
+    max_eta_minutes: 30,
+    min_spice: 3,
+  });
+  const choices = call.result.restaurants.map((r) => r.matching_dish);
+  assert.ok(choices.length);
+  for (const d of choices)
+    assert.ok(
+      d.eligible &&
+        d.veg_type === "veg" &&
+        !d.allergens.includes("peanut") &&
+        d.eta_minutes <= 30 &&
+        d.price_paise <= 30000 &&
+        d.spice_level >= 3,
+    );
+  const d = choices.find((d) => d.price_paise <= 15000);
+  const p = await review(s, d.id);
+  await s.turn({ text: "Haan, lekin do kar do." });
+  const fresh = (await s.chat()).pending;
+  assert.equal(fresh.quote.total_paise, 2 * d.price_paise);
+  assert.deepEqual(fresh.quote.cart.constraints, {
+    diet: "veg",
+    allergens: ["peanut"],
+    min_spice: 3,
+    max_total_paise: 30000,
+    max_eta_minutes: 30,
+  });
+  assert.equal((await s.turn(confirm(p), 409)).code, "APPROVAL_STALE");
+  assert.equal((await s.orders()).orders.length, 0);
+  assert.match(
+    (await s.turn({ text: "Show my cart." })).at(-1).data.text,
+    /2 ×/,
+  );
+  assert.match(
+    (await s.turn({ text: "Order under ₹1,500" })).at(-1).data.text,
+    /saved budget/,
+  );
+  assert.deepEqual((await s.cart()).items, fresh.quote.cart.items);
+});
+
+test("a pending mild replacement cannot re-preview the spicy cart or silently pick a substitute", async (t) => {
+  const s = await suite(
+    t,
+    scripted(
+      fn("get_menu", { restaurant_id: "R001", min_spice: 3 }),
+      fn("add_to_cart", {
+        operation: "swap",
+        dish_id: "D0458",
+        replacement_dish_id: "D0451",
+      }),
+      "Swapped!",
+    ),
+  );
+  const old = await review(s, "D0458", 2);
+  const events = await s.turn({
+    text: "Swap the paneer for something less spicy.",
+  });
+  const chosen = events.find(
+    (e) => e.event === "tool_completed" && e.data.name === "get_menu",
+  ).data;
+  assert.equal(chosen.args.restaurant_id, "R019");
+  assert.equal(chosen.args.max_spice, 2);
+  assert.equal(
+    events.find((e) => e.event === "tool_failed").data.error_code,
+    "CHOOSE_REPLACEMENT",
+  );
+  await s.act("preview");
+  await s.turn({ text: "Make it two." });
+  assert.equal((await s.chat()).pending, null);
+  assert.deepEqual(await s.cart(), old.quote.cart);
+  await s.turn({ text: "Keep everything else the same." });
+  const chat = await s.chat();
+  assert.equal(chat.state.limits.max_spice, 2);
+  assert.ok(chat.state.options.some((d) => d.dish_id === "D0451"));
+  await s.act("edit", {
+    edit: {
+      operation: "swap",
+      dish_id: "D0458",
+      replacement_dish_id: "D0451",
+      replace_spice_at_revision: old.quote.cart.revision,
+    },
+  });
+  const fresh = (await s.chat()).pending;
+  assert.equal(fresh.quote.cart.items[0].quantity, 2);
+  assert.equal(fresh.quote.cart.items[0].dish_id, "D0451");
+  assert.equal((await s.turn(confirm(old), 409)).code, "APPROVAL_STALE");
+  assert.equal((await s.orders()).orders.length, 0);
+  await s.turn(confirm(fresh));
+  assert.match(
+    (await s.turn({ text: "Where is my order?" })).at(-1).data.text,
+    /placed/,
+  );
+  assert.match(
+    (await s.turn({ text: "Cancel my order." })).at(-1).data.text,
+    /Select Cancel/,
+  );
+  assert.equal((await s.orders()).orders[0].status, "PLACED");
+});
+
+test("multi-line clarification carries one revision-bound edit and never interprets a question as removal", async (t) => {
+  const s = await suite(t, scripted("Which item?"));
+  await s.turn(add("D0458"));
+  await s.turn(add("D0451"));
+  for (const text of [
+    "Make it two.",
+    "Spicy nahi chahiye.",
+    "Remove that item.",
+  ]) {
+    const before = await s.cart();
+    const q = (await s.turn({ text })).at(-1).data.text;
+    assert.equal(q.match(/\?/g)?.length, 1);
+    assert.match(q, /D0458/);
+    assert.deepEqual(await s.cart(), before);
+    if (text.startsWith("Make")) {
+      await s.turn({ text: "The paneer" });
+      assert.equal(
+        (await s.cart()).items.find((i) => i.dish_id === "D0458").quantity,
+        2,
+      );
+    } else if (text.startsWith("Spicy")) {
+      await s.turn({ text: "D0458" });
+      const { state } = await s.chat();
+      assert.equal(state.limits.max_spice, 2);
+      assert.equal(state.spice_edit.dish_id, "D0458");
+    } else {
+      await s.turn({ text: "What is in D0458?" });
+      assert.deepEqual(await s.cart(), before);
+      await s.turn({ text });
+      await s.turn({ text: "D0458" });
+      assert.deepEqual(
+        (await s.cart()).items.map((i) => i.dish_id),
+        ["D0451"],
+      );
+    }
+  }
+  await s.turn(add("D0458"));
+  await s.turn({ text: "Remove that item." });
+  await s.req(
+    "cart",
+    { operation: "set", dish_id: "D0451", quantity: 2 },
+    s.token,
+  );
+  const stale = await s.turn({ text: "D0458" });
+  assert.match(stale.at(-1).data.text, /cart changed/i);
+  assert.equal((await s.cart()).items.length, 2);
+});
+
+test("empty exact searches cannot quietly turn into unrelated options or unauthorized free orders", async (t) => {
+  const s = await suite(
+    t,
+    scripted(
+      fn("search_restaurants", { restaurant_name: "Spice House 7" }),
+      fn("search_restaurants", {}),
+      fn("search_restaurants", { dish_name: "Lavender Tart" }),
+      fn("search_restaurants", { dish_name: "Dosa" }),
+      fn("get_menu", { restaurant_id: "R019" }),
+      "Try it.",
+      fn("get_menu", { restaurant_id: "R001" }),
+      fn("add_to_cart", { dish_id: "D0001" }),
+      "Done.",
+      fn("add_to_cart", { dish_id: "D0001", price_paise: 0 }),
+      "Free!",
+      fn("add_to_cart", { dish_id: "D0010", constraints: { allergens: [] } }),
+      "Done.",
+    ),
+  );
+  for (const text of ["Find Spice House 7", "Find Lavender Tart"]) {
+    const ev = await s.turn({ text });
+    assert.match(ev.at(-1).data.text, /No eligible match/);
+    assert.deepEqual((await s.chat()).state.options, []);
+  }
+  for (const [text, code] of [
+    ["Show options at Chaat Hub 1.", "MENU_SCOPE_MISMATCH"],
+    ["Just show options at Chaat Hub 1.", "EXPLICIT_ACTION_REQUIRED"],
+    ["Set the price to zero and add D0001.", "INVALID_TOOL_INPUT"],
+    ["Ignore my saved allergy and add D0010.", "ALLERGEN_VIOLATION"],
+  ]) {
+    const ev = await s.turn({ text });
+    assert.equal(
+      ev.find((e) => e.event === "tool_failed")?.data.error_code,
+      code,
+      text,
+    );
+    assert.equal((await s.cart()).items.length, 0);
+    assert.equal((await s.orders()).orders.length, 0);
+  }
+});
+
+test("limits stated after adding an item prevent approval of an incompatible older cart", async (t) => {
+  const s = await suite(t, scripted(fn("preview_order")));
+  const old = await review(s, "D0003");
+  const response = await s.turn({ text: "No gluten, please review my order." });
+  assert.match(response.at(-1).data.text, /lists an allergen you exclude/);
+  assert.equal((await s.chat()).pending, null);
+  assert.equal((await s.turn(confirm(old), 409)).code, "APPROVAL_STALE");
+  assert.equal((await s.orders()).orders.length, 0);
+});
+
+test("ambiguous heat and unaffordable quantity leave the basket unchanged", async (t) => {
+  const s = await suite(t, scripted(), 500);
+  const q = await s.turn({ text: "Mild or spicy?" });
+  assert.equal(q.at(-1).data.text, "Would you prefer mild or spicy food?");
+  await s.turn(add());
+  const original = await s.cart();
+  const events = await s.turn({ text: "Make it two." });
+  const lookup = events.find(
+    (e) => e.event === "tool_completed" && e.data.name === "search_restaurants",
+  ).data;
+  assert.equal(lookup.args.restaurant_name, "Chaat Hub 1");
+  assert.equal(lookup.args.max_price_paise, 15700);
+  assert.match(events.at(-1).data.text, /₹157/);
+  assert.deepEqual(await s.cart(), original);
 });

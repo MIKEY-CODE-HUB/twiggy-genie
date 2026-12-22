@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import pg from "pg";
 
@@ -38,6 +38,7 @@ const run = (command, args, live = false) => {
       COOKIE_SECURE: "false",
       DATABASE_URL: url.href,
       TWIGGY_TEST_DB: name,
+      JWT_SECRET: randomBytes(32).toString("hex"),
       HOST: "127.0.0.1",
       PORT: "3000",
       ALLOWED_HOSTS: "127.0.0.1,localhost",

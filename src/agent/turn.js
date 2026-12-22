@@ -1,3 +1,4 @@
+import { dietaryPolicy } from "../policy.js";
 import { moment } from "../../shared/moments.js";
 import { db } from "../db.js";
 import { ServiceError, conflict } from "../errors.js";
@@ -18,6 +19,8 @@ import { isApproval } from "../../shared/approval.js";
 export { isApproval };
 
 const messages = {
+  MENU_SCOPE_MISMATCH:
+    "That menu did not match your requested restaurant or cuisine. Which menu should I check?",
   CHOOSE_REPLACEMENT:
     "Choose a replacement before reviewing the revised spice preference.",
   CART_STALE: "The cart changed. Choose a replacement again.",
@@ -53,6 +56,24 @@ const money = (value) => "₹" + (value / 100).toLocaleString("en-IN");
 async function review(ctx, reason = "") {
   const quote = ctx.preview ?? (await dispatch(ctx, "preview_order"));
   if (quote.error) return reason + explain(quote.error);
+  // A recently stated limit may be stricter than a cart built in another
+  // turn. Never issue a Genie approval for a conflicting MCP quote.
+  const limits = ctx.state.limits ?? {};
+  const policy = dietaryPolicy(ctx.profile, limits);
+  for (const { details } of quote.cart.items) {
+    const reasons = policy(details);
+    if (reasons.includes("diet")) return explain("DIET_VIOLATION");
+    if (reasons.includes("allergen")) return explain("ALLERGEN_VIOLATION");
+    if (
+      details.spice_level < limits.min_spice ||
+      details.spice_level > limits.max_spice
+    )
+      return explain("SPICE_VIOLATION");
+  }
+  if (quote.total_paise > limits.max_total_paise)
+    return explain("BUDGET_EXCEEDED");
+  if (quote.eta_minutes > limits.max_eta_minutes)
+    return explain("ETA_EXCEEDED");
   const action = await rememberQuote(ctx.run, quote);
   ctx.state.awaiting = "approval";
   ctx.emit("preview_ready", publicAction(action));
@@ -121,15 +142,23 @@ async function alternatives(ctx, quantity, remaining) {
   );
   const args = {
     ...limits,
+    ...(ctx.cart.restaurant_name
+      ? { restaurant_name: ctx.cart.restaurant_name }
+      : {}),
     max_price_paise: Math.max(0, Math.floor((cap - remaining) / quantity)),
   };
   const result = await dispatch(ctx, "search_restaurants", args);
+  if (result.error) return explain(result.error);
   remember(ctx, "search_restaurants", result);
   return (
     explain("BUDGET_EXCEEDED") +
     (result.restaurants?.length
-      ? " Here are some options priced for " + quantity + " units."
-      : "")
+      ? " The cart is unchanged. Other options fit for " +
+        quantity +
+        " additional portion(s)."
+      : " No matching option fits that quantity at up to " +
+        money(args.max_price_paise) +
+        " each. Would you like fewer portions?")
   );
 }
 async function manual(ctx, action) {
@@ -149,6 +178,17 @@ async function manual(ctx, action) {
   }
   if (type === "edit") {
     const revision = action.edit.replace_spice_at_revision;
+    const target = ctx.state.spice_edit?.dish_id;
+    if (
+      target &&
+      !["clear", "remove"].includes(action.edit.operation) &&
+      (action.edit.operation !== "swap" ||
+        action.edit.dish_id !== target ||
+        !ctx.state.options?.some(
+          (d) => d.dish_id === action.edit.replacement_dish_id,
+        ))
+    )
+      return explain("CHOOSE_REPLACEMENT");
     if (
       revision !== undefined &&
       (revision !== ctx.state.spice_edit?.revision ||
@@ -243,6 +283,61 @@ async function usual(ctx) {
   );
 }
 
+// Resolve only unambiguous cart references. A follow-up can name a source
+// ID or a word unique to one line, even when the display names overlap.
+function referencedLine(items, text) {
+  const ids = text.toUpperCase().match(/\bD\d{4}\b/g) ?? [];
+  const words = new Set(text.toLowerCase().match(/[a-z]{3,}/g));
+  const matches = items.filter((line) =>
+    ids.length
+      ? ids.includes(line.dish_id)
+      : line.name
+          .toLowerCase()
+          .match(/[a-z]{3,}/g)
+          ?.some((w) => words.has(w)),
+  );
+  if (matches.length === 1) return matches[0];
+}
+
+function askLine(ctx, kind, request) {
+  ctx.state.awaiting = kind + "_item";
+  ctx.state.line_request = {
+    kind,
+    revision: ctx.cart.revision,
+    review: !!ctx.pending,
+    ...request,
+  };
+  const lines = ctx.cart.items.map((i) => i.dish_id + " " + i.name).join(", ");
+  return (ctx.hi ? "Kaunsi dish" : "Which dish") + " — " + lines + "?";
+}
+
+async function setQuantity(ctx, line, quantity, needsReview) {
+  if (ctx.state.spice_edit?.dish_id) return explain("CHOOSE_REPLACEMENT");
+  const result = await dispatch(ctx, "add_to_cart", {
+    operation: "set",
+    dish_id: line.dish_id,
+    quantity,
+  });
+  if (result.error === "BUDGET_EXCEEDED")
+    return quantity > line.quantity
+      ? alternatives(ctx, quantity - line.quantity, ctx.cart.total_paise)
+      : explain("BUDGET_EXCEEDED");
+  if (result.error) return explain(result.error);
+  remember(ctx, "add_to_cart", result);
+  if (result.violations.length)
+    return "Quantity reduced. " + explain(result.violations[0]);
+  if (needsReview) return review(ctx);
+  return (
+    "Your cart now has " +
+    quantity +
+    " × " +
+    line.name +
+    ". Cart total " +
+    money(result.total_paise) +
+    "."
+  );
+}
+
 export async function executeTurn(ctx, input) {
   const { action, text = "" } = input;
   ctx.hi =
@@ -254,6 +349,8 @@ export async function executeTurn(ctx, input) {
   const current = await dispatch(ctx, "view_cart");
   if (current.error)
     throw new ServiceError(502, explain(current.error), current.error);
+  const request = ctx.state.line_request;
+  delete ctx.state.line_request;
   ctx.state.awaiting = null;
   if (
     ctx.state.spice_edit &&
@@ -263,7 +360,13 @@ export async function executeTurn(ctx, input) {
     ctx.state.limits = current.constraints;
     ctx.state.options = [];
   }
-  if (action) return manual(ctx, action);
+  if (action) {
+    if (request && action.type === "preview")
+      return request.revision === current.revision
+        ? askLine(ctx, request.kind, request)
+        : explain("CART_STALE");
+    return manual(ctx, action);
+  }
   if (!ctx.model)
     throw new ServiceError(
       503,
@@ -293,41 +396,63 @@ export async function executeTurn(ctx, input) {
       ? "Kuch halka ya filling chahiye?"
       : "Would you prefer a light snack or a filling meal?";
   }
+  if (/^keep everything else (?:the )?same[.!]*$/i.test(text)) {
+    if (ctx.state.spice_edit?.dish_id)
+      return manual(ctx, {
+        type: "menu",
+        query: { restaurant_id: current.restaurant_id, eligible_only: true },
+      });
+    return "I’ll keep your current cart and preferences unchanged.";
+  }
+  const selected = referencedLine(current.items, text);
+  const lineReply =
+    request &&
+    selected &&
+    text
+      .toLowerCase()
+      .replace(/^(?:the |use )/, "")
+      .replace(/[.!]+$/, "")
+      .split(/\s+/)
+      .every(
+        (word) =>
+          word === selected.dish_id.toLowerCase() ||
+          selected.name.toLowerCase().split(/\s+/).includes(word),
+      );
+  if (lineReply && request.revision !== current.revision)
+    return explain("CART_STALE");
+  if (lineReply && request.kind === "quantity")
+    return setQuantity(ctx, selected, request.quantity, request.review);
+  if (
+    (lineReply && request.kind === "remove") ||
+    /^(?:please )?remove (?:that|this|the) (?:item|dish)[.!]*$/i.test(text)
+  ) {
+    if (!current.items.length) return explain("CART_EMPTY");
+    const line = lineReply
+      ? selected
+      : current.items.length === 1
+        ? current.items[0]
+        : null;
+    if (!line) return askLine(ctx, "remove");
+    return manual(ctx, {
+      type: "edit",
+      edit: { operation: "remove", dish_id: line.dish_id },
+    });
+  }
   const quantity = units(text);
   const editQuantity =
     /^(?:(?:yes|haan|please)[, ]+)?(?:(?:but|lekin) )?(?:(?:make it|make that|change it to|quantity) \w+|(?:isko )?\w+ kar (?:do|dena)|\w+ (?:plates?|portions?) (?:chahiye|kar do))(?: please)?[.!]*$/i.test(
       text,
     ) && quantity;
   if (editQuantity) {
-    if (current.items.length !== 1) {
+    if (current.items.length > 1) return askLine(ctx, "quantity", { quantity });
+    if (!current.items.length) {
       ctx.state.awaiting = "quantity_item";
       ctx.state.quantity = quantity;
       return ctx.hi
         ? "Kis dish ki quantity badalni hai?"
         : "Which dish should I change the quantity for?";
     }
-    const line = current.items[0];
-    const result = await dispatch(ctx, "add_to_cart", {
-      operation: "set",
-      dish_id: line.dish_id,
-      quantity,
-    });
-    if (result.error === "BUDGET_EXCEEDED")
-      return alternatives(ctx, quantity, 0);
-    if (result.error) return explain(result.error);
-    remember(ctx, "add_to_cart", result);
-    if (result.violations.length)
-      return "Quantity reduced. " + explain(result.violations[0]);
-    if (ctx.pending) return review(ctx);
-    return (
-      "Your cart now has " +
-      quantity +
-      " × " +
-      line.name +
-      " for " +
-      money(result.total_paise) +
-      "."
-    );
+    return setQuantity(ctx, current.items[0], quantity, ctx.pending);
   }
   const latest = await db.order.findMany({
     where: { user_id: ctx.run.user_id },
@@ -368,32 +493,47 @@ export async function executeTurn(ctx, input) {
       ". You can change it in Profile or ask for something within that amount."
     );
   }
-  const line =
-    current.items.length === 1
-      ? current.items[0]
-      : current.items.find((i) => text.toUpperCase().includes(i.dish_id));
-  const spice = spicePreference(text, line?.details.spice_level);
+  const line = current.items.length === 1 ? current.items[0] : selected;
+  const resolving = lineReply && request.kind === "spice";
+  const preference = resolving ? request.text : text;
+  if (
+    /\b(?:mild (?:or|ya) spicy|spicy (?:or|ya) mild|(?:kam |zyada )?teekha ya (?:kam |zyada )?teekha)\b/i.test(
+      preference,
+    )
+  )
+    return ctx.hi
+      ? "Kam teekha ya zyada teekha?"
+      : "Would you prefer mild or spicy food?";
+  const spice = spicePreference(preference, line?.details.spice_level);
   if (negated && spice)
     return "I’ll keep the cart unchanged. What would you like to see?";
   if (spice) {
     if (current.items.length && !line) {
-      ctx.state.awaiting = "spice_item";
-      return ctx.hi
-        ? "Kis dish ka spice badalna hai?"
-        : "Which dish should I change the spice level for?";
+      return askLine(ctx, "spice", { text });
     }
-    if (line?.details.spice_level === 0 && /\bless spicy\b/i.test(text))
+    if (
+      line?.details.spice_level === 0 &&
+      /\b(?:less spicy|kam teekha)\b/i.test(preference)
+    )
       return "That dish is already at spice level 0. Would you like another dish?";
     ctx.state.options = [];
     ctx.state.spice_edit = {
       revision: current.revision,
       dish_id: line?.dish_id ?? null,
-      review: !!ctx.pending || !!ctx.state.spice_edit?.review,
+      review:
+        !!ctx.pending ||
+        !!ctx.state.spice_edit?.review ||
+        !!(resolving && request.review),
     };
     if (line && /\b(?:make it mild|kam teekha chahiye)\b/i.test(text))
       ctx.swapping = true;
   }
-  ctx.state.limits = limitsFromText(text, ctx.state.limits ?? {}, spice);
+  ctx.state.limits = limitsFromText(preference, ctx.state.limits ?? {}, spice);
+  if (resolving)
+    return manual(ctx, {
+      type: "menu",
+      query: { restaurant_id: current.restaurant_id, eligible_only: true },
+    });
   const answer = await plan(ctx, text);
   if (ctx.edited && ctx.cart.violations.length)
     return "Cart updated. " + explain(ctx.cart.violations[0]);
@@ -425,10 +565,12 @@ export async function executeTurn(ctx, input) {
         current.effective.max_total_paise,
         ctx.state.limits?.max_total_paise ?? Infinity,
       );
-      const per = Math.max(
-        0,
-        Math.floor((cap - current.total_paise) / ctx.state.quantity),
-      );
+      const per =
+        ctx.unitCeiling ??
+        Math.max(
+          0,
+          Math.floor((cap - current.total_paise) / ctx.state.quantity),
+        );
       return ctx.hi
         ? "In limits mein match nahi mila. Quantity kam karein?"
         : "No eligible match for " +
