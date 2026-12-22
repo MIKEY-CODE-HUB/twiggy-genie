@@ -71,3 +71,9 @@ An initial Docker release failed because the local archive had mode-0600 files o
 ## Browser acceptance from another machine
 
 Use node verification/reviewer.js "$PUBLIC_ORIGIN" for Chrome. Install Playwright WebKit with node node_modules/.bin/playwright install webkit and repeat with --webkit. Each run creates a synthetic account, checks keyboard signup, logout and login, changes budget, reloads, checks the cookie and exercises an India-time pick on a 360px viewport. On keyless targets it also checks a long dish name and 195 unbroken characters. These checks passed locally on the Docker build in Chrome 159 and WebKit 27.2. They do not call the model. No trace or screenshot of a real account is required.
+
+## Dependency review · 22 December 2026
+
+The release image includes the full locked tree because the release step invokes Prisma CLI. On the audited revision, full npm audit reported two high entries for one [mysql2 advisory](https://github.com/advisories/GHSA-f763-mv98-7rv9) through Prisma 7.10.1. The database used by the application is PostgreSQL. No application-level MySQL exploit was demonstrated.
+
+A Prisma-scoped override pins mysql2 to the advisory's fixed version 3.25.0. Prisma and its generated client remain at 7.10.1. Clean npm ci, generation, four fresh migrations, two seeds, the 66 pre-existing tests, full npm audit and npm audit --omit=dev passed. Both audit reports returned zero entries on this date. Repeat the full-tree audit on dependency changes and remove the override when Prisma pins a patched version itself.
