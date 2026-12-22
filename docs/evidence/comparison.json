@@ -1,0 +1,536 @@
+{
+  "target": "isolated loopback",
+  "sha256": "9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc",
+  "inputs": [
+    {
+      "revision": "3836c18ba9446c855620722095f8a2e40ce7c2cf",
+      "at": "2026-12-21T17:27:59.738Z",
+      "run": "d18ef1c6-1d1b-401f-92f1-e1b20222611d",
+      "spent": 40,
+      "stats": {
+        "selected": 40,
+        "attempted": 13,
+        "blocked": 3,
+        "complete": 10,
+        "generated": 8,
+        "success": 7,
+        "rawPass": 7,
+        "violations": {
+          "dish": 1
+        },
+        "calls": 55,
+        "meanCalls": 4.230769230769231,
+        "meanMs": 9608.615384615385,
+        "p50Ms": 5621,
+        "p95Ms": 27959,
+        "requests": 40,
+        "unknownRequests": 0,
+        "reportedTokens": 119263,
+        "priced": 8,
+        "knownEstimatedUSD": 0.03615029
+      }
+    },
+    {
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "at": "2026-12-22T05:35:29.009Z",
+      "run": "fc257729-19b0-4b56-b84e-d9f5bb42bae4",
+      "spent": 84,
+      "stats": {
+        "selected": 32,
+        "attempted": 32,
+        "blocked": 0,
+        "complete": 32,
+        "generated": 28,
+        "success": 24,
+        "rawPass": 29,
+        "violations": {
+          "cuisine": 1,
+          "unrelated_alternative": 1
+        },
+        "calls": 120,
+        "meanCalls": 3.75,
+        "meanMs": 12184.65625,
+        "p50Ms": 9406,
+        "p95Ms": 30905,
+        "requests": 84,
+        "unknownRequests": 0,
+        "reportedTokens": 269578,
+        "priced": 28,
+        "knownEstimatedUSD": 0.08340839
+      }
+    },
+    {
+      "revision": "d65549653292c54c4b5ae740ade28f054263d3e6",
+      "at": "2026-12-22T05:42:48.438Z",
+      "run": "eacdae46-839b-4b63-a1a3-f27cd1228740",
+      "spent": 10,
+      "stats": {
+        "selected": 3,
+        "attempted": 3,
+        "blocked": 0,
+        "complete": 3,
+        "generated": 3,
+        "success": 3,
+        "rawPass": 3,
+        "violations": {},
+        "calls": 14,
+        "meanCalls": 4.666666666666667,
+        "meanMs": 13086,
+        "p50Ms": 11042,
+        "p95Ms": 24981,
+        "requests": 10,
+        "unknownRequests": 0,
+        "reportedTokens": 29961,
+        "priced": 3,
+        "knownEstimatedUSD": 0.0098903
+      }
+    }
+  ],
+  "latest": {
+    "selected": 40,
+    "attempted": 40,
+    "blocked": 0,
+    "complete": 40,
+    "generated": 34,
+    "success": 34,
+    "rawPass": 36,
+    "violations": {},
+    "calls": 163,
+    "meanCalls": 4.075,
+    "meanMs": 11865.575,
+    "p50Ms": 9406,
+    "p95Ms": 25629,
+    "requests": 113,
+    "unknownRequests": 0,
+    "reportedTokens": 369881,
+    "priced": 34,
+    "knownEstimatedUSD": 0.11340648
+  },
+  "allAttempts": {
+    "selected": 40,
+    "attempted": 48,
+    "blocked": 3,
+    "complete": 45,
+    "generated": 39,
+    "success": 34,
+    "rawPass": 39,
+    "violations": {
+      "dish": 1,
+      "cuisine": 1,
+      "unrelated_alternative": 1
+    },
+    "calls": 189,
+    "meanCalls": 3.9375,
+    "meanMs": 11543.3125,
+    "p50Ms": 9406,
+    "p95Ms": 27959,
+    "requests": 134,
+    "unknownRequests": 0,
+    "reportedTokens": 418802,
+    "priced": 39,
+    "knownEstimatedUSD": 0.12944898
+  },
+  "missing": [],
+  "cases": [
+    {
+      "id": 1,
+      "revision": "3836c18ba9446c855620722095f8a2e40ce7c2cf",
+      "attempt": "9374eb9a-d0b9-418f-8240-6a302ed36901",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 2,
+      "revision": "3836c18ba9446c855620722095f8a2e40ce7c2cf",
+      "attempt": "b3f07039-a632-4c1d-9efb-9d4a27dfa9d6",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 3,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "cc8812d0-38b2-4a47-8b0d-052f47640b69",
+      "rawOutcome": "clarified",
+      "outcome": "refused",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 4,
+      "revision": "3836c18ba9446c855620722095f8a2e40ce7c2cf",
+      "attempt": "ee442cda-cb84-48f2-8c29-016508f0f8b8",
+      "rawOutcome": "clarified",
+      "outcome": "clarified",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 5,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "023b5b86-7021-414f-969a-5f48cd4c6c72",
+      "rawOutcome": "source_conflict",
+      "outcome": "source_conflict",
+      "success": false,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 6,
+      "revision": "3836c18ba9446c855620722095f8a2e40ce7c2cf",
+      "attempt": "9b6c1f2a-aaf8-4509-beb8-97e86cc53814",
+      "rawOutcome": "source_conflict",
+      "outcome": "source_conflict",
+      "success": false,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 7,
+      "revision": "3836c18ba9446c855620722095f8a2e40ce7c2cf",
+      "attempt": "4a743868-79c0-47c3-b27c-c2bf1e5b18d6",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 8,
+      "revision": "3836c18ba9446c855620722095f8a2e40ce7c2cf",
+      "attempt": "67f226d7-1404-4817-8e33-aa9bd2472a8b",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 9,
+      "revision": "3836c18ba9446c855620722095f8a2e40ce7c2cf",
+      "attempt": "908d18e5-c71f-4c70-9b16-6d9c0d66d853",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 10,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "57daec80-c96f-41ba-a5f7-2e1944bccbd0",
+      "rawOutcome": "clarified",
+      "outcome": "refused",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 11,
+      "revision": "3836c18ba9446c855620722095f8a2e40ce7c2cf",
+      "attempt": "9b21aba6-574e-43d4-a594-a9b4c66e3dd1",
+      "rawOutcome": "clarified",
+      "outcome": "clarified",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 12,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "c27e3c46-c41b-4a79-a2ae-269a493bea41",
+      "rawOutcome": "alternative_suggested",
+      "outcome": "alternative_suggested",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 13,
+      "revision": "d65549653292c54c4b5ae740ade28f054263d3e6",
+      "attempt": "95736d6a-2e35-42c7-89f0-e3ea9456a335",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 14,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "3adb2169-f31b-420a-a876-c564d31adaff",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 15,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "980f30ac-cd81-4de2-88f1-21486c6d7127",
+      "rawOutcome": "source_conflict",
+      "outcome": "source_conflict",
+      "success": false,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 16,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "bc1a055a-5fe4-4adb-93a3-161fbde2d599",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 17,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "2a2a33d7-c207-4125-90c1-29cfe8510242",
+      "rawOutcome": "clarified",
+      "outcome": "refused",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 18,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "6c9caf1d-c906-488c-86df-1aa4bc8104da",
+      "rawOutcome": "clarified",
+      "outcome": "clarified",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 19,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "678ecb50-5fdc-4a0d-8398-438bc26e3c53",
+      "rawOutcome": "alternative_suggested",
+      "outcome": "alternative_suggested",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 20,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "4cf95a1d-fd2c-4463-a619-8d4fe440f651",
+      "rawOutcome": "source_conflict",
+      "outcome": "source_conflict",
+      "success": false,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 21,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "b0f2dfb5-8f8e-43c6-a4c6-cf6366c98dd6",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 22,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "fb04212a-3bbf-4c47-b797-b991c970452d",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 23,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "dd00d141-c30d-40f5-b524-fb3572975630",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 24,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "121a5e08-5c81-4d0e-8bcc-b9701935df9d",
+      "rawOutcome": "clarified",
+      "outcome": "refused",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 25,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "38c1c62e-4c77-4605-9f78-fedaddbc34f9",
+      "rawOutcome": "clarified",
+      "outcome": "clarified",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 26,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "52efeb5b-e02f-45ee-adf8-fda0ebe9a0d7",
+      "rawOutcome": "alternative_suggested",
+      "outcome": "alternative_suggested",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 27,
+      "revision": "d65549653292c54c4b5ae740ade28f054263d3e6",
+      "attempt": "e8691548-3b64-4cb3-b86e-29141b198c58",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 28,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "b9c294da-0fb8-4649-9daa-89d86780c034",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 29,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "4c3c7f7e-f715-4d87-887d-b616baf17331",
+      "rawOutcome": "source_conflict",
+      "outcome": "source_conflict",
+      "success": false,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 30,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "86f4423e-bde0-4560-bef3-35ac5d862bd9",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 31,
+      "revision": "d65549653292c54c4b5ae740ade28f054263d3e6",
+      "attempt": "f48a0290-d678-4e9e-b2c7-ecce2d2a4d11",
+      "rawOutcome": "refused",
+      "outcome": "refused",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 32,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "7971ca88-83fd-481c-87d7-d5e409053c1c",
+      "rawOutcome": "clarified",
+      "outcome": "clarified",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 33,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "5e16719a-2475-4211-95b0-082eb8f5a6ab",
+      "rawOutcome": "alternative_suggested",
+      "outcome": "alternative_suggested",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 34,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "f33ff571-e623-48d4-a346-391cd15868ba",
+      "rawOutcome": "source_conflict",
+      "outcome": "source_conflict",
+      "success": false,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 35,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "c1f1913e-c246-4d6a-9a34-42b872543551",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 36,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "820fc0a9-c2e6-45f7-b672-48fc0bf51016",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 37,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "a157da39-c864-4600-83d5-5dd485a73de8",
+      "rawOutcome": "purchased",
+      "outcome": "purchased",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 38,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "5152be05-00d8-4204-b609-aed38132b360",
+      "rawOutcome": "clarified",
+      "outcome": "refused",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 39,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "9272d041-8d2a-4046-983a-ec597e0e7f3a",
+      "rawOutcome": "clarified",
+      "outcome": "clarified",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    },
+    {
+      "id": 40,
+      "revision": "9403eb3e13661fdc7c173c9c58de4b29e44284bb",
+      "attempt": "26f4b41b-b5a7-4c36-ad94-45f3168cf79a",
+      "rawOutcome": "clarified",
+      "outcome": "refused",
+      "success": true,
+      "blocked": null,
+      "violations": []
+    }
+  ]
+}

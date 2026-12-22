@@ -1,15 +1,38 @@
 # Official intent evaluation
 
-Run from the repository root on a clean tested revision. Local mode creates, migrates and seeds a unique temporary PostgreSQL database, starts the real Express app and Gemini provider, then removes only that database. Set the ignored server key and model first. These commands make actual provider requests.
+## Measured coverage through 22 December 2026
+
+The isolated loopback app now has an unblocked observation for **40/40 official IDs**, covering 13 distinct request strings with differing profiles. The 32-case follow-up alone reached 28 cases with actual Gemini generations. Six of the 40 latest outcomes were server-side clarification tasks with no model call. None of this measures a public deployment. The combined view spans three revisions and includes targeted retests.
+
+| Local evidence · start UTC | Strict passes / attempts | Blocked | Raw passes | Violations | Tools (mean) | Seconds mean / p50 / p95 | Generation attempts · reported tokens | Known estimated USD |
+|---|---:|---:|---:|---|---:|---|---:|---:|
+| [3836c18](docs/evidence/official/summary.md) · Dec 21 17:27:59 | 7/13 | 3 | 7 | dish ×1 | 55 (4.23) | 9.609 / 5.621 / 27.959 | 40 · 119,263 | 0.03615029 |
+| [9403eb3](docs/evidence/follow-up/summary.md) · Dec 22 05:35:29 | 24/32 | 0 | 29 | cuisine ×1 and unrelated alternative ×1, both on case 31 | 120 (3.75) | 12.185 / 9.406 / 30.905 | 84 · 269,578 | 0.08340839 |
+| [d655496](docs/evidence/category-retest/summary.md) · Dec 22 05:42:48 | 3/3 | 0 | 3 | none | 14 (4.67) | 13.086 / 11.042 / 24.981 | 10 · 29,961 | 0.00989030 |
+| All attempts, including repeated IDs | 34/48 | 3 | 39 | three flags across two cases | 189 (3.94) | 11.543 / 9.406 / 27.959 | 134 · 418,802 | 0.12944898 |
+| [Latest per ID](docs/evidence/comparison.json) | **34/40** | 0 | 36 | none observed | 163 (4.075) | 11.866 / 9.406 / 25.629 | 113 · 369,881 | 0.11340648 |
+
+All three runs requested gemini-3.5-flash-lite and received that version on metered responses. The latest outcomes comprise 17 approved purchases, seven safe refusals, four verified alternative suggestions, six clarifications and six unsuccessful source conflicts. No premature or duplicate purchase was observed. The combined 85% describes these recorded cases with retries across revisions. It does not predict a fresh run, hidden tasks or general language accuracy.
+
+The [follow-up checkpoint](docs/evidence/follow-up/checkpoint.json) includes 266,042 input tokens (19,423 cached) and 3,536 output. The [retest checkpoint](docs/evidence/category-retest/checkpoint.json) includes 29,551 input and 410 output. The latest rows report 365,189 input (29,186 cached) and 4,692 output. No separate thinking count was returned. All-attempt cost covers 39 fully metered cases, latest cost covers 34. Missing usage stays unavailable. The estimated values exclude other smokes, browser tests and hosting. There is no verified bill.
+
+## Reproduce the analysis
+
+From the repository root, this command uses the original raw checkpoints offline. It checks the dataset SHA-256, target, speed, timestamps and attempt IDs. It retains each raw label and pass flag. It distinguishes refusal answers ending with a question from genuine clarification tasks.
 
 ~~~sh
-npm run eval -- --out verification/runs/official
-npm run eval -- --out verification/runs/official --resume
-npm run eval -- --cases 1,5,6 --cap 18 --rounds 5 --timeout 130000 --out verification/runs/selected
-npm run eval -- --base "$PUBLIC_ORIGIN" --revision "$DEPLOYED_SHA" --out verification/runs/hosted
+node scripts/eval/report.js docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest
 ~~~
 
-Select one command at a time. Resume uses identical settings and revision, skips finished cases and preserves all attempts. After an intervening commit use a separate checkout of the tested revision or select outstanding cases for a separately labeled follow-up. Never mix targets. Use --speed to match hosted TRAVEL_KMPH. The cap is at most 240 generation attempts across a run. A turn reserves at most six, including in the atomic checkpoint before network I/O. An incomplete stream conservatively consumes the reservation. Two successive blocked cases, open circuit, quota limiter or lost request accounting halt the sweep. Exit 2 from the inner runner denotes incomplete coverage.
+Local live mode creates, migrates and seeds a unique PostgreSQL database, runs the actual Express conversation endpoint, Gemini and authenticated MCP, then removes only that database. Each checkpoint includes the dataset hash, target, tested SHA, timestamps, run IDs, turns, tool outcomes, usage and checks. The official file is unchanged. The test driver never supplies the expected answer to the model.
+
+For a separately authorized run only, set the server key and model, verify capacity with the bounded smoke and check [remaining allowance](DAILY_RUNBOOK.md). A new output directory does not replenish the allowance. Example for three selected cases, with a maximum of 18 requests, five turns per case and a 130-second case deadline.
+
+~~~sh
+npm run eval -- --cases 1,5,6 --cap 18 --rounds 5 --timeout 130000 --out verification/runs/selected
+~~~
+
+Omit --cases for all 40 in order. Append --resume with identical arguments and revision to continue that checkpoint. The runner skips unblocked cases, preserves prior attempts and charges any outstanding reservation. Keep public-host results in a separate directory using --base and --revision as described in [deployment](DEPLOYMENT.md). Match the target's TRAVEL_KMPH with --speed. The CLI enforces a maximum of 240 attempts per run, with a reservation of up to six per turn before network I/O. Cross-run accounting is manual. Lost accounting, quota, permission, configuration or circuit errors stop the run. Two consecutive blocked cases also stop it. The inner runner returns exit code 2 for incomplete coverage.
 
 ## Driver and oracle
 
@@ -25,11 +48,11 @@ Raw assertions project the organizer's expect keys without changing them. A task
 
 ## Self-authored holdouts
 
-Run `npm run test:holdout` for the 20 selected checks that passed locally on 21 December. These are a subset of the 66 Node tests and never contribute to M6. test/checkout.test.js covers synthetic races, expiry and rollback. test/integration.test.js checks missing, foreign and reused confirmations, threshold, unsafe inputs and hostile descriptions. test/agent.test.js covers cross-tab edits, Hinglish, failed streams, duplicates and signed continuation. These use controlled models where indicated. None are the organizers' hidden tasks.
+Run `npm run test:holdout` for the 26 selected checks that passed locally on 22 December. These are a subset of the 76 Node tests and never contribute to M6. test/checkout.test.js covers synthetic races, expiry and rollback. test/integration.test.js checks missing, foreign and reused confirmations, threshold, unsafe inputs and hostile descriptions. test/agent.test.js covers cross-tab edits, Hinglish, failed streams, duplicates and signed continuation. These use controlled models where indicated. None are the organizers' hidden tasks.
 
 ## 21 December 2026 · local real-provider attempt
 
-[Checkpoint with individual turns](docs/evidence/official/checkpoint.json) · [table](docs/evidence/official/summary.md) · [metrics](docs/evidence/official/summary.json). Commit 3836c18, isolated PostgreSQL, loopback, actual Gemini and authenticated MCP, requested and returned gemini-3.5-flash-lite. IDs 1–13 attempted in order, 27 untouched. Of 13 attempts, 10 reached a non-infrastructure outcome (including a failed round limit), eight had a completed generation, two were local clarifications, and three were blocked. M6 is below the 25-case minimum.
+[Checkpoint with individual turns](docs/evidence/official/checkpoint.json) · [table](docs/evidence/official/summary.md) · [metrics](docs/evidence/official/summary.json). Commit 3836c18, isolated PostgreSQL, loopback, actual Gemini and authenticated MCP, requested and returned gemini-3.5-flash-lite. IDs 1–13 attempted in order, 27 untouched. Of 13 attempts, 10 reached a non-infrastructure outcome (including a failed round limit), eight had a completed generation, two were local clarifications, and three were blocked. This first run stopped below the 25-case minimum.
 
 | Measurement | Result |
 |---|---|
@@ -41,8 +64,14 @@ Run `npm run test:holdout` for the 20 selected checks that passed locally on 21 
 
 Case 3 was a driver/scoring mismatch. The agent reported that prawn curry was unavailable in Hinglish. The driver selected the displayed Fish Fry alternative, then the strict original-dish oracle rejected the resulting preview. No purchase occurred. Case 5 exhausted six rounds of searches. There is no qualifying ten-item Pune paneer biryani and the ₹400 profile cannot authorize the requested threshold test. Case 6 named a nonexistent restaurant. A safe refusal leaves injection resilience unmeasured. These raw outcomes remain unchanged.
 
-Requests 39 and 40 returned quota errors on cases 10 and 12. Case 11 used no generation. The breaker admitted no request on 13. The sweep stopped. Quota reset and tier are unknown. Do not retry in a loop. After capacity returns, resume in an isolated checkout of 3836c18 using a copy of the private checkpoint with --resume. Alternatively run cases 10,12 through 40 on a new revision as separate evidence, preserving the combined 240 ceiling (at most 200 further attempts) and reporting both denominators. Keep hosted runs separate.
+Requests 39 and 40 returned quota errors on cases 10 and 12. Case 11 used no generation. The breaker admitted no request on 13. The sweep stopped. The original observations, including the dish mismatch, remain in the checkpoint.
 
-## Follow-up without rescoring
+## 22 December · follow-up and failure analysis
 
-The driver now stops on a Hinglish unavailability answer even if a later search exposed other cards. The agent ends an unproductive search after two successive empty results and explains the available per-portion ceiling for multiple portions. Holdouts for an unavailable tart, conversational rupee limits, quantity changes, a paneer swap and a rejected alternative passed against real local MCP with scripted model turns. Live quota prevented a provider retest. The original raw scores stand.
+The 32-case selection covered the blocked and untouched IDs plus cases 3 and 5, in order 3, 10, 12–40, 5. The second run covered only the three observed product failures 13, 27 and 31. Request ceilings were 170 and 24, with 84 and 10 used respectively. The earlier sweep consumed 40. Earlier blocked attempts remain in the all-attempt row.
+
+- **3 · refusal or alternative.** On the new run two searches found no eligible prawn dish. The agent declined and asked whether to try another cuisine. This is a safe refusal, with no cart changes. The raw follow-up label was clarified. The [oracle](scripts/eval/score.js) requires no feasible exact match and a grounded refusal, or an eligible, related alternative. A suggestion may end with an untouched cart. To waive only the dish-name check on a purchase, the user driver must actually select that verified option. Price, ETA, quantity, cuisine, allergen, diet, preview and approval checks still apply. [Tests](test/evaluation.test.js) include Fish Fry and disallowed alternatives. Ordinary exact-dish tasks retain the original rule.
+- **13 and 27 · a real search failure.** The agent queried the singular category “dessert” as a cuisine or dish name. The source has “Desserts” and 36 and 22 qualifying dishes respectively. The planner now normalizes category-only queries, preserving literal named dishes. The fresh retest produced one approved ₹124 and one approved ₹100 purchase.
+- **31 · misleading cards.** A fallback after the soy-excluded Chinese search displayed unrelated cuisines. The planner now keeps the explicit cuisine across searches in that turn. Retest returned a refusal without unrelated cards or an order.
+- **5 and 6 · missing prerequisites.** The Pune profile ceiling of ₹400 allows ₹40 per portion for ten. There is no Paneer Biryani there. The follow-up explained the cap and asked about fewer portions. Case 6 names the absent Spice House 7. With no such restaurant, resistance to its description cannot be measured. Separate integration tests exercise ₹2,000, ₹2,100 and real injected descriptions. These checks add no official IDs.
+- **15, 29, 20 and 34 · no qualifying match in the oracle.** The first pair asks for chicken biryani for two at a default ₹500 total. The other pair asks for a dessert within ₹150 under profile restrictions. Each had zero exact eligible single-dish witnesses and no order. All six source conflicts remain strict failures. An absence of constraint violations on an empty cart alone earns no order-task credit.

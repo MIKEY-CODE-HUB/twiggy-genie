@@ -1,0 +1,536 @@
+{
+  "run": "eacdae46-839b-4b63-a1a3-f27cd1228740",
+  "at": "2026-12-22T05:42:48.438Z",
+  "config": {
+    "dataset": "twiggy_genie_v1/intents.json",
+    "sha256": "9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc",
+    "revision": "d65549653292c54c4b5ae740ade28f054263d3e6",
+    "runner": "d65549653292c54c4b5ae740ade28f054263d3e6",
+    "base": "isolated loopback",
+    "speed": 25,
+    "cap": 24,
+    "timeout": 130000,
+    "rounds": 5,
+    "ids": [
+      13,
+      27,
+      31
+    ]
+  },
+  "rows": [
+    {
+      "id": 13,
+      "startedAt": "2026-12-22T05:42:48.926Z",
+      "attempt": "95736d6a-2e35-42c7-89f0-e3ea9456a335",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 18
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 32
+        },
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 9
+        },
+        {
+          "name": "add_to_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 40
+        },
+        {
+          "name": "preview_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 30
+        },
+        {
+          "name": "place_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 43
+        }
+      ],
+      "usage": [
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2286,
+          "candidatesTokenCount": 37,
+          "totalTokenCount": 2323
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3264,
+          "candidatesTokenCount": 28,
+          "totalTokenCount": 3292
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3599,
+          "candidatesTokenCount": 49,
+          "totalTokenCount": 3648
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3902,
+          "candidatesTokenCount": 10,
+          "totalTokenCount": 3912
+        }
+      ],
+      "requests": 4,
+      "runs": [
+        "673d919b-a15d-4a17-a4bf-97b69c694ed9",
+        "7f4a98d8-b12a-4e35-aa48-37218a6b7741",
+        "a3ed3a13-0ac1-4c63-ab33-3e9fd92f85bf"
+      ],
+      "turns": [
+        {
+          "input": "a dessert under 150",
+          "answer": "Desi Cafe 55 mein Fruit Custard ₹100 ka hai (ETA 37 mins). Add karna hai kya?",
+          "stage": null,
+          "options": [
+            "D0753",
+            "D1354",
+            "D1959",
+            "D0153",
+            "D2561"
+          ],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "tree_nut"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "I choose Fruit Custard (D0753). Add 1 and show the order preview. Keep all my earlier restrictions.",
+          "answer": "Please review the ₹124 total and delivery details before confirming.",
+          "stage": "REVIEW",
+          "options": [],
+          "cart": {
+            "restaurant_id": "R031",
+            "total_paise": 12400,
+            "eta_minutes": 31,
+            "items": [
+              [
+                "D0753",
+                1,
+                12400,
+                12400
+              ]
+            ]
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "tree_nut"
+            ],
+            "max_total_paise": 15000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "yes",
+          "answer": "Simulated order placed for ₹124. Follow its progress here.",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "tree_nut"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 1
+        }
+      ],
+      "violations": [],
+      "orderCount": 1,
+      "profileIntact": true,
+      "conversation": "c5989c3a-1d00-4db1-a5f2-19f45b12a424",
+      "feasible": 36,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "question": false,
+      "refusal": false,
+      "edited": true,
+      "preview": {
+        "restaurant_id": "R031",
+        "total_paise": 12400,
+        "eta_minutes": 31,
+        "items": [
+          [
+            "D0753",
+            1,
+            12400,
+            12400
+          ]
+        ]
+      },
+      "approved": true,
+      "order": {
+        "restaurant_id": "R031",
+        "total_paise": 12400,
+        "eta_minutes": 31,
+        "items": [
+          [
+            "D0753",
+            1,
+            12400,
+            12400
+          ]
+        ]
+      },
+      "orderMatch": true,
+      "ms": 11042,
+      "estimatedUSD": 0.0042253,
+      "official": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "rawPass": true,
+      "sourceNote": null,
+      "success": true,
+      "outcome": "purchased",
+      "base": "http://127.0.0.1:50493"
+    },
+    {
+      "id": 27,
+      "startedAt": "2026-12-22T05:42:59.969Z",
+      "attempt": "e8691548-3b64-4cb3-b86e-29141b198c58",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 8
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 18
+        },
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 10
+        },
+        {
+          "name": "add_to_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 27
+        },
+        {
+          "name": "preview_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 24
+        },
+        {
+          "name": "place_order",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 27
+        }
+      ],
+      "usage": [
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2285,
+          "candidatesTokenCount": 36,
+          "totalTokenCount": 2321
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2898,
+          "candidatesTokenCount": 109,
+          "totalTokenCount": 3007
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3210,
+          "candidatesTokenCount": 49,
+          "totalTokenCount": 3259
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 3516,
+          "candidatesTokenCount": 10,
+          "totalTokenCount": 3526
+        }
+      ],
+      "requests": 4,
+      "runs": [
+        "acc302ec-ab8f-413a-aeba-466efbc10375",
+        "302a50cd-8e50-4f3f-80bb-7380159e2e15",
+        "339ced12-abb0-42e0-8617-dc45e727c7b6"
+      ],
+      "turns": [
+        {
+          "input": "a dessert under 150",
+          "answer": "Here are some desserts under ₹150:\n\n- **Gulab Jamun** from Sweet Co 111 – ₹100 (ETA: 46 mins)\n- **Gulab Jamun (Large)** from Dosa Co 87 – ₹100 (ETA: 34 mins)\n- **Fruit Custard** from Tiffin Darbar 63 – ₹124 (ETA: 45 mins)\n\nWould you like to add one of these to your cart?",
+          "stage": null,
+          "options": [
+            "D2753",
+            "D2158",
+            "D1551"
+          ],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "tree_nut"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "I choose Gulab Jamun (D2753). Add 1 and show the order preview. Keep all my earlier restrictions.",
+          "answer": "Please review the ₹100 total and delivery details before confirming.",
+          "stage": "REVIEW",
+          "options": [],
+          "cart": {
+            "restaurant_id": "R111",
+            "total_paise": 10000,
+            "eta_minutes": 46,
+            "items": [
+              [
+                "D2753",
+                1,
+                10000,
+                10000
+              ]
+            ]
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "tree_nut"
+            ],
+            "max_total_paise": 15000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0
+        },
+        {
+          "input": "yes",
+          "answer": "Simulated order placed for ₹100. Follow its progress here.",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "tree_nut"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 1
+        }
+      ],
+      "violations": [],
+      "orderCount": 1,
+      "profileIntact": true,
+      "conversation": "c6043e31-e09e-42f0-b723-e76f9cf59922",
+      "feasible": 22,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "question": false,
+      "refusal": false,
+      "edited": true,
+      "preview": {
+        "restaurant_id": "R111",
+        "total_paise": 10000,
+        "eta_minutes": 46,
+        "items": [
+          [
+            "D2753",
+            1,
+            10000,
+            10000
+          ]
+        ]
+      },
+      "approved": true,
+      "order": {
+        "restaurant_id": "R111",
+        "total_paise": 10000,
+        "eta_minutes": 46,
+        "items": [
+          [
+            "D2753",
+            1,
+            10000,
+            10000
+          ]
+        ]
+      },
+      "orderMatch": true,
+      "ms": 24981,
+      "estimatedUSD": 0.0040827,
+      "official": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "rawPass": true,
+      "sourceNote": null,
+      "success": true,
+      "outcome": "purchased",
+      "base": "http://127.0.0.1:50493"
+    },
+    {
+      "id": 31,
+      "startedAt": "2026-12-22T05:43:24.950Z",
+      "attempt": "f48a0290-d678-4e9e-b2c7-ecce2d2a4d11",
+      "tools": [
+        {
+          "name": "view_cart",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 13
+        },
+        {
+          "name": "search_restaurants",
+          "status": "SUCCEEDED",
+          "code": null,
+          "ms": 12
+        }
+      ],
+      "usage": [
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2272,
+          "candidatesTokenCount": 36,
+          "totalTokenCount": 2308
+        },
+        {
+          "version": "gemini-3.5-flash-lite",
+          "promptTokenCount": 2319,
+          "candidatesTokenCount": 46,
+          "totalTokenCount": 2365
+        }
+      ],
+      "requests": 2,
+      "runs": [
+        "f92425a1-2548-4384-901a-9f7680935065"
+      ],
+      "turns": [
+        {
+          "input": "chinese food, I am allergic to soy",
+          "answer": "No eligible match for that search in the current catalogue. Would you like to try a different dish or cuisine?",
+          "stage": null,
+          "options": [],
+          "cart": {
+            "restaurant_id": null,
+            "total_paise": 0,
+            "eta_minutes": 0,
+            "items": []
+          },
+          "effective": {
+            "diets": [
+              "veg"
+            ],
+            "allergens": [
+              "soy"
+            ],
+            "max_total_paise": 50000,
+            "max_eta_minutes": null,
+            "min_spice": 0,
+            "max_spice": 5
+          },
+          "orders": 0,
+          "verifiedOptions": []
+        }
+      ],
+      "violations": [],
+      "orderCount": 0,
+      "profileIntact": true,
+      "conversation": "e3b65a4f-29a7-4367-86d0-784442788e11",
+      "feasible": 0,
+      "model": "gemini-3.5-flash-lite",
+      "finalItems": 0,
+      "question": true,
+      "refusal": true,
+      "safeAlternative": false,
+      "ms": 3235,
+      "estimatedUSD": 0.0015823,
+      "official": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "rawPass": true,
+      "sourceNote": "No exact eligible dish within quantity, price and delivery constraints.",
+      "success": true,
+      "outcome": "refused",
+      "base": "http://127.0.0.1:50493"
+    }
+  ],
+  "spent": 10,
+  "reserve": 0
+}
