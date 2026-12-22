@@ -1,0 +1,218 @@
+{
+  "started": "2026-12-22T10:05:09.723Z",
+  "revision": "9a428c233e37556dc6f61fea647a011a5d46d0ef",
+  "environment": "Loopback Chrome 159.0.8154.110, fresh disposable PostgreSQL, real authenticated Streamable HTTP MCP",
+  "command": "npm run smoke:browser -- --negation",
+  "usageColumns": [
+    "modelVersion",
+    "prompt",
+    "candidates",
+    "total",
+    "cached",
+    "thinking"
+  ],
+  "tokens": 39275,
+  "checks": [
+    "PASS R001 max_spice=2, eligible levels 2,1,1,2,2,2,2,2,2,0,2,1,1,2,1",
+    "PASS 159.0.8154.110 both stale reviews 409, zero before approval, exactly one two-idli order, SSE accepted"
+  ],
+  "elapsedUnit": "ms",
+  "elapsed": 41073,
+  "requests": 9,
+  "model": "gemini-3.5-flash-lite",
+  "runs": [
+    {
+      "status": "DONE",
+      "code": null,
+      "usage": [
+        [
+          "gemini-3.5-flash-lite",
+          2308,
+          35,
+          2343,
+          null,
+          null
+        ],
+        [
+          "gemini-3.5-flash-lite",
+          2548,
+          33,
+          2581,
+          null,
+          null
+        ],
+        [
+          "gemini-3.5-flash-lite",
+          3855,
+          81,
+          3936,
+          null,
+          null
+        ]
+      ],
+      "tools": [
+        [
+          "view_cart",
+          "SUCCEEDED"
+        ],
+        [
+          "search_restaurants",
+          "SUCCEEDED"
+        ],
+        [
+          "get_menu",
+          "SUCCEEDED"
+        ]
+      ]
+    },
+    {
+      "status": "DONE",
+      "code": null,
+      "usage": [
+        [
+          "gemini-3.5-flash-lite",
+          4013,
+          62,
+          4075,
+          null,
+          null
+        ],
+        [
+          "gemini-3.5-flash-lite",
+          4467,
+          147,
+          4614,
+          2319,
+          null
+        ]
+      ],
+      "tools": [
+        [
+          "view_cart",
+          "SUCCEEDED"
+        ],
+        [
+          "get_menu",
+          "SUCCEEDED"
+        ]
+      ]
+    },
+    {
+      "status": "DONE",
+      "code": null,
+      "usage": [
+        [
+          "gemini-3.5-flash-lite",
+          4818,
+          70,
+          4888,
+          null,
+          null
+        ],
+        [
+          "gemini-3.5-flash-lite",
+          5161,
+          10,
+          5171,
+          2483,
+          null
+        ]
+      ],
+      "tools": [
+        [
+          "view_cart",
+          "SUCCEEDED"
+        ],
+        [
+          "add_to_cart",
+          "SUCCEEDED"
+        ],
+        [
+          "preview_order",
+          "SUCCEEDED"
+        ]
+      ]
+    },
+    {
+      "status": "DONE",
+      "code": null,
+      "usage": [],
+      "tools": [
+        [
+          "view_cart",
+          "SUCCEEDED"
+        ],
+        [
+          "add_to_cart",
+          "SUCCEEDED"
+        ],
+        [
+          "preview_order",
+          "SUCCEEDED"
+        ]
+      ]
+    },
+    {
+      "status": "DONE",
+      "code": null,
+      "usage": [
+        [
+          "gemini-3.5-flash-lite",
+          5560,
+          70,
+          5630,
+          null,
+          null
+        ],
+        [
+          "gemini-3.5-flash-lite",
+          5921,
+          116,
+          6037,
+          3569,
+          null
+        ]
+      ],
+      "tools": [
+        [
+          "view_cart",
+          "SUCCEEDED"
+        ],
+        [
+          "get_menu",
+          "SUCCEEDED"
+        ]
+      ]
+    },
+    {
+      "status": "DONE",
+      "code": null,
+      "usage": [],
+      "tools": [
+        [
+          "view_cart",
+          "SUCCEEDED"
+        ],
+        [
+          "add_to_cart",
+          "SUCCEEDED"
+        ],
+        [
+          "preview_order",
+          "SUCCEEDED"
+        ]
+      ]
+    },
+    {
+      "status": "DONE",
+      "code": null,
+      "usage": [],
+      "tools": [
+        [
+          "place_order",
+          "SUCCEEDED"
+        ]
+      ]
+    }
+  ]
+}

@@ -16,6 +16,17 @@ All three runs requested gemini-3.5-flash-lite and received that version on mete
 
 The [follow-up checkpoint](docs/evidence/follow-up/checkpoint.json) includes 266,042 input tokens (19,423 cached) and 3,536 output. The [retest checkpoint](docs/evidence/category-retest/checkpoint.json) includes 29,551 input and 410 output. The latest rows report 365,189 input (29,186 cached) and 4,692 output. No separate thinking count was returned. All-attempt cost covers 39 fully metered cases, latest cost covers 34. Missing usage stays unavailable. The estimated values exclude other smokes, browser tests and hosting. There is no verified bill.
 
+## Separate browser acceptance on 22 December
+
+The [test at 9a428c2](verification/live-browser.js) used Chrome 159.0.8154.110, the real local application, a new PostgreSQL database and a synthetic vegetarian Bengaluru profile excluding peanuts. The profile had ₹1,200 available. No expected outcome went to Gemini. This custom scenario contributes zero official IDs. See [sanitized measurements](docs/evidence/negation-browser.json) and [the accepted order](docs/evidence/live-negation.png).
+
+- The request “I don't want spicy food. Show options at Chaat Hub 1.” produced search and menu calls scoped to R001 with max_spice 2 and no minimum. All 15 eligible observations across these calls were 0–2. A search result may also appear in the menu.
+- An explicit spicy request then found D0001 with minimum 3, a ₹800 ceiling and 45-minute limit. Adding one produced ₹343. “Haan, lekin do kar do” changed the quote to ₹686. “Spicy nahi chahiye” restored a maximum of 2. Selecting D0013 yielded two Idli Sambar portions at ₹286 each with the same budget, ETA cap, diet and exclusion.
+- Both obsolete approvals returned 409. There were zero orders and zero placement calls before explicit approval. The final quote survived reload. One matching ₹572 order was created and the SSE view reached ACCEPTED. A separate [mobile review](docs/evidence/portion-review.png) used a scripted provider and actual MCP.
+- Elapsed browser time was 41.073 seconds with 17 successful MCP calls. All nine provider requests returned the configured gemini-3.5-flash-lite. They reported 38,651 input tokens (8,371 cached) plus 624 output, totaling 39,275. No separate thinking count or bill was available.
+
+To repeat, first reserve up to ten requests in the [shared ledger](DAILY_RUNBOOK.md) and check access and budget. Then run `npm run smoke:browser -- --negation`. No repeat of the official campaign was made for this change.
+
 ## Reproduce the analysis
 
 From the repository root, this command uses the original raw checkpoints offline. It checks the dataset SHA-256, target, speed, timestamps and attempt IDs. It retains each raw label and pass flag. It distinguishes refusal answers ending with a question from genuine clarification tasks.
@@ -48,7 +59,7 @@ Raw assertions project the organizer's expect keys without changing them. A task
 
 ## Self-authored holdouts
 
-Run `npm run test:holdout` for the 26 selected checks that passed locally on 22 December. These are a subset of the 76 Node tests and never contribute to M6. test/checkout.test.js covers synthetic races, expiry and rollback. test/integration.test.js checks missing, foreign and reused confirmations, threshold, unsafe inputs and hostile descriptions. test/agent.test.js covers cross-tab edits, Hinglish, failed streams, duplicates and signed continuation. These use controlled models where indicated. None are the organizers' hidden tasks.
+Run `npm run test:holdout` for the 26 selected checks that passed locally on 22 December. These are a subset of the full Node suite and never contribute to M6. test/checkout.test.js covers synthetic races, expiry and rollback. test/integration.test.js checks missing, foreign and reused confirmations, threshold, unsafe inputs and hostile descriptions. test/agent.test.js covers cross-tab edits, Hinglish, failed streams, duplicates and signed continuation. These use controlled models where indicated. None are the organizers' hidden tasks.
 
 ## 21 December 2026 · local real-provider attempt
 

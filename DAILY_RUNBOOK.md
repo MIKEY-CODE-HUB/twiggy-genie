@@ -64,6 +64,9 @@ The 21 December reviewer package ended at db45575. The next milestones were deve
 | d655496 | External confirmation and SSE tests. Three official live retests passed |
 | f9c37fd | Exact visible dish ID and real Hinglish swap, both stale reviews denied, one ₹572 simulated order |
 | 022c267 | Redacted 32-case and three-case checkpoints and reproducible 48-attempt comparison |
+| 3e4bed0 | Negation and declined edits, with authenticated menu and approval checks |
+| 99c8305 | Preserve explicit restrictions, scope menus and clarify multi-line edits. 86 Node tests passed |
+| 9a428c2 | Mobile amounts and prep/travel breakdown, plus the [live negation journey](docs/evidence/negation-browser.json) |
 
 Identify the latest reviewer notes with git log -1 -- SUBMISSION.md. Each listed SHA was separately pushed and compared with GitHub main. One calendar day is still one day even with many milestones. Check both date lists above on each fresh invocation and explain any UTC versus IST rollover before updating the ledger.
 
@@ -97,9 +100,12 @@ node scripts/eval/report.js docs/evidence/official docs/evidence/follow-up docs/
 | 22 Dec · review smoke | 4 | 1 |
 | 22 Dec · official follow-up and three retests | 84 + 10 | 0 |
 | 22 Dec · three live browser attempts | 1 + 6 + 6 | 0 |
-| Total recorded | 170 | 7 |
+| 22 Dec · [negation, revision and checkout](docs/evidence/negation-browser.json) | 9 | 0 |
+| Total recorded | 179 | 7 |
 
-Budget conservatively against the shared 240 ceiling. Counting lookups too leaves **at most 63 further requests** before any unrecorded usage or stricter provider limit. This bookkeeping gives no assurance of available quota or free usage. The app's per-process hourly rate limit is independent. The browser and official runs have their own caps. Do not create a new directory, process or key to reset accounting. Check whether any other usage has occurred. Reserve the full next bound and subtract actual attempts including failures. Do not start another unrestricted campaign.
+The last reservation was ten from the previous 177 total, subject to a task ceiling of 24 additional requests. Nine requests were observed, all metered, and the unused slot was released. No outstanding reservation. This task used 9/24. Provider account activity outside this project's evidence is unknown.
+
+Budget conservatively against the shared 240 ceiling. Counting lookups too leaves **at most 54 further requests** before any unrecorded usage or stricter provider limit. This bookkeeping gives no assurance of available quota or free usage. The app's per-process hourly rate limit is independent. The browser and official runs have their own caps. Do not create a new directory, process or key to reset accounting. Check whether any other usage has occurred. Reserve the full next bound and subtract actual attempts including failures. Do not start another unrestricted campaign.
 
 On capacity or access failure, stop and preserve completed outcomes. For a genuinely interrupted run use the original code, same options and a private checkpoint copy with --resume. Keep each new revision and target separate. The [published checkpoints](EVALUATION.md) already cover every ID. Only run new cases for a concrete regression or an authorized hosted check. Skip the two zero-generation driver checks when scoring. Never count holdouts as official cases.
 
