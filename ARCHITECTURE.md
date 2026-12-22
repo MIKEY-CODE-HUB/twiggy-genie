@@ -14,7 +14,7 @@ For the agent walkthrough start with the browser flow below. To trace the underl
 | Conversation admission, model planning and actions | src/agent/routes.js, store.js, gemini.js, capacity.js, planning.js, turn.js |
 | Approval, group meals and suggestions | shared/approval.js, src/groups.js, src/agent/memory.js, shared/moments.js |
 | Browser | frontend/src/main.jsx, chat.jsx, account.jsx, commerce.jsx, groups.jsx, voice.jsx |
-| Verification and release | test/, verification/, scripts/smoke.js, scripts/eval/, scripts/release.js, Dockerfile |
+| Verification and release | test/, verification/, scripts/smoke.js, scripts/eval/, scripts/release.js, Dockerfile, render.yaml |
 
 ## Follow a browser turn
 
@@ -153,6 +153,10 @@ The Gemini declaration omits `replace_spice_at_revision`. A forged model argumen
 
 A pending spice choice supersedes the old chat review. A user-directed choice identifies the original line, replacement and revision. The server checks the candidate against the eligible options in that conversation. A change in another tab requires another choice. The React card highlights an explicitly requested dish ID among eligible results, which disambiguates repeated dish names. It never adds the highlighted item on render.
 
+When a user refers to one of several lines, the agent asks which dish and stores the pending edit with the cart revision. Answering with a dish after a change in another tab cannot apply that old request. A cart read keeps the current replacement menu available. The original cart remains visible during selection and the UI disables review until the swap succeeds. The planner rejects an unsolicited swap even when the proposed replacement is eligible.
+
+The planner extracts common explicit diet and allergen phrases independently of the model. It intersects them with existing limits when a model omits a field. A reduction or removal can withdraw food without changing saved cart limits. Genie retains stricter conversation limits for the next increase and checks every line, total and ETA against them before offering approval. A chat restriction belongs to that conversation until incorporated into the cart. Put lasting restrictions in the profile for enforcement across clients. Numeric price and timing claims in generated prose are filtered so the receipt can present measured values.
+
 ### Search recovery
 
 The planner treats an exact category such as “dessert” as a cuisine filter and leaves named dishes such as chicken biryani intact. An unambiguous positive cuisine in the current utterance stays in subsequent restaurant searches for that turn. An empty search cannot silently authorize a broader cuisine. These are limited text rules. The policy and checkout services always enforce the saved restrictions independently. See the [two dessert cases and soy-exclusion retest](docs/evidence/category-retest/summary.md).
@@ -181,9 +185,11 @@ Tracking and history use repeatable-read transactions to keep each order and its
 
 The [HTTP policy](src/http-policy.js) checks the raw Host hostname and an explicit browser Origin allowlist. An omitted Origin supports server clients. A successful preflight authorizes only the browser's HTTP exchange. External clients authenticate with a bearer. Browser sessions follow the narrower cookie policy described above. Express trusts no proxies by default. When configured, only explicitly named proxy IPs participate in forwarded client address resolution. Forwarded host or protocol values cannot grant origin access. See [Express behind proxies](https://expressjs.com/en/guide/behind-proxies.html) and the [environment settings](.env.example).
 
+Hosted identity comes from trusted process settings. The Render option validates one service hostname, defaults to an exact HTTPS origin, keeps internal MCP on loopback and requires Secure cookies. When the platform supplies a full Git SHA, /health exposes it in X-Twiggy-Revision. The response body still contains only the readiness flag. Compare with the control plane before publishing a link.
+
 ## Verification and remaining work
 
-- The full suite passed 79 Node checks on 22 December. [Agent tests](test/agent.test.js) include a deliberately unauthorized model placement, duplicate approvals, parallel tabs, dropped response after commit and a two-stage ₹2,100 order. The [scripted adapter](verification/scripted.js) is injected only by tests. Offline HTTP fixtures also exercise the installed Google SDK's request conversion and streamed response parsing. No production fallback uses these fixtures.
+- The full suite passed 88 Node checks on 22 December. [Agent tests](test/agent.test.js) include a deliberately unauthorized model placement, duplicate approvals, parallel tabs, dropped response after commit and a two-stage ₹2,100 order. The [scripted adapter](verification/scripted.js) is injected only by tests. Offline HTTP fixtures also exercise the installed Google SDK's request conversion and streamed response parsing. No production fallback uses these fixtures.
 - [Chrome verification](verification/browser.js) used a disposable database, real MCP calls, a scripted model and a separate keyless app. A ₹343 review changed to ₹686 with no order until approval. It checked mobile edits, SSE recovery, a separate high-value purchase and cancellation. These are deterministic browser results.
 - `npm run data:validate`, `npm run lint` and `npm run build` passed locally. The original migrations remain intact. All four migrations applied to empty test databases and the local database has no pending migrations.
 - [The test runner](scripts/run-tests.js) creates a fresh database, seeds twice, runs test files sequentially and drops that database in a finally block. Catalogue fixture changes are also restored in tests. An injected event-write failure verified rollback, and six simultaneous placement attempts yielded one order. A fresh Node process resumed the simulator schedule. Tests cover cancellation races, ownership, SSE recovery, host and Origin policy, and both sides of the ₹2,000 boundary.
@@ -191,7 +197,11 @@ The [HTTP policy](src/http-policy.js) checks the raw Host hostname and an explic
 - See [local M6 measurements](EVALUATION.md) and [bonus evidence](REQUIREMENTS.md). The simulator never submits orders to real restaurants or takes payments.
 - Hosting configuration is ready for later integration. No deployment was created. Rate limits are process-local, history is unpaginated, SSE polls PostgreSQL and expired previews and evaluation accounts are retained. Before production, plan TLS, data retention, revocation, shared abuse controls and the real proxy topology.
 
+[Sanitized acceptance excerpts](docs/evidence/local-acceptance.json) include the 88 tests, scripted browser, external WebKit and Chrome, process restart, Inspector and Docker rebuild at b7c4804. In the restart check, a browser used three structured conversation actions for D0001, review and approval. PostgreSQL retained the PLACED order while the app was down. The previous cookie still worked and SSE closed after all five lifecycle events.
+
 ### Live Gemini verification
+
+[Real negation and checkout at 9a428c2](docs/evidence/negation-browser.json) used nine generations and 17 successful MCP calls. The first search and menu capped spice at 2. A later positive choice moved the minimum to 3. A final Hinglish exclusion returned to 0–2 and a user-selected replacement required a new quote. Both obsolete approvals failed. This run preceded the additional conversation-withdrawal fix and speech fixture checks.
 
 The [22 December real browser check](docs/evidence/spice-browser.json) used six successful Gemini generations in its final run, including a Hinglish request for milder food. The quantity change, swap button and final approval went through the server action handlers and real MCP. Two old approvals failed and the current review created one ₹572 order. [Requirements](REQUIREMENTS.md) records the two earlier failed browser attempts and distinguishes the scripted tests.
 

@@ -67,6 +67,10 @@ The 21 December reviewer package ended at db45575. The next milestones were deve
 | 3e4bed0 | Negation and declined edits, with authenticated menu and approval checks |
 | 99c8305 | Preserve explicit restrictions, scope menus and clarify multi-line edits. 86 Node tests passed |
 | 9a428c2 | Mobile amounts and prep/travel breakdown, plus the [live negation journey](docs/evidence/negation-browser.json) |
+| 134f49d | Browser measurements, screenshots and shared usage ledger |
+| 3b6d4c7 | Free Render manifest prepared, exact ₹2,000 MCP threshold, Inspector, Chrome restart and two-engine group tests |
+| 2212a27 | Later exclusions survive withdrawals and quantity changes, replacement cards survive a cart read |
+| b7c4804 | Voice cancellation and fallback checks, [88 automated checks and Docker revision verification](docs/evidence/local-acceptance.json) |
 
 Identify the latest reviewer notes with git log -1 -- SUBMISSION.md. Each listed SHA was separately pushed and compared with GitHub main. One calendar day is still one day even with many milestones. Check both date lists above on each fresh invocation and explain any UTC versus IST rollover before updating the ledger.
 
@@ -111,7 +115,7 @@ On capacity or access failure, stop and preserve completed outcomes. For a genui
 
 ### Acceptance work still open
 
-1. Obtain an existing authorized persistent Docker and PostgreSQL workspace covering 31 January 2027. Project creation on the connected Railway trial was refused. No billing changes. Set host secrets through the host's secret manager. Keep JWT_SECRET stable. Follow [release and hosted acceptance](DEPLOYMENT.md) and record the public URLs, version, TLS, proxy, restart and remote-client observations.
+1. Connect authorized free Render and Neon workspaces or restore an active no-cost Railway workspace. Check the [deployment instructions](DEPLOYMENT.md) and retention through 31 January 2027. Project creation on the connected Railway trial was refused. No billing changes. Set host secrets through the host's secret manager. Keep JWT_SECRET stable. Follow [release and hosted acceptance](DEPLOYMENT.md) and record the public URLs, version, TLS, proxy, restart and remote-client observations.
 2. On the secure origin, use two independent browser sessions for the shared link. Test speech on a physical device. Verify a spoken yes remains editable, requires Send, and cannot skip a second approval. Check both permission denial and working audio playback. Use only synthetic accounts for captures.
 3. Repeat a bounded real model check on the authorized origin within the ledger. Keep any hosted evaluation separate. Document any provider or infrastructure failures. Do not submit a local screenshot as hosted acceptance.
 4. Rehearse [the walkthrough](WALKTHROUGH.md), address newly observed failures, recheck both date sets, Git status, published SHA and link lifetime. Target 25 Dec and treat 26 Dec as the operational deadline. Leave submission and locking to the entrant.

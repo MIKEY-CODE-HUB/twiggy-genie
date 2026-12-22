@@ -4,14 +4,15 @@
 
 Start with the [review guide](SUBMISSION.md). Keep Tasks, Conversation, Tools and Network visible when useful. Mask authorization headers, cookies, environment files, join codes and provider continuation data. Use a synthetic vegetarian account in Bengaluru, peanut excluded and ₹1,200 budget. Use new conversations for independent scenarios.
 
-1. **0:00–0:35.** Ask “Show the Mysore Masala Dosa menu at Chaat Hub 1 (R001), including D0001. Do not add anything.” Open the get_menu result and Why this fits. D0001 costs ₹343, spice 4, with no declared allergens. A declaration cannot rule out cross-contact.
-2. **0:35–1:20.** Ask “Ab D0001 ki ek plate cart mein add karo aur preview dikhao. Dono steps isi reply mein karo, order place mat karna.” Check the single item review. Send “Yes, but make it two.” The total changes to ₹686. Open My orders to check that nothing was bought. Refresh, then confirm the current simulated order once.
-3. **1:20–2:05.** Show the timeline. Explain the authenticated event stream and open My orders. Cancel before PREPARING if desired. Use the [real browser capture](docs/evidence/live.png) to explain the previous run if the provider is unavailable. Clearly label a manual demo or a stored screenshot.
-4. **2:05–3:00.** Show the [guest view](docs/evidence/group-member.png) beside the [organizer review](docs/evidence/group-host.png). Note the two separate seats and common limits. Open [case 5](docs/evidence/follow-up/summary.md) and explain why the app preserved the ₹400 ceiling. End with remaining hosting and device checks.
+Before a real-provider demo, check the [request ledger](DAILY_RUNBOOK.md). The [recorded browser test](verification/live-browser.js) automates these steps with `npm run smoke:browser -- --negation`. Its two stale attempts use the earlier review references from the same synthetic session. Only use a current review for an actual confirmation.
 
-### Optional spice demonstration
+1. **0:00–0:35.** Say “I don't want spicy food. Show options at Chaat Hub 1.” Expand the actual search and menu calls. Show the maximum of 2, then ask “Show the spicy Mysore Masala Dosa menu at Chaat Hub 1 (R001), including D0001, under ₹800 within 45 minutes. Do not add anything.” D0001 is ₹343 at spice level 4. Show the receipt and explain why the explicit change replaces the mild preference.
+2. **0:35–1:10.** Send “Ab D0001 ki ek plate cart mein add karo aur preview dikhao. Dono steps isi reply mein karo, order place mat karna.” Check the ₹343 review. Send “Haan, lekin do kar do.” The new total is ₹686. Open My orders to show zero purchases.
+3. **1:10–2:05.** Ask “Spicy nahi chahiye. Show eligible Idli Sambar (Regular) options on this menu, including D0013. I will choose before changing the cart.” Check the ID. Select Swap 2. Expand Why this fits. Two ₹286 portions cost ₹572, with 12 minutes of prep and 21 minutes of simulated travel at the demo point. Check the peanut exclusion, vegetarian diet, ₹800 and 45-minute ceilings. The [local test output](docs/evidence/negation-browser.json) records both obsolete reviews returning 409.
+4. **2:05–2:40.** Refresh and approve the ₹572 quote once. Show exactly one order. The [accepted order](docs/evidence/live-negation.png) came from server events. Wait for the update or show that labeled capture if a provider or network is unavailable. The test uses four-second order steps. The default is 30 seconds.
+5. **2:40–3:00.** Show the D0010 rejection in the independent MCP smoke. Lemon Rice (Regular) declares peanut. The server returns `ALLERGEN_VIOLATION` even though the dish is vegetarian and affordable. Do not display the token. The smoke uses its own accounts.
 
-Use a fresh empty cart. Ask for the spicy D0001 menu under ₹800 within 45 minutes. Follow steps 1 and 2 but pause at ₹686. Ask “Kam teekha chahiye. Show eligible Idli Sambar (Regular) options on this menu, including D0013. I will choose before changing the cart.” Check the ID, then select Swap 2. The two ₹286 portions should show a fresh ₹572 review. Verify that neither prior review can authorize a purchase. Confirm only the new one. [Recorded result](docs/evidence/live-spice.png) and [sanitized attempts](docs/evidence/spice-browser.json) show what happened in the local real-provider run.
+For the milder wording variant use “Kam teekha chahiye” as the first sentence in step 3. [Earlier browser result](docs/evidence/live-spice.png) and [sanitized attempts](docs/evidence/spice-browser.json) include a provider failure and a card-selection problem before the successful journey.
 
 ## Twenty-minute technical rehearsal
 
@@ -52,6 +53,8 @@ Use a fresh empty cart. Ask for the spicy D0001 menu under ₹800 within 45 minu
 
 | Observation | Change | Evidence |
 |---|---|---|
+| A negative request for spicy food was parsed as a spicy minimum | Check negation before positive words, distinguish declining food from declining a change and keep the new range through MCP | The [observed run](docs/evidence/negation-browser.json) returned only 0–2 for the initial mild preference |
+| A newer gluten exclusion could disappear after a withdrawal | Carry it over in the conversation and pass it to the next increase | A regression removes D0003 and blocks a D0004 increase and approval |
 | A valid MCP quote was followed by another generation, exhausting the smoke cap | Stop at the authoritative quote and save the review immediately | Four-generation real smoke and real ₹686 Chrome checkout |
 | Official case 3 returned a Hinglish refusal plus different food cards | Check grounded suggestions and authorize a different dish only after an actual choice on a permitted task | The initial mismatch stays recorded. The fresh run refused safely. See [oracle tests](test/evaluation.test.js) |
 | Case 5 used six searches without completing the impossible meal | Stop after two consecutive empty results and explain the per-portion ceiling | Live follow-up explained ₹40 per portion, still a strict failure |
@@ -64,3 +67,12 @@ Use a fresh empty cart. Ask for the spicy D0001 menu under ₹800 within 45 minu
 ## AI assistance and limits
 
 AI coding assistance helped implement modules, write tests, diagnose errors and prepare these notes. Evidence comes from actual PostgreSQL rows, SDK results, browser interactions, stored tool events and Git history. Scripted test adapters are separate from real provider runs. Practice tracing one request and explaining why a rejected mutation leaves state unchanged. Be candid about the six failed official IDs, targeted retests across revisions, unavailable public host and device-dependent speech recognition. The solo entrant should review the code and rehearse the answers before presenting.
+
+## Phone or laptop speech check
+
+Pending on a physical device. Record date, browser version, language and pass or failure for each step. Use a secure origin, an empty synthetic account and a quiet room. Audio can go to the browser's speech service. Keep recordings and account data private.
+
+1. Choose EN · India. Tap Dictate and allow microphone access. Say “Show my cart.” Check that listening stops, the transcript is editable and no message was sent. Edit it and press Send yourself.
+2. Press Read reply. Confirm audibility, press Stop audio mid-sentence, then replay to completion. Check that the microphone is disabled during playback.
+3. With a simulated review open, dictate “yes”. Verify that it stays in the draft and that My orders still shows no purchase. Delete the draft. Try हिन्दी and a short Hindi phrase if the browser supports it.
+4. Stop capture mid-phrase and check for stray text. Deny site microphone access and verify typing still works. Restore the device's prior permission. A transcript from a test fixture and a playback callback cannot verify real microphone input or audible output.

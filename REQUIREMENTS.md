@@ -7,14 +7,14 @@ Local means the same-origin app with PostgreSQL and authenticated MCP on loopbac
 | M1 · Auth/data 10 | src/auth.js, profiles.js, migrations, integration.test.js, checkout.test.js | All four diets and ownership in integration tests. Browser checks include address, budget, refresh and cookie scope | Pending |
 | M2 · Commerce 15 | catalogue.js, cart.js, checkout.js, simulator.js, checkout.test.js | Filters, ETA, complete-cart budget, withdrawal after invalidation, swaps and simulator recovery verified locally | Pending |
 | M3 · MCP 20 | mcp.js, scripts/smoke.js, integration.test.js | Real SDK, eight tools, expiring previews and two identities. Inspector CLI 2.20.0 listed eight and read R001 on loopback | Pending |
-| M4 · Agent 20 | src/agent, verification/live-browser.js | Real Gemini and MCP on loopback. Quantity correction, spice revision and fresh approval passed | Pending |
+| M4 · Agent 20 | src/agent, verification/live-browser.js | Real Gemini and MCP on loopback. [Negation, quantity, spice revision and fresh approval](docs/evidence/negation-browser.json) passed | Pending |
 | M5 · Guardrails 15 | policy.js, checkout.js, dispatch.js, turn.js, agent.test.js | Local malicious text, price/availability changes, exact ₹2,000 and above, concurrent placement and two live stale approval rejections | Pending |
 | M6 · Evals 10 | [Runner and scoring](EVALUATION.md) | All 40 unblocked on loopback across revisions. 34 strict passes, six source conflicts. 28 cases with Gemini in one 32-case run | Pending |
-| Engineering 10 | npm test, lint, build, migrations, README, ARCHITECTURE | Clean install, build, lint, 79 Node tests, 26 holdouts within that suite, both npm audits clean, isolated Docker release and restart | Pending |
+| Engineering 10 | npm test, lint, build, migrations, README, ARCHITECTURE | Clean install, build, lint, 88 Node tests, 26 holdouts within that suite, both npm audits clean, isolated Docker release and restart | Pending |
 | G1 | routes.js NDJSON, planning.js, chat.jsx | Local stream and real tool activity | Pending |
 | G2 | memory.js, agent.test.js | Local tests cover delivered-only personal history, another user, profile changes and rechecking the budget | Pending |
 | G3 | order-stream.js and order timeline | Live browser SSE on loopback | Pending |
-| Speech input/output | [Controls](docs/evidence/voice.png), voice.jsx, verification/voice.js | Implemented. Synthesis completed, synthetic transcript and denial passed. Actual recognizer returned unavailable | Pending |
+| Speech input/output | [Controls](docs/evidence/voice.png), voice.jsx, verification/voice.js | Implemented. Synthesis completed, synthetic transcript, denial, late callbacks, Stop and text fallback passed. Actual recognizer returned unavailable | Pending |
 | Hinglish | planning.js, turn.js | Live add, preview and milder replacement. Local holdouts passed for mixed-language swaps, mild spice, limits, quantity, removal, yes versus edits, tracking and cancellation. No accuracy estimate. | Pending |
 | Shared link | src/groups.js, shared checkout, test/groups.test.js | Verified locally. Chrome and WebKit contexts, actual clipboard link, different accounts, separate D0001 contributions, ₹686 organizer approval, empty personal carts, guest privacy, cancellation. See verification/groups.js | Pending |
 | Context | IST preference in shared/moments.js and agent/turn.js | All five windows and constrained real MCP tested. Browser capture in docs/evidence/moment.png | Pending |
@@ -24,13 +24,19 @@ Bonus up to 30, project capped at 100. Dashboard weighting is 50% project and 50
 
 ## 22 December 2026 · release checks
 
+[Local check output](docs/evidence/local-acceptance.json) covers b7c4804 and labels the earlier release checks. [Fresh live-provider output](docs/evidence/negation-browser.json) covers 9a428c2. Hosting credentials and physical speech remain separate gates.
+
 - User-directed heat changes replace both spice bounds in the same revision-checked swap. English and Hinglish tests include a later return to spicy, denied model overrides, stale choices and fresh reviews. The [mobile choice](docs/evidence/requested-id.png) used scripted Gemini responses and real local MCP. [The live run](docs/evidence/live-spice.png) used Gemini.
 - The cart regression excludes gluten after adding D0003 and D0004. Removing D0003 succeeds, D0004 remains flagged and checkout is blocked. Tests also cover a reduced ceiling, closed restaurant, invalid increases, rollback and group withdrawal.
 - [Evaluation tests](test/evaluation.test.js) cover a grounded refusal, suggested alternative, explicitly chosen alternative and rejection of unrelated or unsafe substitutions. [Results](EVALUATION.md) retain all original attempts.
 - The release keeps Prisma CLI for migrations. A [scoped mysql2 update](DEPLOYMENT.md) resolved two high entries from one advisory. Runtime version 3.25.0 was verified inside the image.
 - Hosting is still blocked by the expired Railway trial. Local-only testing cannot establish working HTTPS, hardware microphone input or service retention. See [next acceptance steps](DAILY_RUNBOOK.md).
 
-### Gemini and real MCP on loopback
+### Real negation and checkout on loopback
+
+The exact English Chaat Hub 1 request produced only eligible spice levels 0–2. A later positive request revised the preference. “Haan, lekin do kar do” raised the quantity to two without buying. “Spicy nahi chahiye” returned the maximum to 2. The selected D0013 swap preserved quantity, vegetarian diet, peanut exclusion, ₹800 and 45 minutes. Both obsolete approvals failed with HTTP 409. One [₹572 order](docs/evidence/live-negation.png) reached ACCEPTED only after a new confirmation. The [record](docs/evidence/negation-browser.json) reports 9 requests, 39,275 tokens and 41.073 s. Later deterministic tests covered preserving a new gluten exclusion on quantity edits and retaining offered replacements after a cart read.
+
+### Earlier Gemini and real MCP on loopback
 
 The smoke at 6d8d44a used one lookup and four generations in 33.142 seconds. Requested and returned gemini-3.5-flash-lite, 11,393 input and 243 output tokens. view_cart, get_menu, view_cart, add_to_cart and preview_order succeeded. R001 / D0001 produced a persisted ₹343 review with ETA 31 minutes. No placement attempt or order preceded approval.
 

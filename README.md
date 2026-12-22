@@ -6,11 +6,13 @@ Order from a React workspace in English or Hinglish. The Gemini agent connects t
 
 [Architecture and walkthrough](ARCHITECTURE.md) · [Original dataset README](data/official/README.md) · [Sample intents](data/official/intents.json)
 
-**22 December 2026 · Local verification complete for the four audit fixes.** The [Docker release](DEPLOYMENT.md), actual Gemini and two MCP clients passed local checks. [Measured results](EVALUATION.md) include 40 distinct official IDs, 34 latest strict passes across three revisions and six unresolved source conflicts. The hosted app and HTTPS MCP URLs are unavailable. The authorized Railway trial refused project creation. Physical microphone recognition, public acceptance, retention through January and three further genuine development dates remain open. No form has been submitted.
+**22 December 2026 · Local acceptance passed. Public hosting is blocked.** The [Docker release](DEPLOYMENT.md), actual Gemini and two MCP clients passed local checks. [Measured results](EVALUATION.md) include 40 distinct official IDs, 34 latest strict passes across three revisions and six unresolved source conflicts. The hosted app and HTTPS MCP URLs are unavailable. The authorized Railway trial refused project creation. Physical microphone recognition, public acceptance, retention through January and three further genuine development dates remain open. No form has been submitted.
 
 [Reviewer guide](SUBMISSION.md) · [Walkthrough](WALKTHROUGH.md) · [Requirements](REQUIREMENTS.md) · [Evaluation](EVALUATION.md) · [Resume work](DAILY_RUNBOOK.md)
 
-![Live Gemini checkout on loopback after a change to two dosas](docs/evidence/live.png)
+[Real Gemini measurements](docs/evidence/negation-browser.json) · [Local test output](docs/evidence/local-acceptance.json) · [Mobile review with a scripted provider](docs/evidence/portion-review.png)
+
+![Real Gemini checkout on loopback after changing two dosas to two milder idlis](docs/evidence/live-negation.png)
 
 ## Run on the configured Mac
 
@@ -112,7 +114,7 @@ npm test
 npm start
 ```
 
-Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client, checks JavaScript syntax and bundles the React application with Vite. Run it after `npm ci`. `npm test` creates a uniquely named disposable PostgreSQL database, applies all four migrations, seeds twice, runs test files serially, then drops that database. The connection must have `CREATEDB`. Set `TEST_DATABASE_URL` to a separate development connection if needed. Use the npm script so tests run inside that isolation. The smoke creates two persistent evaluation accounts and two cancelled demo orders on the running server. Keep the default simulator timing for smoke testing.
+Run `npm run smoke` in a second terminal. The build validates Prisma, generates its JavaScript client, checks JavaScript syntax and bundles the React application with Vite. Run it after `npm ci`. `npm test` creates a uniquely named disposable PostgreSQL database, applies all four migrations, seeds twice, runs test files serially, then drops that database. The connection must have `CREATEDB`. Set `TEST_DATABASE_URL` to a separate development connection if needed. Use the npm script so tests run inside that isolation. The smoke creates two persistent evaluation accounts and three cancelled demo orders on the running server. Keep the default simulator timing for smoke testing.
 
 `PORT` defaults to 3000. `TRAVEL_KMPH` defaults to 25 and accepts values from 1 to 200. The JWT key is 32 random bytes represented as 64 hex digits. Generating a different key invalidates previous tokens.
 
@@ -299,7 +301,9 @@ The worker persists `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → 
 curl -N -H "Authorization: Bearer $token" "$base/api/orders/$order_id/events"
 ```
 
-## Configuration for later hosting
+## Hosting configuration
+
+[Deployment instructions](DEPLOYMENT.md) cover the [Free Docker Blueprint](render.yaml), an external persistent PostgreSQL database, exact host validation, checking the release revision, restart recovery and cold starts. No public service has been provisioned.
 
 See [the environment example](.env.example). `HOST` defaults to `127.0.0.1`. `ALLOWED_HOSTS` is a comma-separated list of exact hostnames without ports. `ALLOWED_ORIGINS` takes exact canonical HTTP or HTTPS origins without trailing slashes. Defaults are loopback hosts and local HTTP origins using `PORT`. Server clients may omit Origin. External MCP clients always need a bearer. CORS preflights accept GET, POST and PATCH with the explicitly listed headers in [http-policy.js](src/http-policy.js).
 
@@ -332,7 +336,7 @@ npm run test:browser
 | Check | Local outcome |
 | --- | --- |
 | Data, lint, build and migration status | Passed. 120 restaurants, 3,000 dishes, typed CSV/JSON parity, 40 intents, four migrations, two seed passes per test database |
-| Node suite | 79 passed, zero failed or skipped. Includes a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
+| Node suite | 88 passed, zero failed or skipped. Includes a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
 | Browser | Passed in Chrome at 1440×900 and 390×844. Signup, cookie scope, bad login, profile, menu, cart edits, reload, approval, second approval, live order updates, cancellation and history. Also tested manual ordering without a key and 360px keyboard, profile, long text and menu journeys in Chromium 159 and WebKit 27.2 |
 | Standalone MCP | `npm run smoke` passed all eight tools against the local release, including cross-user rejection, replay, actual expiry with `--check-expiry`, tracking, cancellation and terminal SSE closure |
 | Live Gemini | Passed pending review, two-dosa checkout and [revised spice checkout](docs/evidence/live-spice.png) on loopback. See [acceptance evidence](REQUIREMENTS.md). |
@@ -353,13 +357,15 @@ node scripts/eval/report.js docs/evidence/official docs/evidence/follow-up docs/
 
 On loopback, 34/40 latest tasks passed, with no detected constraint flags in those latest rows. They averaged 4.075 calls and 11.866 seconds, with p50 9.406 and p95 25.629 seconds. Reported usage was 369,881 tokens, an estimated $0.11340648 at standard paid rates for metered rows. The three checkpoints preserve all 48 attempts including three provider blocks, three earlier violation flags and 418,802 reported tokens. The actual bill is unknown. Six of the 40 were handled by server clarification logic without generation. See the separate [hosted acceptance procedure](DEPLOYMENT.md).
 
-Only run provider checks after reviewing [request accounting](DAILY_RUNBOOK.md). With local Gemini access, `npm run smoke:gemini` checks the pre-approval path. After building, `npm run smoke:browser` checks two dosas, or `npm run smoke:browser -- --spice` checks two milder replacements and both superseded approvals. Each browser command uses a separate test database with at most ten generations. The [evaluation CLI](EVALUATION.md) supports selected IDs, checkpoints and hosted targets. All three commands can consume provider quota.
+The separate [9a428c2 browser run](docs/evidence/negation-browser.json) started with “I don't want spicy food. Show options at Chaat Hub 1.” Eligible menu and search observations were all level 0–2. A subsequent spicy request, “Haan, lekin do kar do” and “Spicy nahi chahiye” led to a selected replacement. Both old approvals failed with HTTP 409. The user approved only the final ₹572 quote, creating one simulated order. Real gemini-3.5-flash-lite made nine generations in the 41.073-second browser journey. This adds no official evaluation cases. Later cart-read, withdrawal and speech regressions used deterministic tests.
+
+Only run provider checks after reviewing [request accounting](DAILY_RUNBOOK.md). With local Gemini access, `npm run smoke:gemini` checks the pre-approval path. After building, `npm run smoke:browser` checks two dosas, or `npm run smoke:browser -- --spice` checks two milder replacements and both superseded approvals. Use `npm run smoke:browser -- --negation` for the English and Hinglish revision journey above. Each browser command uses a separate test database with at most ten generations. The [evaluation CLI](EVALUATION.md) supports selected IDs, checkpoints and hosted targets. All live checks can consume provider quota.
 
 ## Speech
 
 On HTTPS or loopback, choose EN · India or हिन्दी, then **Dictate**. Your browser may send audio to its speech service. A single phrase goes into the editable message field. Stop mic discards the capture. Explicit Send still applies, even for “haan”. **Read reply** speaks the latest assistant text on demand. Stop audio interrupts it. Input and playback exclude each other. Browser support, voices, device permissions and network availability vary. Type normally if unavailable.
 
-See [SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) and [SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis). Chrome completed real speech synthesis callbacks on the local app. Physical audibility was not measured. A prerecorded test phrase supplied to Chrome recognition returned unavailable. The separate transcript and permission tests in verification/voice.js use synthetic browser events. To repeat the optional audio check, set SPEECH_WAV to an absolute WAV path when running npm run test:browser.
+See [SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) and [SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis). Chrome completed real speech synthesis callbacks on the local app. Physical audibility was not measured. A prerecorded test phrase supplied to Chrome recognition returned unavailable. Transcript, Stop, late callbacks, permission denial, speech-service errors and unsupported APIs in verification/voice.js use synthetic browser events. See the [physical acceptance sequence](WALKTHROUGH.md#phone-or-laptop-speech-check). To repeat the optional audio check, set SPEECH_WAV to an absolute WAV path when running npm run test:browser.
 
 ## Shared meals
 
