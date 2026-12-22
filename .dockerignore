@@ -27,3 +27,7 @@
 **/.env*
 **/*.pem
 **/*.key
+verification/runs/
+verification/screenshots/
+**/*.log
+**/*.zip

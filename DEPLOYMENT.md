@@ -1,6 +1,6 @@
 # Single-service release
 
-Public URL and public /mcp are blocked. On 21 Dec 2026 the authorized Railway workspace rejected a new project because its trial expired and required a plan selection. No plan, billing or unrelated service was changed. No app or database was provisioned there. The local Docker test uses an independent database and never receives a provider key.
+Public URL and public /mcp are blocked. On 21 and 22 Dec 2026 the authorized Railway workspace rejected a new project because its trial expired and required a plan selection. No plan, billing or unrelated service was changed. No app or database was provisioned there. The local Docker test uses an independent database and never receives a provider key.
 
 ## Deployment package
 
@@ -32,16 +32,16 @@ Terminate TLS at the ingress. Preserve Host. Disable buffering and caching of ND
 cd ~/Desktop/twiggy-genie
 checkdir=$(mktemp -d)
 chmod 700 "$checkdir"
-printf 'CHECK_PASSWORD=%s\nCHECK_JWT=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > "$checkdir/env"
+printf 'CHECK_PASSWORD=%s\nCHECK_JWT=%s\nCHECK_PREVIEW_TTL_SECONDS=25\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > "$checkdir/env"
 project="twiggycheck$(date +%s)"
 docker compose -p "$project" --env-file "$checkdir/env" -f compose.acceptance.yaml up --build --wait -d
 curl -fsS http://127.0.0.1:3309/health
-npm run smoke -- http://127.0.0.1:3309
+npm run smoke -- http://127.0.0.1:3309 --check-expiry
 node verification/groups.js http://127.0.0.1:3309
 docker compose -p "$project" --env-file "$checkdir/env" -f compose.acceptance.yaml down
 ~~~
 
-This stack binds only to loopback. It runs with secure-cookie enforcement disabled locally for plain HTTP. The volume survives down. Retain the temporary environment file for reusing that volume. Check the unique project name and ownership before any removal.
+The optional --check-expiry smoke waits through a real quote expiry. The disposable example uses 25 seconds and the ordinary server default is five minutes. Keep the computer clock synchronized. The smoke also uses two SDK clients to verify missing, malformed, unknown, foreign, stale and consumed confirmations, cross-user event access and terminal SSE closure. This stack binds only to loopback. It runs with secure-cookie enforcement disabled locally for plain HTTP. The volume survives down. Retain the temporary environment file for reusing that volume. Check the unique project name and ownership before any removal.
 
 ## Hosted acceptance gate
 
@@ -49,13 +49,13 @@ From a separate network, set PUBLIC_ORIGIN to the real HTTPS origin and DEPLOYED
 
 ~~~sh
 curl -fsS "$PUBLIC_ORIGIN/health"
-npm run smoke -- "$PUBLIC_ORIGIN"
+npm run smoke -- "$PUBLIC_ORIGIN" --check-expiry
 node scripts/inspector.js "$PUBLIC_ORIGIN"
 node verification/groups.js "$PUBLIC_ORIGIN"
 npm run eval -- --base "$PUBLIC_ORIGIN" --revision "$DEPLOYED_SHA" --out verification/runs/hosted
 ~~~
 
-Wait for provider quota before the last command. Separately repeat signup, bad login, refresh, profile editing, Hinglish ordering, stale approval, voice permission and playback, time picks, order updates and reconnect from WALKTHROUGH.md. The personal smoke creates two distinct users and two cancelled simulated orders. The group check creates two more accounts and one cancelled group order. Confirm HTTPS redirects, Secure cookies and unauthorized access from another session. No public result has been measured.
+Wait for provider quota before the last command. Separately repeat signup, bad login, refresh, profile editing, Hinglish ordering, stale approval, voice permission and playback, time picks, order updates and reconnect from WALKTHROUGH.md. The personal smoke creates two distinct users and two cancelled simulated orders. The group check creates two more accounts and one cancelled group order. Confirm HTTPS redirects, Secure cookies and unauthorized access from another session. No public result has been measured. On 22 Dec only one connected Railway workspace was available. Although account information still displayed a trial balance, creating a private Twiggy project returned “Your trial has expired. Please select a plan to continue using Railway.” Access to a workspace with an active allowance for both services is required.
 
 ## Review through 31 January 2027
 
@@ -77,3 +77,7 @@ Use node verification/reviewer.js "$PUBLIC_ORIGIN" for Chrome. Install Playwrigh
 The release image includes the full locked tree because the release step invokes Prisma CLI. On the audited revision, full npm audit reported two high entries for one [mysql2 advisory](https://github.com/advisories/GHSA-f763-mv98-7rv9) through Prisma 7.10.1. The database used by the application is PostgreSQL. No application-level MySQL exploit was demonstrated.
 
 A Prisma-scoped override pins mysql2 to the advisory's fixed version 3.25.0. Prisma and its generated client remain at 7.10.1. Clean npm ci, generation, four fresh migrations, two seeds, the 66 pre-existing tests, full npm audit and npm audit --omit=dev passed. Both audit reports returned zero entries on this date. Repeat the full-tree audit on dependency changes and remove the override when Prisma pins a patched version itself.
+
+## 22 December confirmation acceptance
+
+The private Compose build on loopback passed release migrations, seed, health and runtime mysql2 3.25.0 verification. The extended smoke negotiated MCP 2025-11-25, exercised eight tools and rejected every invalid confirmation category above, including a real 25-second preview timeout. The second account could not read the first account's order or its event stream. Reconnect and terminal closure passed. This is local HTTP evidence. The hosted procedure still requires a real HTTPS origin and retention checks through 31 January 2027.

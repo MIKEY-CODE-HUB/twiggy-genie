@@ -1,4 +1,6 @@
 import "dotenv/config";
+import { randomUUID } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -74,12 +76,15 @@ async function snapshot(id) {
       if (done) throw Error("No complete SSE snapshot");
       buffer += value;
     }
-    return JSON.parse(
+    const order = JSON.parse(
       buffer
         .split("\n")
         .find((l) => l.startsWith("data: "))
         .slice(6),
     );
+    if (["CANCELLED", "DELIVERED"].includes(order.status))
+      assert.ok((await reader.read()).done, "Terminal SSE must finish");
+    return order;
   } finally {
     await reader.cancel();
   }
@@ -94,6 +99,18 @@ async function call(name, args = {}) {
   );
   return result.structuredContent;
 }
+async function rejectConfirmation(caller, args, code) {
+  const result = await caller.callTool({
+    name: "place_order",
+    arguments: args,
+  });
+  assert.ok(result.isError, "Unexpected confirmation acceptance");
+  if (code) assert.equal(result._meta?.code, code);
+}
+const stranger = new Client({
+  name: "twiggy-second-session",
+  version: "1.0.0",
+});
 const transport = new StreamableHTTPClientTransport(new URL("/mcp", base), {
   requestInit: {
     redirect: "error",
@@ -102,6 +119,11 @@ const transport = new StreamableHTTPClientTransport(new URL("/mcp", base), {
 });
 try {
   await client.connect(transport);
+  await stranger.connect(
+    new StreamableHTTPClientTransport(new URL("/mcp", base), {
+      requestInit: { redirect: "error", headers: second.headers },
+    }),
+  );
   assert.ok(transport.protocolVersion, "Expected a negotiated MCP version");
   assert.equal(client.getServerVersion().name, "twiggy-genie");
   const { tools } = await client.listTools();
@@ -178,7 +200,36 @@ try {
   });
   assert.ok(blocked.isError);
   assert.equal(blocked._meta.code, "ALLERGEN_VIOLATION");
+  await rejectConfirmation(client, {});
+  await rejectConfirmation(client, { confirmation_id: "invalid" });
+  await rejectConfirmation(
+    client,
+    { confirmation_id: randomUUID() },
+    "NOT_FOUND",
+  );
+  await call("add_to_cart", { dish_id: "D0001" });
+  const old = await call("preview_order");
+  const stale = { confirmation_id: old.confirmation_id };
+  await rejectConfirmation(stranger, stale, "NOT_FOUND");
+  await call("add_to_cart", { operation: "remove", dish_id: "D0001" });
   const cart = await call("add_to_cart", { dish_id: "D0001" });
+  await rejectConfirmation(client, stale, "CONFIRMATION_STALE");
+  if (process.argv.includes("--check-expiry")) {
+    const expiring = await call("preview_order");
+    const delay = Date.parse(expiring.expires_at) - Date.now() + 1000;
+    assert.ok(
+      delay > 0 && delay <= 310000,
+      "Check expiry only for previews up to five minutes",
+    );
+    await wait(delay);
+    await rejectConfirmation(
+      client,
+      { confirmation_id: expiring.confirmation_id },
+      "CONFIRMATION_EXPIRED",
+    );
+    console.log("PASS real wall-clock preview expiry");
+  }
+  assert.equal((await first.read("orders")).orders.length, 0);
   assert.deepEqual(await call("view_cart"), cart);
   assert.equal((await second.read("cart")).items.length, 0);
   const quote = await call("preview_order");
@@ -189,6 +240,14 @@ try {
     confirmation_id: quote.confirmation_id,
   });
   assert.equal(order.status, "PLACED");
+  await rejectConfirmation(
+    client,
+    { confirmation_id: quote.confirmation_id },
+    "CONFIRMATION_ALREADY_USED",
+  );
+  console.log(
+    "PASS missing, malformed, unknown, foreign, stale and reused confirmations",
+  );
   assert.equal(order.total_paise, quote.total_paise);
   assert.deepEqual(order.items, cart.items);
   assert.equal((await call("view_cart")).items.length, 0);
@@ -196,6 +255,7 @@ try {
   const tracked = await call("track_order", ref);
   assert.equal(tracked.events[0].status, "PLACED");
   await second.read("orders/" + order.order_id, 404);
+  await second.read("orders/" + order.order_id + "/events", 404);
   assert.equal((await snapshot(order.order_id)).order_id, order.order_id);
   const cancelled = await call("cancel_order", ref);
   assert.equal(cancelled.status, "CANCELLED");
@@ -249,5 +309,5 @@ try {
     cancelled.status,
   );
 } finally {
-  await client.close();
+  await Promise.all([client.close(), stranger.close()]);
 }

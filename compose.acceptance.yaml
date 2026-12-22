@@ -25,6 +25,7 @@ services:
       ALLOWED_HOSTS: 127.0.0.1,localhost
       ALLOWED_ORIGINS: http://127.0.0.1:3309
       ORDER_STEP_MS: "10000"
+      PREVIEW_TTL_SECONDS: ${CHECK_PREVIEW_TTL_SECONDS:-300}
     ports:
       - "127.0.0.1:3309:3000"
 volumes:
