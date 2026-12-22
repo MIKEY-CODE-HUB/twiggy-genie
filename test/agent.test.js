@@ -891,3 +891,136 @@ test("time-based suggestions come from eligible MCP rows under remaining cart, E
   }
   assert.equal((await s.cart()).total_paise, 34300);
 });
+
+test("holdout: spicy review to mild swap and back requires verified choices and fresh approval", async (t) => {
+  const model = scripted(
+    fn("get_menu", { restaurant_id: "R001", dish_name: "Mysore Masala Dosa" }),
+    fn("add_to_cart", {
+      dish_id: "D0001",
+      quantity: 2,
+      constraints: { allergens: ["gluten"] },
+    }),
+    fn("preview_order"),
+    fn("search_restaurants", { restaurant_name: "Chaat Hub 1", min_spice: 3 }),
+    fn("get_menu", {
+      restaurant_id: "R001",
+      min_spice: 3,
+      dish_name: "Idli Sambar",
+    }),
+    "Would you like idli?",
+    fn("add_to_cart", {
+      operation: "swap",
+      dish_id: "D0001",
+      replacement_dish_id: "D0013",
+      constraints: { min_spice: 3, max_total_paise: 99000 },
+    }),
+    fn("get_menu", { restaurant_id: "R001", max_spice: 2 }),
+    fn("add_to_cart", {
+      operation: "swap",
+      dish_id: "D0013",
+      replacement_dish_id: "D0001",
+    }),
+  );
+  const s = await suite(t, model);
+  await s.turn({
+    text: "Add two spicy dosas under ₹800 within 45 minutes and show a preview.",
+  });
+  const first = (await s.chat()).pending;
+  assert.equal(first.quote.cart.constraints.min_spice, 3);
+  await s.turn({ text: "Swap it for something less spicy." });
+  const choices = await s.chat();
+  assert.equal(choices.pending, null);
+  assert.equal(choices.state.limits.min_spice, undefined);
+  assert.equal(choices.state.limits.max_spice, 3);
+  for (const tool of choices.runs.at(-1).tools.slice(1)) {
+    assert.equal(tool.args.max_price_paise, 40000);
+    assert.equal(tool.args.min_spice, undefined);
+    assert.equal(tool.args.max_spice, 3);
+    assert.equal(tool.args.max_eta_minutes, 45);
+    assert.deepEqual(tool.args.allergens, ["gluten"]);
+  }
+  assert.ok(choices.state.options.some((d) => d.dish_id === "D0013"));
+  assert.equal((await s.cart()).items[0].dish_id, "D0001");
+  await s.turn({ text: "Swap the dosa for D0013." });
+  const second = (await s.chat()).pending;
+  assert.equal(second.quote.total_paise, 57200);
+  assert.equal(second.quote.cart.items[0].quantity, 2);
+  assert.deepEqual(second.quote.cart.constraints, {
+    max_spice: 3,
+    max_total_paise: 80000,
+    max_eta_minutes: 45,
+    allergens: ["gluten"],
+  });
+  assert.deepEqual(second.quote.cart.effective.allergens.sort(), [
+    "gluten",
+    "peanut",
+  ]);
+  assert.equal((await s.turn(confirm(first), 409)).code, "APPROVAL_STALE");
+  await s.turn({ text: "Swap it back to spicy D0001." });
+  const fresh = (await s.chat()).pending;
+  assert.equal(fresh.quote.cart.constraints.max_spice, undefined);
+  assert.equal(fresh.quote.cart.constraints.min_spice, 3);
+  assert.equal(fresh.quote.total_paise, 68600);
+  assert.equal((await s.turn(confirm(second), 409)).code, "APPROVAL_STALE");
+  assert.equal((await s.orders()).orders.length, 0);
+  await s.turn(confirm(fresh));
+  assert.equal((await s.orders()).orders.length, 1);
+});
+
+test("holdout: explicit mild edits replace a prior minimum, but model flags have no authority", async (t) => {
+  for (const text of ["Make it mild.", "Kam teekha chahiye."]) {
+    const model = scripted(
+      fn("get_menu", { restaurant_id: "R001", min_spice: 3 }),
+      "Idli?",
+      fn("add_to_cart", {
+        operation: "swap",
+        dish_id: "D0013",
+        replacement_dish_id: "D0001",
+        constraints: { min_spice: 3 },
+        replace_spice_at_revision: 2,
+      }),
+      "Try that.",
+    );
+    const s = await suite(t, model);
+    await s.act("edit", {
+      edit: {
+        dish_id: "D0001",
+        constraints: { min_spice: 3, max_total_paise: 40000 },
+      },
+    });
+    await s.act("preview");
+    await s.turn({ text });
+    const chat = await s.chat();
+    assert.equal(chat.state.limits.max_spice, 2);
+    assert.equal(chat.state.limits.min_spice, undefined);
+    assert.ok(chat.state.options.some((d) => d.dish_id === "D0013"));
+    assert.ok(chat.state.options.every((d) => d.spice_level <= 2));
+    await s.act("edit", {
+      edit: {
+        operation: "swap",
+        dish_id: "D0001",
+        replacement_dish_id: "D0013",
+      },
+    });
+    const c = await s.cart();
+    assert.deepEqual(c.constraints, { max_spice: 2, max_total_paise: 40000 });
+    assert.equal((await s.chat()).pending.quote.total_paise, 28600);
+    const denied = await s.turn({ text: "Swap D0013 for D0001." });
+    assert.ok(
+      denied.some(
+        (e) =>
+          e.event === "tool_failed" &&
+          e.data.error_code === "EXPLICIT_ACTION_REQUIRED",
+      ),
+    );
+    assert.deepEqual(await s.cart(), c);
+    assert.equal((await s.orders()).orders.length, 0);
+    assert.ok(
+      !(
+        "replace_spice_at_revision" in
+        model.seen[0].tools.find((tool) => tool.name === "add_to_cart")
+          .parametersJsonSchema.properties
+      ),
+    );
+  }
+});

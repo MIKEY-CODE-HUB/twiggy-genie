@@ -39,6 +39,11 @@ export const editInput = z.strictObject({
     .optional()
     .describe("Positive units, default 1 on add. Required for set."),
   replacement_dish_id: dishId.optional(),
+  replace_spice_at_revision: amount
+    .optional()
+    .describe(
+      "Only after an explicit spice change. On swap or first add to an empty cart, replace both spice bounds at this view_cart revision. Supply the new bounds in constraints.",
+    ),
   constraints: constraints
     .optional()
     .describe(

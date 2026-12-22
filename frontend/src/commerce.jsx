@@ -130,16 +130,51 @@ export function Receipt({ cart, dish, restaurant, extra, expand = false }) {
 
 export function Matches({ result, cart, send, limits, busy }) {
   const [count, more] = useState(2);
-  const quantity = limits.quantity ?? 1;
+  const change = limits.spice_edit;
+  const replacing =
+    change?.revision === cart.revision &&
+    cart.items.find((i) => i.dish_id === change.dish_id);
+  const quantity = replacing?.quantity ?? limits.quantity ?? 1;
+  // Project a swap by excluding the outgoing line. The review still comes from MCP.
+  if (replacing) {
+    const items = cart.items.filter((i) => i.dish_id !== replacing.dish_id);
+    cart = {
+      ...cart,
+      items,
+      total_paise: cart.total_paise - replacing.line_total_paise,
+      eta_minutes:
+        cart.travel_minutes +
+        Math.max(0, ...items.map((i) => i.details.prep_minutes)),
+      effective: { ...cart.effective, min_spice: 0, max_spice: 5 },
+    };
+    limits = { ...limits, quantity };
+  } else if (
+    change &&
+    !cart.items.length &&
+    change.revision === cart.revision
+  ) {
+    cart = {
+      ...cart,
+      effective: { ...cart.effective, min_spice: 0, max_spice: 5 },
+    };
+  }
   const rows = (
     result.restaurants?.map((r) => [r, r.matching_dish]) ??
     result.dishes.map((d) => [result.restaurant, d])
   ).filter(
-    ([, d]) => d.eligible && (!limits.usual_id || d.id === limits.usual_id),
+    ([, d]) =>
+      d.id !== replacing?.dish_id &&
+      d.eligible &&
+      (!limits.usual_id || d.id === limits.usual_id),
   );
   if (!rows.length) return null;
   return (
     <div className="matches">
+      {replacing && (
+        <strong>
+          Replace {quantity} × {replacing.name}
+        </strong>
+      )}
       {rows.slice(0, count).map(([r, d]) => {
         const blocked = checks(cart, d, r, limits).some(
           ([pass]) => pass === false,
@@ -186,14 +221,27 @@ export function Matches({ result, cart, send, limits, busy }) {
                   disabled={busy || blocked}
                   className="add"
                   aria-label={
-                    "Add " + (quantity > 1 ? quantity + " × " : "") + d.name
+                    (replacing ? "Swap for " : "Add ") +
+                    (quantity > 1 ? quantity + " × " : "") +
+                    d.name
                   }
                   onClick={() =>
-                    send({ type: "edit", edit: { dish_id: d.id, quantity } })
+                    send({
+                      type: "edit",
+                      edit: replacing
+                        ? {
+                            operation: "swap",
+                            dish_id: replacing.dish_id,
+                            replacement_dish_id: d.id,
+                            replace_spice_at_revision: change.revision,
+                          }
+                        : { dish_id: d.id, quantity },
+                    })
                   }
                 >
-                  <Plus size={14} />
-                  Add{quantity > 1 ? " " + quantity : ""}
+                  {!replacing && <Plus size={14} />}
+                  {replacing ? "Swap" : "Add"}
+                  {quantity > 1 ? " " + quantity : ""}
                 </button>
               </div>
             </div>

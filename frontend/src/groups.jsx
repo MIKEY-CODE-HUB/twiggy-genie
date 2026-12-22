@@ -187,9 +187,10 @@ export function Groups({ orders }) {
     return (
       <div className="group-stack">
         <p>
-          Order together at one restaurant. The organizer pays the simulated
-          total. Everyone shares the strictest diet and all declared exclusions.
-          Other seats can see these combined limits and your contributions.
+          The organizer sets the budget, receives delivery and covers the
+          simulated total. No real payment. Everyone shares the strictest diet
+          and all declared exclusions. Other seats can see these combined limits
+          and your contributions.
         </p>
         {alert}
         {code ? (
@@ -281,6 +282,10 @@ export function Groups({ orders }) {
                 ? "Exclude " + c.effective.allergens.map(human).join(", ")
                 : "No declared exclusions"}{" "}
               · 12 portions per seat
+            </p>
+            <p>
+              The organizer sets the budget and delivery point, approves the
+              order and covers the simulated total. No real payment.
             </p>
             {g.members.map((m) => (
               <div key={m.seat} className="group-seat">

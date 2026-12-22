@@ -10,6 +10,7 @@ import {
   remember,
   units,
   limitsFromText,
+  spicePreference,
   merge,
 } from "./planning.js";
 
@@ -17,6 +18,9 @@ import { isApproval } from "../../shared/approval.js";
 export { isApproval };
 
 const messages = {
+  CHOOSE_REPLACEMENT:
+    "Choose a replacement before reviewing the revised spice preference.",
+  CART_STALE: "The cart changed. Choose a replacement again.",
   UNKNOWN_DISH_REFERENCE:
     "Which menu item do you mean? Please choose a dish from the current menu.",
   DUPLICATE_MUTATION:
@@ -144,12 +148,23 @@ async function manual(ctx, action) {
       : "The simulated order is cancelled.";
   }
   if (type === "edit") {
+    const revision = action.edit.replace_spice_at_revision;
+    if (
+      revision !== undefined &&
+      (revision !== ctx.state.spice_edit?.revision ||
+        action.edit.dish_id !== ctx.state.spice_edit?.dish_id ||
+        !ctx.state.options?.some(
+          (o) => o.dish_id === action.edit.replacement_dish_id,
+        ))
+    )
+      return explain("CART_STALE");
     const args = planArgs(ctx, "add_to_cart", action.edit);
     const result = await dispatch(ctx, "add_to_cart", args, {
       explicit: true,
     });
     if (result.error) return explain(result.error);
     remember(ctx, "add_to_cart", result);
+    if (ctx.spiceSwapped) return review(ctx);
     if (result.violations.length)
       return "Cart updated. " + explain(result.violations[0]);
     return result.items.length
@@ -240,6 +255,14 @@ export async function executeTurn(ctx, input) {
   if (current.error)
     throw new ServiceError(502, explain(current.error), current.error);
   ctx.state.awaiting = null;
+  if (
+    ctx.state.spice_edit &&
+    ctx.state.spice_edit.revision !== current.revision
+  ) {
+    delete ctx.state.spice_edit;
+    ctx.state.limits = current.constraints;
+    ctx.state.options = [];
+  }
   if (action) return manual(ctx, action);
   if (!ctx.model)
     throw new ServiceError(
@@ -331,9 +354,13 @@ export async function executeTurn(ctx, input) {
           ".";
   }
   ctx.state.quantity = quantity ?? ctx.state.quantity ?? 1;
-  ctx.swapping = /\b(swap|replace|instead|badlo|ki jagah|ke badle)\b/i.test(
-    text,
-  );
+  const negated =
+    /\b(?:don['’]?t|do not|never|mat|nahi)\s*(?:swap|replace|change|badlo)|\b(?:swap|change|badal\w*)\s+mat\b/i.test(
+      text,
+    );
+  ctx.swapping =
+    !negated &&
+    /\b(swap|replace|instead|badlo|ki jagah|ke badle)\b/i.test(text);
   if (limitsFromText(text, {}).max_total_paise > ctx.profile.budget_paise) {
     return (
       "Your saved budget is " +
@@ -341,11 +368,40 @@ export async function executeTurn(ctx, input) {
       ". You can change it in Profile or ask for something within that amount."
     );
   }
-  ctx.state.limits = limitsFromText(text, ctx.state.limits ?? {});
+  const line =
+    current.items.length === 1
+      ? current.items[0]
+      : current.items.find((i) => text.toUpperCase().includes(i.dish_id));
+  const spice = spicePreference(text, line?.details.spice_level);
+  if (negated && spice)
+    return "I’ll keep the cart unchanged. What would you like to see?";
+  if (spice) {
+    if (current.items.length && !line) {
+      ctx.state.awaiting = "spice_item";
+      return ctx.hi
+        ? "Kis dish ka spice badalna hai?"
+        : "Which dish should I change the spice level for?";
+    }
+    if (line?.details.spice_level === 0 && /\bless spicy\b/i.test(text))
+      return "That dish is already at spice level 0. Would you like another dish?";
+    ctx.state.options = [];
+    ctx.state.spice_edit = {
+      revision: current.revision,
+      dish_id: line?.dish_id ?? null,
+      review: !!ctx.pending || !!ctx.state.spice_edit?.review,
+    };
+    if (line && /\b(?:make it mild|kam teekha chahiye)\b/i.test(text))
+      ctx.swapping = true;
+  }
+  ctx.state.limits = limitsFromText(text, ctx.state.limits ?? {}, spice);
   const answer = await plan(ctx, text);
   if (ctx.edited && ctx.cart.violations.length)
     return "Cart updated. " + explain(ctx.cart.violations[0]);
-  if (ctx.preview || (ctx.edited && ctx.pending && ctx.cart.items.length))
+  if (
+    ctx.spiceSwapped ||
+    ctx.preview ||
+    (ctx.edited && ctx.pending && ctx.cart.items.length)
+  )
     return review(ctx);
   if (ctx.failed === "BUDGET_EXCEEDED" && !ctx.edited)
     return alternatives(ctx, ctx.state.quantity, current.total_paise);

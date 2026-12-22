@@ -175,7 +175,7 @@ function Exchange({ run, cart, send, busy, limits, orders }) {
                 "Turn interrupted. Check your cart and orders."
               ))}
           </div>
-          {result && (
+          {result && !limits.superseded && (
             <Matches
               result={result}
               cart={cart}
@@ -224,6 +224,7 @@ function Composer({ busy, available, ask, send, reply }) {
         {available ? <Sparkles /> : <Search />}
         <textarea
           ref={field}
+          readOnly={busy}
           rows={1}
           aria-label={label}
           placeholder={
@@ -308,6 +309,8 @@ export function Chat({
               cart={cart}
               limits={{
                 ...chat.state.limits,
+                spice_edit: run === runs.at(-1) ? chat.state.spice_edit : null,
+                superseded: !!chat.state.spice_edit && run !== runs.at(-1),
                 quantity: run === runs.at(-1) ? chat.state.quantity : 1,
                 usual_id: run === runs.at(-1) ? chat.state.usual_id : null,
               }}

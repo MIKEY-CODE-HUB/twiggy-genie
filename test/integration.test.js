@@ -842,3 +842,52 @@ test("holdout: withdraw from a cart with multiple unsafe lines after an allergy 
   assert.deepEqual(empty.violations, []);
   assert.equal((await request("/api/orders", { token })).orders.length, 0);
 });
+
+test("spice revision is checked under lock and swaps never erase other limits", async (t) => {
+  const { token } = await account({ ...demo, budget: 1000 });
+  const client = await connect(t, token);
+  const edit = (args) => call(client, "add_to_cart", args);
+  const first = await edit({
+    dish_id: "D0001",
+    constraints: {
+      min_spice: 3,
+      allergens: ["gluten"],
+      max_total_paise: 70000,
+    },
+  });
+  const args = {
+    operation: "swap",
+    dish_id: "D0001",
+    replacement_dish_id: "D0013",
+    constraints: { max_spice: 2, allergens: [], max_total_paise: 90000 },
+  };
+  const next = await edit({ dish_id: "D0001" });
+  await toolError(
+    client,
+    "add_to_cart",
+    { ...args, replace_spice_at_revision: first.revision },
+    "CART_STALE",
+  );
+  await toolError(
+    client,
+    "add_to_cart",
+    {
+      ...args,
+      replace_spice_at_revision: next.revision,
+      replacement_dish_id: "D0003",
+    },
+    "ALLERGEN_VIOLATION",
+  );
+  assert.deepEqual(await call(client, "view_cart", {}), next);
+  const result = await edit({
+    ...args,
+    replace_spice_at_revision: next.revision,
+  });
+  assert.equal(result.revision, next.revision + 1);
+  assert.equal(result.items[0].quantity, 2);
+  assert.deepEqual(result.constraints, {
+    allergens: ["gluten"],
+    max_total_paise: 70000,
+    max_spice: 2,
+  });
+});

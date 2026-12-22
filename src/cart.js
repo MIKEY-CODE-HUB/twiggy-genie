@@ -91,6 +91,19 @@ function applyEdit(state, input) {
     invalid("Supply a constraints patch");
   if (patch && !["add", "constraints", "set", "swap"].includes(operation))
     invalid("Cannot attach restrictions to remove or clear");
+  if (input.replace_spice_at_revision !== undefined) {
+    if (
+      !(operation === "swap" || (operation === "add" && !quantities.size)) ||
+      (patch?.min_spice === undefined && patch?.max_spice === undefined)
+    )
+      invalid("Provide a new spice preference with a swap or first add");
+    if (input.replace_spice_at_revision !== (state.cart?.revision ?? 0))
+      conflict("CART_STALE", "The cart changed. Choose a replacement again.");
+    // Only these two preferences can be replaced. Other limits still intersect.
+    state.limits = { ...state.limits };
+    delete state.limits.min_spice;
+    delete state.limits.max_spice;
+  }
   if (patch)
     state.limits = mergeLimits(
       state.limits,

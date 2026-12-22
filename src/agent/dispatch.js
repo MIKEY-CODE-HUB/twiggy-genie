@@ -99,13 +99,17 @@ export async function connectTools(ctx, address, bearer) {
     delete input.$schema;
     const { ...output } = tool.outputSchema;
     delete output.$schema;
+    const parametersJsonSchema = schemaForGemini(input);
+    // Only the server can attach the revision from a user-directed spice edit.
+    if (tool.name === "add_to_cart")
+      delete parametersJsonSchema.properties.replace_spice_at_revision;
     ctx.tools.set(tool.name, {
       input: validate.compile(input),
       output: validate.compile(output),
       declaration: {
         name: tool.name,
         description: tool.description,
-        parametersJsonSchema: schemaForGemini(input),
+        parametersJsonSchema,
       },
     });
   }
@@ -142,7 +146,15 @@ export async function dispatch(ctx, name, args = {}, options = {}) {
     denied = "EXPLICIT_ACTION_REQUIRED";
   if (options.model && valid && name === "add_to_cart") {
     if (
+      options.forgedSpiceEdit ||
       args.operation === "constraints" ||
+      (args.replace_spice_at_revision !== undefined &&
+        (args.replace_spice_at_revision !== ctx.state.spice_edit?.revision ||
+          (args.operation === "swap" &&
+            (args.dish_id !== ctx.state.spice_edit?.dish_id ||
+              !ctx.state.options?.some(
+                (o) => o.dish_id === args.replacement_dish_id,
+              ))))) ||
       (args.operation === "remove" && !ctx.removing) ||
       (args.operation === "swap" && !ctx.swapping)
     )
@@ -156,6 +168,12 @@ export async function dispatch(ctx, name, args = {}, options = {}) {
       denied = "UNKNOWN_DISH_REFERENCE";
     if (ctx.changed?.has(args.dish_id)) denied = "DUPLICATE_MUTATION";
   }
+  if (
+    options.model &&
+    name === "preview_order" &&
+    ctx.state.spice_edit?.dish_id
+  )
+    denied = "CHOOSE_REPLACEMENT";
   if (options.model && ctx.failed && mutations.has(name))
     denied = "PRIOR_ACTION_FAILED";
   if (ctx.unknown && mutations.has(name)) denied = "OUTCOME_UNKNOWN";

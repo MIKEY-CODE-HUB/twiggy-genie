@@ -129,6 +129,12 @@ An edit starts with a map of current quantities and a copy of persisted restrict
 
 Only a valid edit replaces the saved lines and increments the revision. Failed edits roll back. See the [PostgreSQL locking reference](https://www.postgresql.org/docs/16/explicit-locking.html) for the row lock modes used here.
 
+### Changing a spice preference
+
+A new explicit preference supersedes both earlier spice bounds. “Spicy” starts at 3. “Mild” caps at 2. “Less spicy” caps below the selected dish. “Kam teekha” combines the relative decrease with the mild cap. The conversation retains the selected line and revision while the user chooses from the same restaurant. The search credits the outgoing line and divides the available amount by its quantity. The receipt uses the proposed replacement and remaining items.
+
+The Gemini declaration omits `replace_spice_at_revision`. A forged model argument is denied. For the selected replacement the planner attaches the revision to the real MCP edit. Under the profile lock the cart service compares revisions, replaces only spice and rechecks the entire proposed cart. If another tab edited it, the transaction fails. The swap moves all units and a new review still needs its own approval.
+
 ### Preview, consent and placement
 
 `Cart → OrderPreview → Order → OrderItem / OrderEvent` records each stage. Composite owner keys tie the quote to the correct cart and the purchase to that user's quote.

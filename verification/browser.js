@@ -25,6 +25,15 @@ const model = scripted(
   "Mysore Masala Dosa mil raha hai at Chaat Hub 1. Want to add one?",
   fn("add_to_cart", { dish_id: "D0001" }),
   "Check the cart.",
+  fn("get_menu", { restaurant_id: "R001", dish_name: "Mysore Masala Dosa" }),
+  fn("add_to_cart", { dish_id: "D0001", quantity: 2 }),
+  fn("preview_order"),
+  fn("get_menu", {
+    restaurant_id: "R001",
+    dish_name: "Idli Sambar (Regular)",
+    min_spice: 3,
+  }),
+  "Idli chalegi?",
 );
 const servers = [];
 async function serve(provider) {
@@ -266,6 +275,32 @@ try {
   await page.getByRole("button", { name: /picks · India time/ }).click();
   await page.locator(".exchange .dish").first().waitFor();
   await shot("moment");
+  await page.goto(base);
+  await visible("Suggestions for now");
+  await click("New chat");
+  await visible("Explore cuisines");
+  await send("Add two spicy dosas under ₹800 and preview.");
+  await button("Confirm simulated order").waitFor();
+  await send("Kam teekha chahiye.");
+  await page.reload();
+  const swap = button("Swap for 2 × Idli Sambar (Regular)").first();
+  await swap.waitFor();
+  assert.equal(await button("Confirm simulated order").count(), 0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await swap.scrollIntoViewIfNeeded();
+  assert.equal(await page.getByText(/3–2 requested/).count(), 0);
+  await page.locator(".matches .dish summary").first().click();
+  await visible("₹572 of ₹800 budget");
+  await shot("mild-swap");
+  await swap.click();
+  await button("Confirm simulated order").waitFor();
+  await visible("2 × Idli Sambar (Regular)");
+  assert.equal(await page.locator(".review .total strong").innerText(), "₹572");
+  await shot("mild-review");
+  assert.equal(await db.order.count(), 2);
+  console.log(
+    "PASS mobile spice replacement after reload, revised ₹572 review and no purchase",
+  );
   await checkGroups(browser, manual);
   assert.deepEqual(errors, []);
   console.log(
