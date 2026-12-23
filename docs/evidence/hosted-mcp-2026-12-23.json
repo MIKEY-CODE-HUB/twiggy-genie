@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-23T10:06:42.849Z",
+  "origin": "https://twiggy-genie-6ibw.onrender.com",
+  "expected_revision": "6f54cc13c7741b8cc6593e6d4a612c232802e2ff",
+  "command": "node scripts/smoke.js https://twiggy-genie-6ibw.onrender.com --check-expiry",
+  "exit_code": 0,
+  "status": "passed",
+  "protocol": "2025-11-25",
+  "server": {
+    "name": "twiggy-genie",
+    "version": "2.0.0"
+  },
+  "tools": [
+    "search_restaurants",
+    "get_menu",
+    "add_to_cart",
+    "view_cart",
+    "preview_order",
+    "place_order",
+    "track_order",
+    "cancel_order"
+  ],
+  "real_wall_clock_expiry": true,
+  "preview_ttl_seconds": 300,
+  "checks": [
+    "expected deployment revision",
+    "all eight tool schemas and calls",
+    "real catalogue and ETA",
+    "missing malformed unknown foreign stale expired reused confirmation denial",
+    "ordinary approval at exactly INR 2000",
+    "extra acknowledgement above INR 2000",
+    "bearer identity isolation",
+    "closed restaurant diet and allergen rejection",
+    "SSE reconnect",
+    "concurrent exactly-once placement",
+    "tracking and cancellation"
+  ],
+  "provider_generation_attempts": 0,
+  "provider_lookups": 0,
+  "scope": "Public HTTPS SDK and HTTP; not a physical browser, model benchmark or controlled restart",
+  "test_order_cleanup": "Three smoke-created simulated orders cancelled"
+}

@@ -6,7 +6,9 @@ Order from a React workspace in English or Hinglish. The Gemini agent connects t
 
 [Architecture and walkthrough](ARCHITECTURE.md) · [Original dataset README](data/official/README.md) · [Sample intents](data/official/intents.json)
 
-**22 December 2026 · Local acceptance passed. Public hosting is blocked.** The [Docker release](DEPLOYMENT.md), actual Gemini and two MCP clients passed local checks. [Measured results](EVALUATION.md) include 40 distinct official IDs, 34 latest strict passes across three revisions and six unresolved source conflicts. The hosted app and HTTPS MCP URLs are unavailable. The authorized Railway trial refused project creation. Physical microphone recognition, public acceptance, retention through January and three further genuine development dates remain open. No form has been submitted.
+**23 December 2026 · Public deployment available.** [Open Twiggy Genie](https://twiggy-genie-6ibw.onrender.com) · [Authenticated MCP endpoint](https://twiggy-genie-6ibw.onrender.com/mcp) · [Hosted acceptance ledger](docs/evidence/hosted-acceptance-2026-12-23.md). The checked application revision is `6f54cc13c7741b8cc6593e6d4a612c232802e2ff`, served by one Free Render Docker service with persistent Neon PostgreSQL. `/health` returns the deployed revision; Render's health-check path is `/health`. MCP requires a per-user bearer token; visiting the endpoint without one is not a valid test. See the token example below.
+
+The public menu-to-preview-to-Yes-to-Delivered journey was observed in an entrant-operated browser. A price-reference bug found during that journey was fixed: “₹272 wala Masala Dosa” no longer replaces a ₹500 budget with ₹272. The revised local suite passed **90/90 tests**, lint and a production build. [Official evaluation results](EVALUATION.md) remain historical: 34/40 latest strict passes across three revisions, with six source conflicts; they are not fresh hosted accuracy. Physical speech, the entrant's refresh check, remaining hosted browser/restart checks, provider capacity and retention through 31 January 2027 remain open. Genuine development dates cover 21–23 December (3/5). No submission form has been sent or locked.
 
 [Reviewer guide](SUBMISSION.md) · [Walkthrough](WALKTHROUGH.md) · [Requirements](REQUIREMENTS.md) · [Evaluation](EVALUATION.md) · [Resume work](DAILY_RUNBOOK.md)
 
@@ -303,7 +305,7 @@ curl -N -H "Authorization: Bearer $token" "$base/api/orders/$order_id/events"
 
 ## Hosting configuration
 
-[Deployment instructions](DEPLOYMENT.md) cover the [Free Docker Blueprint](render.yaml), an external persistent PostgreSQL database, exact host validation, checking the release revision, restart recovery and cold starts. No public service has been provisioned.
+[Deployment instructions](DEPLOYMENT.md) cover the [Free Docker Blueprint](render.yaml), persistent PostgreSQL, exact host validation, revision verification, restart recovery and cold starts. The [public app](https://twiggy-genie-6ibw.onrender.com) and authenticated `/mcp` are deployed. Free-service sleep, database capacity and model quotas still require operational monitoring; a successful test is not an uptime guarantee.
 
 See [the environment example](.env.example). `HOST` defaults to `127.0.0.1`. `ALLOWED_HOSTS` is a comma-separated list of exact hostnames without ports. `ALLOWED_ORIGINS` takes exact canonical HTTP or HTTPS origins without trailing slashes. Defaults are loopback hosts and local HTTP origins using `PORT`. Server clients may omit Origin. External MCP clients always need a bearer. CORS preflights accept GET, POST and PATCH with the explicitly listed headers in [http-policy.js](src/http-policy.js).
 
@@ -336,7 +338,7 @@ npm run test:browser
 | Check | Local outcome |
 | --- | --- |
 | Data, lint, build and migration status | Passed. 120 restaurants, 3,000 dishes, typed CSV/JSON parity, 40 intents, four migrations, two seed passes per test database |
-| Node suite | 88 passed, zero failed or skipped. Includes a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
+| Node suite | 90 passed, zero failed or skipped on 23 December at 6f54cc1. Includes the price-qualified selection regression, a test-only scripted provider, real local MCP and offline Google SDK transport fixtures |
 | Browser | Passed in Chrome at 1440×900 and 390×844. Signup, cookie scope, bad login, profile, menu, cart edits, reload, approval, second approval, live order updates, cancellation and history. Also tested manual ordering without a key and 360px keyboard, profile, long text and menu journeys in Chromium 159 and WebKit 27.2 |
 | Standalone MCP | `npm run smoke` passed all eight tools against the local release, including cross-user rejection, replay, actual expiry with `--check-expiry`, tracking, cancellation and terminal SSE closure |
 | Live Gemini | Passed pending review, two-dosa checkout and [revised spice checkout](docs/evidence/live-spice.png) on loopback. See [acceptance evidence](REQUIREMENTS.md). |

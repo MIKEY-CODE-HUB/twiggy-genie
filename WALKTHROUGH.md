@@ -1,6 +1,18 @@
 # Twiggy Genie walkthrough
 
-## Three-minute demonstration
+## Current hosted demonstration · 23 December
+
+[Open the public app](https://twiggy-genie-6ibw.onrender.com). The running application is `6f54cc1`. This shorter flow was observed in the entrant's browser; the historical spice demo below was verified locally. Check provider allowance before repeating natural-language turns. Use synthetic profiles and keep credentials out of captures.
+
+1. Set a vegetarian Bengaluru profile with a ₹500 budget and peanut exclusion. Ask for South Indian options within 35 minutes without ordering. Check actual returned eligibility rather than assuming a specific item remains available.
+2. In the observed catalogue, select D2101 Masala Dosa for ₹272 and request a preview without confirmation. Show that the saved ₹500 ceiling remains ₹500. Explain the price-reference parsing fix in planning.js and its regression test.
+3. Say “Make it two.” ₹544 exceeds ₹500; the edit must fail and leave one dish for ₹272. Never claim this denial tested a successful two-portion edit. Request a fresh review of the remaining single item.
+4. Only after showing that exact review, explicitly approve once. Show one simulated order, an empty cart and the persisted five-event timeline through Delivered. Default simulator steps are 30 seconds, so plan time or show clearly labeled historical evidence.
+5. Explain independently recorded public MCP checks: real five-minute quote expiry, foreign/stale/reused approval rejection, exact ₹2,000 threshold and concurrent exactly-once placement. API shared meals and preference memory passed; hosted two-browser groups and controlled restart remain pending.
+
+The entrant deferred physical speech, audible playback and their refresh/history check. Keep all three pending until performed. No new hosted official accuracy or provider cost was measured for this browser flow.
+
+## Historical three-minute local demonstration
 
 Start with the [review guide](SUBMISSION.md). Keep Tasks, Conversation, Tools and Network visible when useful. Mask authorization headers, cookies, environment files, join codes and provider continuation data. Use a synthetic vegetarian account in Bengaluru, peanut excluded and ₹1,200 budget. Use new conversations for independent scenarios.
 
@@ -66,7 +78,7 @@ For the milder wording variant use “Kam teekha chahiye” as the first sentenc
 
 ## AI assistance and limits
 
-AI coding assistance helped implement modules, write tests, diagnose errors and prepare these notes. Evidence comes from actual PostgreSQL rows, SDK results, browser interactions, stored tool events and Git history. Scripted test adapters are separate from real provider runs. Practice tracing one request and explaining why a rejected mutation leaves state unchanged. Be candid about the six failed official IDs, targeted retests across revisions, unavailable public host and device-dependent speech recognition. The solo entrant should review the code and rehearse the answers before presenting.
+AI coding assistance helped implement modules, write tests, diagnose errors and prepare these notes. Evidence comes from actual PostgreSQL rows, SDK results, browser interactions, stored tool events and Git history. Scripted test adapters are separate from real provider runs. Practice tracing one request and explaining why a rejected mutation leaves state unchanged. Be candid about the six failed official IDs, targeted retests across revisions, Free-host cold starts, unverified review-period capacity and device-dependent speech recognition. The solo entrant should review the code and rehearse the answers before presenting.
 
 ## Phone or laptop speech check
 

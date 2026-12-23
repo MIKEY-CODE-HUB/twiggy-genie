@@ -1,24 +1,24 @@
 # Completion ledger
 
-Local means the same-origin app with PostgreSQL and authenticated MCP on loopback. Live AI means Google generated responses. Hosted checks have their own column. The hosted column remains pending because public release is blocked by the Railway project creation refusal. Simulated orders only. Scores are weights supplied by the entrant, never awarded points.
+Local means the same-origin app with PostgreSQL and authenticated MCP on loopback. Live AI means Google generated responses. The hosted column records checks of application revision `6f54cc13c7741b8cc6593e6d4a612c232802e2ff` on 23 December; it does not inherit local passes. See the [hosted acceptance ledger](docs/evidence/hosted-acceptance-2026-12-23.md) for method, failures and remaining gates. Simulated orders only. Scores are entrant-supplied weights, never awarded points.
 
 | Requirement | Implementation and evidence | Local / live AI | Hosted |
 |---|---|---|---|
-| M1 · Auth/data 10 | src/auth.js, profiles.js, migrations, integration.test.js, checkout.test.js | All four diets and ownership in integration tests. Browser checks include address, budget, refresh and cookie scope | Pending |
-| M2 · Commerce 15 | catalogue.js, cart.js, checkout.js, simulator.js, checkout.test.js | Filters, ETA, complete-cart budget, withdrawal after invalidation, swaps and simulator recovery verified locally | Pending |
-| M3 · MCP 20 | mcp.js, scripts/smoke.js, integration.test.js | Real SDK, eight tools, expiring previews and two identities. Inspector CLI 2.20.0 listed eight and read R001 on loopback | Pending |
-| M4 · Agent 20 | src/agent, verification/live-browser.js | Real Gemini and MCP on loopback. [Negation, quantity, spice revision and fresh approval](docs/evidence/negation-browser.json) passed | Pending |
-| M5 · Guardrails 15 | policy.js, checkout.js, dispatch.js, turn.js, agent.test.js | Local malicious text, price/availability changes, exact ₹2,000 and above, concurrent placement and two live stale approval rejections | Pending |
-| M6 · Evals 10 | [Runner and scoring](EVALUATION.md) | All 40 unblocked on loopback across revisions. 34 strict passes, six source conflicts. 28 cases with Gemini in one 32-case run | Pending |
-| Engineering 10 | npm test, lint, build, migrations, README, ARCHITECTURE | Clean install, build, lint, 88 Node tests, 26 holdouts within that suite, both npm audits clean, isolated Docker release and restart | Pending |
-| G1 | routes.js NDJSON, planning.js, chat.jsx | Local stream and real tool activity | Pending |
-| G2 | memory.js, agent.test.js | Local tests cover delivered-only personal history, another user, profile changes and rechecking the budget | Pending |
-| G3 | order-stream.js and order timeline | Live browser SSE on loopback | Pending |
-| Speech input/output | [Controls](docs/evidence/voice.png), voice.jsx, verification/voice.js | Implemented. Synthesis completed, synthetic transcript, denial, late callbacks, Stop and text fallback passed. Actual recognizer returned unavailable | Pending |
-| Hinglish | planning.js, turn.js | Live add, preview and milder replacement. Local holdouts passed for mixed-language swaps, mild spice, limits, quantity, removal, yes versus edits, tracking and cancellation. No accuracy estimate. | Pending |
-| Shared link | src/groups.js, shared checkout, test/groups.test.js | Verified locally. Chrome and WebKit contexts, actual clipboard link, different accounts, separate D0001 contributions, ₹686 organizer approval, empty personal carts, guest privacy, cancellation. See verification/groups.js | Pending |
-| Context | IST preference in shared/moments.js and agent/turn.js | All five windows and constrained real MCP tested. Browser capture in docs/evidence/moment.png | Pending |
-| Review | [Reviewer guide](SUBMISSION.md), [walkthrough](WALKTHROUGH.md), [daily runbook](DAILY_RUNBOOK.md) | [Docker tested](DEPLOYMENT.md). Public hosting blocked by expired trial. Rehearsal pending. Two of five dates | Pending |
+| M1 · Auth/data 10 | src/auth.js, profiles.js, browser.js, integration and checkout tests | All four diets and ownership in local tests; browser address, refresh and cookie scope checked locally | HTTP signup/login, invalid password, duplicate account, Secure/HttpOnly/Strict cookie, anonymous denial and wrong-Origin rejection passed. Entrant refresh check deferred |
+| M2 · Commerce 15 | catalogue.js, cart.js, checkout.js, simulator.js | Filters, ETA, complete-cart budget, swaps and restart recovery checked locally | API checkout and five-event delivery passed; entrant browser shows ₹272 personal order through Delivered. Controlled hosted restart pending |
+| M3 · MCP 20 | mcp.js, scripts/smoke.js | Real SDK and Inspector CLI 2.20.0 on loopback | All eight tools and schemas, two identities, real five-minute expiry, foreign/stale/reused confirmations, SSE reconnect and concurrency passed through public HTTPS |
+| M4 · Agent 20 | src/agent, verification/live-browser.js, test/agent.test.js | Real Gemini negation, quantity, spice revision and fresh approval on loopback; 23 Dec price-reference regression added | Entrant-operated Hinglish menu, add, preview, ₹500 limit preserved after ₹272 price reference, ₹544 edit denied, fresh review and explicit Yes observed. No new hosted natural-language benchmark |
+| M5 · Guardrails 15 | policy.js, checkout.js, dispatch.js, turn.js | Malicious text, repricing, closure, stale choices and rollback locally | API diet/allergen/closed/budget, exact ₹2,000 versus extra acknowledgement, stale/foreign/replay/expiry and exactly-once placement passed. Hosted model injection scenario not retested |
+| M6 · Evals 10 | [Runner and scoring](EVALUATION.md) | 40 IDs covered historically across revisions: 34 strict passes, six source conflicts; one 32-case run included 28 Gemini-assisted cases | No fresh metered hosted official sweep. Historical scores remain unchanged |
+| Engineering 10 | npm test, lint, build, migrations, deployment docs | 90/90 Node tests, lint and production build on 23 Dec; earlier audits and Docker/restart records retained | HTTPS revision matched control plane; Free Render Singapore service and saved /health setting verified; configuration redeploy Live. Capacity, retention and controlled restart pending |
+| G1 | routes.js NDJSON, planning.js, chat.jsx | Stream and real tool activity locally | Structured action NDJSON and real tool outcomes passed over HTTPS. Browser token-stream timing not measured separately |
+| G2 | memory.js, test/agent.test.js | Delivered-only history and profile changes locally | Two delivered personal orders produce a revalidated usual suggestion; empty/foreign history and lowered budget refuse; suggestion creates no order |
+| G3 | order-stream.js and timeline | Browser SSE on loopback | SDK stream/reconnect passed; entrant browser displayed all five ordered statuses through Delivered |
+| Speech input/output | voice.jsx, verification/voice.js | Synthetic transcript, cancellation, denial and text fallback; synthesis callbacks completed; recognizer unavailable in earlier check | Physical microphone and audible playback deferred by entrant; pending |
+| Hinglish | planning.js, turn.js | Mixed-language edits, swaps, limits and approvals in holdouts and real local runs | Entrant browser journey observed; no general accuracy estimate |
+| Shared link | groups.js, test/groups.test.js, verification/groups.js | Two-session Chrome/WebKit and local privacy/approval tests | API invite revocation, aggregate restrictions, separate contributions, stale review, member privacy, organizer-only ₹686 approval/cancellation and replay rejection passed. Two-browser hosted UI pending |
+| Context | shared/moments.js, agent/turn.js | Five IST windows and constrained MCP tested locally | Current IST moment action returned eligible real MCP suggestions without cart/order mutation; other time windows not hosted-tested |
+| Review | [Guide](SUBMISSION.md), [walkthrough](WALKTHROUGH.md), [runbook](DAILY_RUNBOOK.md) | Rehearsal pending; genuine work on 21–23 December (3/5 dates) | Public app and authenticated MCP available. Review-period capacity and final link checks pending |
 
 Bonus up to 30, project capped at 100. Dashboard weighting is 50% project and 50% walkthrough.
 
@@ -30,7 +30,7 @@ Bonus up to 30, project capped at 100. Dashboard weighting is 50% project and 50
 - The cart regression excludes gluten after adding D0003 and D0004. Removing D0003 succeeds, D0004 remains flagged and checkout is blocked. Tests also cover a reduced ceiling, closed restaurant, invalid increases, rollback and group withdrawal.
 - [Evaluation tests](test/evaluation.test.js) cover a grounded refusal, suggested alternative, explicitly chosen alternative and rejection of unrelated or unsafe substitutions. [Results](EVALUATION.md) retain all original attempts.
 - The release keeps Prisma CLI for migrations. A [scoped mysql2 update](DEPLOYMENT.md) resolved two high entries from one advisory. Runtime version 3.25.0 was verified inside the image.
-- Hosting is still blocked by the expired Railway trial. Local-only testing cannot establish working HTTPS, hardware microphone input or service retention. See [next acceptance steps](DAILY_RUNBOOK.md).
+- On 22 December the expired Railway trial blocked hosting. Free Render and Neon resolved that deployment blocker on 23 December; see the separate hosted ledger. Hardware speech and review-period capacity remain open. See [next acceptance steps](DAILY_RUNBOOK.md).
 
 ### Real negation and checkout on loopback
 

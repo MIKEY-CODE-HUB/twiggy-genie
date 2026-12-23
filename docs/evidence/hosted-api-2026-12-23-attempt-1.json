@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-12-23T09:59:08.855Z",
+  "origin": "https://twiggy-genie-6ibw.onrender.com",
+  "expected_revision": "6f54cc13c7741b8cc6593e6d4a612c232802e2ff",
+  "evidence_type": "independent hosted HTTP and authenticated MCP-backed actions",
+  "physical_browser_or_microphone_test": false,
+  "generation_limit_per_turn": 0,
+  "provider_generation_attempts": 0,
+  "checks": [
+    {
+      "name": "HTTPS health and deployed revision",
+      "status": "passed",
+      "elapsed_ms": 5122
+    },
+    {
+      "name": "empty memory does not invent a usual or create an order",
+      "status": "passed",
+      "elapsed_ms": 9597
+    },
+    {
+      "name": "two separately approved personal orders with no premature purchase",
+      "status": "passed",
+      "elapsed_ms": 28234
+    },
+    {
+      "name": "aggregate group restrictions, ownership and member privacy",
+      "status": "passed",
+      "elapsed_ms": 2388
+    }
+  ],
+  "shared_meal": {
+    "created": true
+  },
+  "status": "failed",
+  "failure": {
+    "name": "AssertionError",
+    "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 68600\n"
+  },
+  "finished_at": "2026-12-23T10:00:00.366Z"
+}

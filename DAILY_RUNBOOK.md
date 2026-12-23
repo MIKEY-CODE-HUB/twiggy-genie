@@ -20,20 +20,20 @@ for zone in Asia/Kolkata UTC; do
 done
 ```
 
-The reviewed db455758c29b00ffc51c68e1dc0389d955771a66 had 26 commits dated 21 Dec 2026. The audit fixes and measurements are dated 22 Dec 2026. Both the author and committer date sets contain those same two dates in IST (UTC+05:30) and UTC. **2/5 genuine development dates, three still needed.** Count the local calendar days actually worked. Keep the UTC check to expose any midnight differences. A push date adds no development day. Retain immutable history, inspect each diff, test first, stage explicit paths, push each milestone normally and compare HEAD to the GitHub main SHA. No automatic future runs.
+The reviewed db455758c29b00ffc51c68e1dc0389d955771a66 had 26 commits dated 21 Dec 2026. The audit fixes and measurements are dated 22 Dec 2026. The 23 December price-reference fix adds a third genuine date; commit 6f54cc1 has matching author and committer timestamps on 23 December in IST and UTC. **3/5 genuine development dates, two still needed.** Count the local calendar days actually worked. Keep the UTC check to expose any midnight differences. A push date adds no development day. Retain immutable history, inspect each diff, test first, stage explicit paths, push each milestone normally and compare HEAD to the GitHub main SHA. No automatic future runs.
 
 Use the following windows for real work as needed. Adapt to the latest ledger.
 
 - 21 Dec · live checkout, implementation and local acceptance.
 - 22 Dec · audit fixes, official follow-up, failure analysis, fresh retests, live spice checkout and Docker release checks completed locally.
-- 23 Dec · independent microphone, browser and group usability checks.
+- 23 Dec · public Render/Neon deployment, price-reference budget fix, 90 local tests, HTTPS MCP expiry and API acceptance completed. Physical speech and entrant refresh deferred.
 - 24 Dec · hosted reliability, expiry, security and remote client tests.
 - 25 Dec · fresh release acceptance and walkthrough rehearsal.
 - 26 Dec · operational deadline and necessary release fixes. Dashboard says 27 Dec, rules say 26 Dec per entrant. Leave submission to the entrant.
 
 ## Current handoff
 
-On 22 Dec the latest local results cover 40 distinct supplied IDs. No public deployment. The earlier quota interruption and later provider availability error are recorded. Model availability at the next session is unknown. See [requirements](REQUIREMENTS.md), [evaluation](EVALUATION.md) and [hosting](DEPLOYMENT.md).
+On 23 Dec the [public app](https://twiggy-genie-6ibw.onrender.com) and authenticated `/mcp` serve application revision `6f54cc13c7741b8cc6593e6d4a612c232802e2ff`. Render Free/Singapore, persisted `/health`, the configuration redeploy and the public revision were checked. The [hosted ledger](docs/evidence/hosted-acceptance-2026-12-23.md) separates independent HTTP/MCP tests from entrant browser observations. Historical M6 still covers 40 supplied IDs across revisions. Physical speech, entrant refresh, two-browser hosted groups, controlled restart, capacity and retention remain pending. See [requirements](REQUIREMENTS.md), [evaluation](EVALUATION.md) and [hosting](DEPLOYMENT.md).
 
 | Pushed main milestone | Evidence |
 |---|---|
@@ -72,6 +72,8 @@ The 21 December reviewer package ended at db45575. The next milestones were deve
 | 2212a27 | Later exclusions survive withdrawals and quantity changes, replacement cards survive a cart read |
 | b7c4804 | Voice cancellation and fallback checks, [88 automated checks and Docker revision verification](docs/evidence/local-acceptance.json) |
 
+The 23 December milestone `6f54cc1` fixes quoted dish prices being misread as budgets and passed 90/90 tests, lint and build. Its public deployment and later health configuration were verified independently. Hosted evidence and reviewer notes are committed separately without changing that running application revision.
+
 Identify the latest reviewer notes with git log -1 -- SUBMISSION.md. Each listed SHA was separately pushed and compared with GitHub main. One calendar day is still one day even with many milestones. Check both date lists above on each fresh invocation and explain any UTC versus IST rollover before updating the ledger.
 
 ### Fresh verification
@@ -105,17 +107,19 @@ node scripts/eval/report.js docs/evidence/official docs/evidence/follow-up docs/
 | 22 Dec · official follow-up and three retests | 84 + 10 | 0 |
 | 22 Dec · three live browser attempts | 1 + 6 + 6 | 0 |
 | 22 Dec · [negation, revision and checkout](docs/evidence/negation-browser.json) | 9 | 0 |
-| Total recorded | 179 | 7 |
+| Historical recorded subtotal before entrant hosted testing | 179 | 7 |
+| 23 Dec · entrant-operated hosted natural-language journey | Unmetered; must reconcile account activity | Unknown |
+| 23 Dec · independent HTTPS MCP smoke and deterministic API checks, including both harness attempts | 0 | 0 |
 
 The last reservation was ten from the previous 177 total, subject to a task ceiling of 24 additional requests. Nine requests were observed, all metered, and the unused slot was released. No outstanding reservation. This task used 9/24. Provider account activity outside this project's evidence is unknown.
 
-Budget conservatively against the shared 240 ceiling. Counting lookups too leaves **at most 54 further requests** before any unrecorded usage or stricter provider limit. This bookkeeping gives no assurance of available quota or free usage. The app's per-process hourly rate limit is independent. The browser and official runs have their own caps. Do not create a new directory, process or key to reset accounting. Check whether any other usage has occurred. Reserve the full next bound and subtract actual attempts including failures. Do not start another unrestricted campaign.
+Budget conservatively against the shared 240 ceiling. The historical ledger left **at most 54 further requests before the unmetered 23 December entrant journey**; that upper bound must now be reduced by those unknown attempts and any other usage or stricter provider limit. Do not treat 54 as a current balance. This bookkeeping gives no assurance of available quota or free usage. The app's per-process hourly rate limit is independent. The browser and official runs have their own caps. Do not create a new directory, process or key to reset accounting. Check whether any other usage has occurred. Reserve the full next bound and subtract actual attempts including failures. Do not start another unrestricted campaign.
 
 On capacity or access failure, stop and preserve completed outcomes. For a genuinely interrupted run use the original code, same options and a private checkpoint copy with --resume. Keep each new revision and target separate. The [published checkpoints](EVALUATION.md) already cover every ID. Only run new cases for a concrete regression or an authorized hosted check. Skip the two zero-generation driver checks when scoring. Never count holdouts as official cases.
 
 ### Acceptance work still open
 
-1. Connect authorized free Render and Neon workspaces or restore an active no-cost Railway workspace. Check the [deployment instructions](DEPLOYMENT.md) and retention through 31 January 2027. Project creation on the connected Railway trial was refused. No billing changes. Set host secrets through the host's secret manager. Keep JWT_SECRET stable. Follow [release and hosted acceptance](DEPLOYMENT.md) and record the public URLs, version, TLS, proxy, restart and remote-client observations.
-2. On the secure origin, use two independent browser sessions for the shared link. Test speech on a physical device. Verify a spoken yes remains editable, requires Send, and cannot skip a second approval. Check both permission denial and working audio playback. Use only synthetic accounts for captures.
-3. Repeat a bounded real model check on the authorized origin within the ledger. Keep any hosted evaluation separate. Document any provider or infrastructure failures. Do not submit a local screenshot as hosted acceptance.
+1. Deployment and `/health` configuration are complete on Free Render with Neon. Verify remaining host/database/model allowances and retention through 31 January 2027, credential hygiene and the real proxy topology. Keep JWT_SECRET stable; use secret managers for changes. Perform the controlled hosted restart check with synthetic data; do not infer restart recovery from an unrelated deployment.
+2. API shared meals, privacy, organizer approval, delivered memory and time-based suggestions passed; two independent hosted browser sessions still need a shared-link UI check. The entrant deferred their refresh/history and physical speech checks; retain those as pending. Test speech on a physical device when available. Verify a spoken yes remains editable, requires Send, and cannot skip a second approval. Check both permission denial and working audio playback. Use only synthetic accounts for captures.
+3. Reconcile unmetered manual provider activity first. Only then repeat a bounded real model check on the authorized origin within confirmed allowance. Keep any hosted evaluation separate. Document any provider or infrastructure failures. Do not submit a local screenshot as hosted acceptance.
 4. Rehearse [the walkthrough](WALKTHROUGH.md), address newly observed failures, recheck both date sets, Git status, published SHA and link lifetime. Target 25 Dec and treat 26 Dec as the operational deadline. Leave submission and locking to the entrant.
