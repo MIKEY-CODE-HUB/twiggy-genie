@@ -127,14 +127,16 @@ export function limitsFromText(text, previous, spice = spicePreference(text)) {
   const colloquial = text
     .replace(/(?<=\d),(?=\d)/g, "")
     .match(
-      /(?:₹|rs\.?\s*)?(\d{1,7})\s*(?:rupees?|rupaye|rupay|rs\.?)?\s*(?:ke (?:andar|neeche)|se kam|tak)\b/i,
+      /(?:₹|rs\.?\s*)?(\d{1,7})\s*(?:rupees?|rupaye|rupay|rs\.?)?\s*(?:ke (?:andar|neeche)|se kam|tak|(?:ka\s+)?budget|max(?:imum)?|limit)\b/i,
     );
+  // A quoted dish price ("₹272 wala dosa") identifies an item, not a new
+  // spending limit. Require a budget cue before tightening persisted limits.
   const budget =
     colloquial ??
     text
       .replace(/(?<=\d),(?=\d)/g, "")
       .match(
-        /(?:under|within|below|budget(?: of)?|₹|rs\.?|maximum)\s*₹?\s*(\d{1,7})(?!\d|\s*(?:minutes?|mins?))/i,
+        /\b(?:under|within|below|budget(?:\s+(?:of|is|at))?|maximum|up to|at most|no more than)\s*:?\s*(?:₹|rs\.?|inr)?\s*(\d{1,7})(?!\d|\s*(?:minutes?|mins?))/i,
       );
   const eta = text.match(/(\d{1,4})\s*(?:min(?:ute)?s?\b)/i);
   if (budget) input.max_total_paise = Number(budget[1]) * 100;

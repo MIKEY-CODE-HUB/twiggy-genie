@@ -1382,6 +1382,75 @@ test("explicit diet, allergen and spending limits survive incomplete model argum
   assert.deepEqual((await s.cart()).items, fresh.quote.cart.items);
 });
 
+test("quoted dish prices preserve the spending limit while explicit budget requests still tighten it", () => {
+  const previous = {
+    max_total_paise: 50000,
+    max_eta_minutes: 35,
+    diet: "veg",
+    allergens: ["peanut"],
+  };
+  for (const text of [
+    "₹272 wala Masala Dosa (D2101) ek cart mein add karo aur final order preview dikhao. Abhi order confirm mat karna.",
+    "Add the Rs. 272 Masala Dosa to my cart.",
+    "The dosa costs ₹272. Please add one.",
+    "Swap it for the ₹341 Medu Vada.",
+    "Add the ₹800 dish.",
+  ])
+    assert.deepEqual(limitsFromText(text, previous), previous, text);
+  for (const text of [
+    "Something under ₹300 within 35 minutes.",
+    "Budget is ₹300.",
+    "Mera ₹300 ka budget hai.",
+    "₹300 ke andar chahiye.",
+    "300 rupaye tak.",
+    "Spend at most Rs. 300.",
+    "No more than INR 300.",
+    "A ₹272 dosa, but keep the budget at ₹300.",
+  ])
+    assert.equal(limitsFromText(text, previous).max_total_paise, 30000, text);
+  assert.equal(
+    limitsFromText("Budget ₹1,500", previous).max_total_paise,
+    50000,
+  );
+  assert.equal(
+    limitsFromText("Within 30 minutes.", {}).max_total_paise,
+    undefined,
+  );
+});
+
+test("a price-qualified dish selection keeps the original cart budget through preview and quantity edits", async (t) => {
+  const s = await suite(
+    t,
+    scripted(
+      fn("search_restaurants", {}),
+      "Choose a suitable option.",
+      fn("add_to_cart", { dish_id: "D2101" }),
+      fn("preview_order"),
+    ),
+    500,
+  );
+  await s.turn({
+    text: "Bengaluru mein ₹500 ke andar vegetarian, peanut-free South Indian food chahiye, jo 35 minutes mein aa sake. Pehle suitable options dikhao; abhi order mat karna.",
+  });
+  await s.turn({
+    text: "₹272 wala Masala Dosa (D2101) ek cart mein add karo aur final order preview dikhao. Abhi order confirm mat karna.",
+  });
+  const quote = (await s.chat()).pending.quote;
+  assert.equal(quote.total_paise, 27200);
+  assert.equal(quote.cart.items[0].quantity, 1);
+  assert.equal(quote.cart.constraints.max_total_paise, 50000);
+  assert.equal(quote.cart.constraints.max_eta_minutes, 35);
+  assert.equal((await s.chat()).state.limits.max_total_paise, 50000);
+  assert.equal((await s.orders()).orders.length, 0);
+  const refused = await s.turn({ text: "Make it two." });
+  assert.match(refused.at(-1).data.text, /spending limit|budget/i);
+  const cart = await s.cart();
+  assert.equal(cart.total_paise, 27200);
+  assert.equal(cart.items[0].quantity, 1);
+  assert.equal(cart.constraints.max_total_paise, 50000);
+  assert.equal((await s.orders()).orders.length, 0);
+});
+
 test("a pending mild replacement cannot re-preview the spicy cart or silently pick a substitute", async (t) => {
   const s = await suite(
     t,
