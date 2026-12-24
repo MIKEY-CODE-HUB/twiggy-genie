@@ -29,7 +29,11 @@ import { evaluation, profilePatch, updateProfile } from "./profiles.js";
 import { getMenu, searchRestaurants } from "./catalogue.js";
 import { menuInput, searchInput } from "./catalogue-schemas.js";
 import { handleMcp } from "./mcp.js";
-import { installOAuth, requireMcpUser } from "./oauth.js";
+import {
+  installOAuth,
+  requireMcpUser,
+  auditOAuthRegistration,
+} from "./oauth.js";
 import { ServiceError } from "./errors.js";
 
 function jsonRoute(schema, handler, status = 200) {
@@ -67,6 +71,7 @@ function limiter(limit) {
 export function createApp(settings = config, options = {}) {
   const app = express();
   app.disable("x-powered-by");
+  if (settings.OAUTH_ISSUER) app.use(auditOAuthRegistration);
   configureHttp(app, settings);
   app.use(express.json({ limit: "64kb", inflate: false }));
   app.get("/health", async (_req, res) => {

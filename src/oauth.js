@@ -3,6 +3,7 @@ import express from "express";
 import { EncryptJWT, jwtDecrypt } from "jose";
 import { z } from "zod";
 import { mcpAuthRouter } from "@modelcontextprotocol/sdk/server/auth/router.js";
+import { OAuthClientMetadataSchema } from "@modelcontextprotocol/sdk/shared/auth.js";
 import {
   InvalidClientMetadataError,
   InvalidGrantError,
@@ -71,6 +72,59 @@ function validRedirect(value) {
     return false;
   }
 }
+
+export function auditOAuthRegistration(req, res, next) {
+  if (req.method === "POST" && req.path === "/register") {
+    res.once("finish", () => {
+      const body = req.body;
+      const parsed = OAuthClientMetadataSchema.safeParse(body);
+      const method = body?.token_endpoint_auth_method;
+      const methods = ["none", "client_secret_post", "client_secret_basic"];
+      // Operational diagnostics deliberately exclude values, identifiers,
+      // callback URLs, names, credentials, tokens and response bodies.
+      console.info(
+        JSON.stringify({
+          event: "oauth_registration",
+          status: res.statusCode,
+          origin_present: req.get("origin") !== undefined,
+          authentication:
+            method === undefined
+              ? "omitted"
+              : methods.includes(method)
+                ? method
+                : "other",
+          redirect_count: Array.isArray(body?.redirect_uris)
+            ? body.redirect_uris.length
+            : null,
+          invalid_redirect_count: Array.isArray(body?.redirect_uris)
+            ? body.redirect_uris.filter((uri) => !validRedirect(uri)).length
+            : null,
+          metadata_valid: parsed.success,
+          invalid_fields: parsed.success
+            ? []
+            : parsed.error.issues
+                .map((issue) => issue.path.join("."))
+                .slice(0, 12),
+          scope_supported:
+            typeof body?.scope === "string"
+              ? body.scope
+                  .split(" ")
+                  .every((scope) => allScopes.includes(scope))
+              : body?.scope === undefined,
+          grants_supported: Array.isArray(body?.grant_types)
+            ? body.grant_types.every((v) =>
+                ["authorization_code", "refresh_token"].includes(v),
+              )
+            : null,
+          responses_supported: Array.isArray(body?.response_types)
+            ? body.response_types.every((v) => v === "code")
+            : null,
+        }),
+      );
+    });
+  }
+  next();
+}
 async function getClient(id) {
   const row = await db.oAuthClient.findUnique({ where: { id } });
   if (!row) return undefined;
@@ -80,6 +134,13 @@ async function getClient(id) {
   return { ...row.metadata, ...(secret ? { client_secret: secret } : {}) };
 }
 async function registerClient(client) {
+  // The SDK creates a confidential secret when a method is omitted. Return
+  // our actual supported method explicitly, so clients do not infer Basic.
+  client = {
+    ...client,
+    token_endpoint_auth_method:
+      client.token_endpoint_auth_method ?? "client_secret_post",
+  };
   if (
     client.redirect_uris.length < 1 ||
     client.redirect_uris.length > 5 ||
@@ -386,10 +447,12 @@ function consentPolicy(res, row) {
   const destination = new URL(row.parameters.redirectUri).origin;
   res.set(
     "Content-Security-Policy",
-    res.get("Content-Security-Policy").replace(
-      "form-action 'self';",
-      "form-action 'self' " + destination + ";",
-    ),
+    res
+      .get("Content-Security-Policy")
+      .replace(
+        "form-action 'self';",
+        "form-action 'self' " + destination + ";",
+      ),
   );
 }
 

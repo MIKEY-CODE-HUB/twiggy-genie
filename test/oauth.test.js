@@ -471,6 +471,19 @@ test("OAuth confidential clients store encrypted secrets and enforce them at exc
   await refresh(c, issued.refresh_token, {}, 400);
 });
 
+test("OAuth registration explicitly resolves an omitted authentication method to secret POST", async () => {
+  const c = await client({ token_endpoint_auth_method: undefined });
+  assert.equal(c.token_endpoint_auth_method, "client_secret_post");
+  assert.equal(typeof c.client_secret, "string");
+  const flow = await approved(c);
+  assert.equal(
+    (await token(flow, { client_secret: "wrong" }, 400)).error,
+    "invalid_client",
+  );
+  const issued = await token(flow);
+  assert.ok(issued.access_token);
+});
+
 test("OAuth tokens, consent and codes expire; access reloads current profile restrictions", async (t) => {
   const flow = await approved();
   await db.oAuthCode.update({
