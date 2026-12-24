@@ -22,7 +22,7 @@ const report = {
   checks: [],
 };
 const callback = "https://client.example.test/twiggy-acceptance";
-let info, tokens, verifier, authorization, legacy, sdk, placed;
+let info, tokens, verifier, authorization, legacy, sdk, placed, requestStage;
 async function send(path, body, status = 200, headers = {}) {
   const url = new URL(path, base);
   assert.equal(
@@ -30,6 +30,7 @@ async function send(path, body, status = 200, headers = {}) {
     base,
     "Only this application receives test requests",
   );
+  requestStage = { path: url.pathname.startsWith("/oauth/consent/") ? "/oauth/consent/:id" : url.pathname, expected_status: status };
   const response = await fetch(url, {
     method: body === undefined ? "GET" : "POST",
     headers: {
@@ -52,6 +53,7 @@ async function send(path, body, status = 200, headers = {}) {
     redirect: "manual",
     signal: AbortSignal.timeout(90000),
   });
+  requestStage.received_status = response.status;
   assert.equal(response.status, status, url.pathname + " HTTP status");
   return response;
 }
@@ -74,6 +76,7 @@ async function tool(name, args = {}) {
 try {
   const health = await send("/health");
   assert.equal(health.headers.get("x-twiggy-revision"), revision);
+  assert.equal(health.headers.get("referrer-policy"), "no-referrer");
   const discovery = await send("/mcp", undefined, 401);
   assert.ok(
     discovery.headers
@@ -138,6 +141,7 @@ try {
   const session = cookie.split(";")[0];
   const path = redirect.headers.get("location");
   const page = await send(path, undefined, 200, { Cookie: session });
+  assert.equal(page.headers.get("referrer-policy"), "same-origin");
   assert.match(await page.text(), /Sign in and allow connection/);
   const consent = await send(
     path,
@@ -251,7 +255,7 @@ try {
 } catch (error) {
   report.status = "failed";
   // Error messages may contain an OAuth redirect or a token. Keep only the type.
-  report.failure = { name: error.name };
+  report.failure = { name: error.name, request: requestStage };
   process.exitCode = 1;
 } finally {
   if (sdk && placed) {

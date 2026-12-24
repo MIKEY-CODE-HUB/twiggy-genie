@@ -1,6 +1,6 @@
 # Native ChatGPT MCP acceptance · 24 December 2026
 
-Status: native registration passed; account connection and native tool journey remain blocked. This record separates actual ChatGPT UI behavior from the earlier public SDK pass.
+Status: native registration and corrected browser form callback passed; account authorization and native tool journey remain pending. This record separates actual ChatGPT UI behavior from the earlier public SDK pass.
 
 ## Observed first attempt
 
@@ -41,3 +41,15 @@ A later secure native sign-in returned HTTP 403 `ORIGIN_DENIED`. A credential-fr
 The consent HTML inherited `Referrer-Policy: no-referrer`. The Fetch Standard's [append a request Origin header algorithm](https://fetch.spec.whatwg.org/#append-a-request-origin-header) sets a non-CORS form POST's serialized Origin to `null` under this policy. The server correctly rejected that opaque origin. The correction sets `Referrer-Policy: same-origin` only on validated consent HTML and its form responses, preserving the browser's origin for the same-origin POST and suppressing Referer on the external callback. General API responses keep `no-referrer`. Origin allowlists, required exact issuer Origin, browser-bound nonce, CSRF, PKCE and expiry checks are unchanged; no null or wildcard origin is allowed.
 
 The targeted OAuth plus HTTP-policy suites passed 14/14 with zero failures/skips, including rejected null/missing/foreign Origin, wrong CSRF, response header isolation and password-error form policy. Native post-deployment sign-in and checkout acceptance are still pending at this checkpoint.
+
+## Deployed Origin fix and actual browser check
+
+Origin correction `1a3f7272e614cd1d56c6fa31f62965bb217e0107` was observed Live on the existing Free Render service, deployment `dep-dcmivgm8bjmc738ehejg` (1m10s). Startup verified all migrations, 120 restaurants and 3000 dishes. Public `/health` independently returned the exact revision and retained global `Referrer-Policy: no-referrer`. All three published runtime/test/evidence blobs were verified against local bytes. Lint and production build passed; Vite build took 5.10 seconds.
+
+The first post-deployment secure authentication request lost its transport after a prolonged wait; its authentication outcome is unknown. A fresh canonical ChatGPT plugin page still displayed Connect. No native account or order success is inferred.
+
+On a fresh consent request from that existing plugin, the ordinary browser **Deny connection** button subsequently reached `https://chatgpt.com/connector/oauth_callback`. ChatGPT reported “Connection wasn’t completed. Please try again”, which is the expected client-side outcome of this deliberately denied consent. The former ORIGIN_DENIED form failure did not recur. This is a successful native form/denial callback regression, not a successful account authorization or native checkout.
+
+The strengthened public official-SDK probe additionally asserts the consent-only same-origin header and unchanged health no-referrer header. Its first attempt failed with AssertionError before its first completed check; the original report is retained and does not identify the exact assertion. A separate health request then returned HTTP 200 with matching revision. The next bounded probe passed from 15:45:41 to 15:46:34 UTC: discovery/DCR/PKCE/consent, all eight authenticated tools, exactly one approved synthetic ₹343 order cancelled, REST isolation, refresh and revocation. See [passing Origin-release probe](hosted-oauth-origin-2026-12-24.json) and [first failed attempt](hosted-oauth-origin-attempt1-2026-12-24.json). Zero Gemini requests.
+
+Remaining: sign in and allow the existing private plugin through a fresh consent request, observe Connected, then run the actual ChatGPT tool conversation through preview, explicit approval, simulated placement and tracking/cancellation. No wildcard/null Origin, expired request, missing CSRF or missing account authentication has been accepted to force completion.

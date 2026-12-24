@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-12-24T15:44:23.782Z",
+  "origin": "https://twiggy-genie-6ibw.onrender.com",
+  "expected_revision": "1a3f7272e614cd1d56c6fa31f62965bb217e0107",
+  "scope": "Official SDK OAuth and MCP over public HTTPS; not ChatGPT/Claude UI",
+  "provider_generation_attempts": 0,
+  "checks": [],
+  "status": "failed",
+  "failure": {
+    "name": "AssertionError"
+  },
+  "finished_at": "2026-12-24T15:44:30.894Z"
+}
