@@ -362,11 +362,22 @@ test("OAuth consent binds browser and Origin, escapes client text and never refl
     page.headers.get("content-security-policy"),
     /form-action 'self' https:\/\/chatgpt.com;/,
   );
+  assert.equal(page.headers.get("referrer-policy"), "same-origin");
+  const ordinary = await request("/health");
+  assert.equal(ordinary.headers.get("referrer-policy"), "no-referrer");
   assert.match(await page.text(), /Synthetic &amp; &lt;external&gt;/);
   await approve(flow, { csrf: "wrong" }, 403);
   await approve(flow, {}, 403, { Origin: "https://evil.example" });
+  await approve(flow, {}, 403, { Origin: "null" });
+  await request(
+    flow.path,
+    new URLSearchParams({ csrf: flow.cookie.split("=")[1], decision: "deny" }),
+    403,
+    { Cookie: flow.cookie },
+  );
   const secret = randomUUID();
   const denied = await approve(flow, { password: secret }, 401);
+  assert.equal(denied.headers.get("referrer-policy"), "same-origin");
   assert.ok(!(await denied.text()).includes(secret));
   const response = await approve(flow, { decision: "deny" });
   assert.equal(

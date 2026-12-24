@@ -33,3 +33,11 @@ The official SDK harness passed against revision `126cbee27b2ae15227f58e76b99845
 ## Pending actual-client journey
 
 Finish a fresh Twiggy consent flow while the service is responsive, using secure authentication or supported manual takeover. In an actual ChatGPT conversation, verify menu discovery, cart editing, exact preview, no placement before explicit approval, one simulated order, tracking and cancellation or delivery. Keep personal credentials and delivery details out of public evidence. Use no Gemini requests for this external ChatGPT verification.
+
+## Consent form Origin correction
+
+A later secure native sign-in returned HTTP 403 `ORIGIN_DENIED`. A credential-free reproduction then clicked the ordinary browser **Deny connection** form button on the same old release and received the identical rejection. This demonstrated that the failure was not limited to the secure credential-entry mechanism.
+
+The consent HTML inherited `Referrer-Policy: no-referrer`. The Fetch Standard's [append a request Origin header algorithm](https://fetch.spec.whatwg.org/#append-a-request-origin-header) sets a non-CORS form POST's serialized Origin to `null` under this policy. The server correctly rejected that opaque origin. The correction sets `Referrer-Policy: same-origin` only on validated consent HTML and its form responses, preserving the browser's origin for the same-origin POST and suppressing Referer on the external callback. General API responses keep `no-referrer`. Origin allowlists, required exact issuer Origin, browser-bound nonce, CSRF, PKCE and expiry checks are unchanged; no null or wildcard origin is allowed.
+
+The targeted OAuth plus HTTP-policy suites passed 14/14 with zero failures/skips, including rejected null/missing/foreign Origin, wrong CSRF, response header isolation and password-error form policy. Native post-deployment sign-in and checkout acceptance are still pending at this checkpoint.

@@ -442,6 +442,10 @@ ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ""}
 }
 
 function consentPolicy(res, row) {
+  // A no-referrer policy also turns native form POST Origin into null.
+  // Preserve the origin on this same-origin form, while sending no Referer
+  // to the external callback. Exact Origin, browser nonce and CSRF stay required.
+  res.set("Referrer-Policy", "same-origin");
   // Browsers may apply form-action to redirects after the consent POST.
   // Permit only this validated, selected callback origin for that response.
   const destination = new URL(row.parameters.redirectUri).origin;
