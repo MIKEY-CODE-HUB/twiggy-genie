@@ -20,14 +20,14 @@ for zone in Asia/Kolkata UTC; do
 done
 ```
 
-The reviewed db455758c29b00ffc51c68e1dc0389d955771a66 had 26 commits dated 21 Dec 2026. The audit fixes and measurements are dated 22 Dec 2026. The 23 December price-reference fix adds a third genuine date; commit 6f54cc1 has matching author and committer timestamps on 23 December in IST and UTC. **3/5 genuine development dates, two still needed.** Count the local calendar days actually worked. Keep the UTC check to expose any midnight differences. A push date adds no development day. Retain immutable history, inspect each diff, test first, stage explicit paths, push each milestone normally and compare HEAD to the GitHub main SHA. No automatic future runs.
+The reviewed db455758c29b00ffc51c68e1dc0389d955771a66 had 26 commits dated 21 Dec 2026. The audit fixes and measurements are dated 22 Dec 2026. The 23 December price-reference fix adds a third genuine date; commit 6f54cc1 has matching author and committer timestamps on 23 December in IST and UTC. The 24 December OAuth implementation and verification add a fourth genuine work date once committed. **4/5 genuine development dates; meaningful work on one further date is still needed.** Count the local calendar days actually worked. Keep the UTC check to expose any midnight differences. A push date adds no development day. Retain immutable history, inspect each diff, test first, stage explicit paths, push each milestone normally and compare HEAD to the GitHub main SHA. No automatic future runs.
 
 Use the following windows for real work as needed. Adapt to the latest ledger.
 
 - 21 Dec · live checkout, implementation and local acceptance.
 - 22 Dec · audit fixes, official follow-up, failure analysis, fresh retests, live spice checkout and Docker release checks completed locally.
 - 23 Dec · public Render/Neon deployment, price-reference budget fix, 90 local tests, HTTPS MCP expiry and API acceptance completed. Physical speech and entrant refresh deferred.
-- 24 Dec · hosted reliability, expiry, security and remote client tests.
+- 24 Dec · OAuth discovery, account consent, PKCE, persistent grants, refresh/revocation and SDK verification. Track hosted deployment and actual client UI separately.
 - 25 Dec · fresh release acceptance and walkthrough rehearsal.
 - 26 Dec · operational deadline and necessary release fixes. Dashboard says 27 Dec, rules say 26 Dec per entrant. Leave submission to the entrant.
 

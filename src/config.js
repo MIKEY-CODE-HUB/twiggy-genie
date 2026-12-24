@@ -34,6 +34,7 @@ export function readConfig(env) {
       ALLOWED_HOSTS: env.ALLOWED_HOSTS ?? host + ",127.0.0.1",
       ALLOWED_ORIGINS: env.ALLOWED_ORIGINS ?? "https://" + host,
       COOKIE_SECURE: "true",
+      OAUTH_ISSUER: env.OAUTH_ISSUER ?? "https://" + host,
     };
   }
   const result = z
@@ -51,6 +52,17 @@ export function readConfig(env) {
         .default("false")
         .transform((v) => v === "true"),
       INTERNAL_MCP_URL: z.string().optional(),
+      OAUTH_ISSUER: z
+        .string()
+        .refine((value) => {
+          if (!validOrigin(value)) return false;
+          const url = new URL(value);
+          return (
+            url.protocol === "https:" ||
+            ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+          );
+        }, "OAuth issuer must be an HTTPS origin or loopback")
+        .optional(),
       HOST: z
         .string()
         .refine((h) => !!isIP(h) || h === "localhost")
@@ -93,6 +105,11 @@ export function readConfig(env) {
       "http://127.0.0.1:5173",
       "http://localhost:5173",
     );
+  if (
+    result.OAUTH_ISSUER &&
+    !result.ALLOWED_ORIGINS.includes(result.OAUTH_ISSUER)
+  )
+    throw new Error("OAuth issuer must be an allowed application origin");
   return result;
 }
 export const config = readConfig(process.env);

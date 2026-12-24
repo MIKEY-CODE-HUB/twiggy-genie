@@ -29,6 +29,7 @@ import { evaluation, profilePatch, updateProfile } from "./profiles.js";
 import { getMenu, searchRestaurants } from "./catalogue.js";
 import { menuInput, searchInput } from "./catalogue-schemas.js";
 import { handleMcp } from "./mcp.js";
+import { installOAuth, requireMcpUser } from "./oauth.js";
 import { ServiceError } from "./errors.js";
 
 function jsonRoute(schema, handler, status = 200) {
@@ -89,6 +90,7 @@ export function createApp(settings = config, options = {}) {
   );
 
   browserRoutes(app, settings, accountLimit);
+  installOAuth(app, settings, accountLimit);
   app.use("/api", requireUser);
   app.post("/api/conversations/:id/turns", limiter(90));
   agentRoutes(app, settings, options);
@@ -156,8 +158,8 @@ export function createApp(settings = config, options = {}) {
   });
   app.get("/api/orders/:order_id/events", streamOrder);
 
-  app.post("/mcp", requireUser, handleMcp);
-  app.all("/mcp", requireUser, (_req, res) =>
+  app.post("/mcp", requireMcpUser(settings), handleMcp);
+  app.all("/mcp", requireMcpUser(settings), (_req, res) =>
     res.set("Allow", "POST").sendStatus(405),
   );
   app.use(
@@ -169,10 +171,18 @@ export function createApp(settings = config, options = {}) {
     res.status(404).json({ code: "NOT_FOUND", error: "Route not found" }),
   );
 
-  app.use((error, _req, res, next) => {
+  app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     if (error instanceof ServiceError) {
-      if (error.status === 401) res.set("WWW-Authenticate", "Bearer");
+      if (error.status === 401)
+        res.set(
+          "WWW-Authenticate",
+          req.path === "/mcp" && settings.OAUTH_ISSUER
+            ? 'Bearer resource_metadata="' +
+                settings.OAUTH_ISSUER +
+                '/.well-known/oauth-protected-resource/mcp", scope="mcp"'
+            : "Bearer",
+        );
       return res
         .status(error.status)
         .json({ code: error.code, error: error.message });

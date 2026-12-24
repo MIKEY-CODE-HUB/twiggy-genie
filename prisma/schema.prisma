@@ -77,6 +77,8 @@ model Dish {
 
 // Evaluation accounts have no password credentials.
 model User {
+  oauth_codes   OAuthCode[]
+  oauth_grants  OAuthGrant[]
   hosted        GroupMeal[]
   seats         GroupMember[]
   conversations Conversation[]
@@ -86,6 +88,66 @@ model User {
   password_hash String?
   created_at    DateTime       @default(now())
   profile       Profile?
+}
+
+model OAuthClient {
+  id         String         @id
+  metadata   Json
+  secret     String?
+  created_at DateTime       @default(now()) @db.Timestamptz
+  requests   OAuthRequest[]
+  codes      OAuthCode[]
+  grants     OAuthGrant[]
+}
+
+model OAuthRequest {
+  id           String      @id @db.Uuid
+  client_id    String
+  client       OAuthClient @relation(fields: [client_id], references: [id])
+  parameters   Json
+  browser_hash String
+  expires_at   DateTime    @db.Timestamptz
+  used_at      DateTime?   @db.Timestamptz
+
+  @@index([expires_at])
+}
+
+model OAuthCode {
+  hash         String      @id
+  client_id    String
+  client       OAuthClient @relation(fields: [client_id], references: [id])
+  user_id      String      @db.Uuid
+  user         User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  redirect_uri String
+  challenge    String
+  resource     String
+  scopes       String[]
+  expires_at   DateTime    @db.Timestamptz
+  used_at      DateTime?   @db.Timestamptz
+}
+
+model OAuthGrant {
+  id         String       @id @db.Uuid
+  client_id  String
+  client     OAuthClient  @relation(fields: [client_id], references: [id])
+  user_id    String       @db.Uuid
+  user       User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  resource   String
+  scopes     String[]
+  expires_at DateTime     @db.Timestamptz
+  revoked_at DateTime?    @db.Timestamptz
+  tokens     OAuthToken[]
+}
+
+model OAuthToken {
+  hash       String     @id
+  grant_id   String     @db.Uuid
+  grant      OAuthGrant @relation(fields: [grant_id], references: [id], onDelete: Cascade)
+  kind       String
+  expires_at DateTime   @db.Timestamptz
+  used_at    DateTime?  @db.Timestamptz
+
+  @@index([grant_id])
 }
 
 model Profile {

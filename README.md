@@ -8,13 +8,40 @@ Order from a React workspace in English or Hinglish. The Gemini agent connects t
 
 **23 December 2026 · Public deployment available.** [Open Twiggy Genie](https://twiggy-genie-6ibw.onrender.com) · [Authenticated MCP endpoint](https://twiggy-genie-6ibw.onrender.com/mcp) · [Hosted acceptance ledger](docs/evidence/hosted-acceptance-2026-12-23.md). The checked application revision is `6f54cc13c7741b8cc6593e6d4a612c232802e2ff`, served by one Free Render Docker service with persistent Neon PostgreSQL. `/health` returns the deployed revision; Render's health-check path is `/health`. MCP requires a per-user bearer token; visiting the endpoint without one is not a valid test. See the token example below.
 
-The public menu-to-preview-to-Yes-to-Delivered journey was observed in an entrant-operated browser. A price-reference bug found during that journey was fixed: “₹272 wala Masala Dosa” no longer replaces a ₹500 budget with ₹272. The revised local suite passed **90/90 tests**, lint and a production build. [Official evaluation results](EVALUATION.md) remain historical: 34/40 latest strict passes across three revisions, with six source conflicts; they are not fresh hosted accuracy. Physical speech, the entrant's refresh check, remaining hosted browser/restart checks, provider capacity and retention through 31 January 2027 remain open. Genuine development dates cover 21–23 December (3/5). No submission form has been sent or locked.
+The public menu-to-preview-to-Yes-to-Delivered journey was observed in an entrant-operated browser. A price-reference bug found during that journey was fixed: “₹272 wala Masala Dosa” no longer replaces a ₹500 budget with ₹272. The revised local suite passed **90/90 tests**, lint and a production build. [Official evaluation results](EVALUATION.md) remain historical: 34/40 latest strict passes across three revisions, with six source conflicts; they are not fresh hosted accuracy. Physical speech, the entrant's refresh check, remaining hosted browser/restart checks, provider capacity and retention through 31 January 2027 remain open. The 21–23 December history covers three genuine dates; the 24 December OAuth implementation adds the fourth once committed (4/5). No submission form has been sent or locked.
 
 [Reviewer guide](SUBMISSION.md) · [Walkthrough](WALKTHROUGH.md) · [Requirements](REQUIREMENTS.md) · [Evaluation](EVALUATION.md) · [Resume work](DAILY_RUNBOOK.md)
 
 [Real Gemini measurements](docs/evidence/negation-browser.json) · [Local test output](docs/evidence/local-acceptance.json) · [Mobile review with a scripted provider](docs/evidence/portion-review.png)
 
 ![Real Gemini checkout on loopback after changing two dosas to two milder idlis](docs/evidence/live-negation.png)
+
+## External assistant connections
+
+OAuth is implemented for external clients using the installed MCP SDK's authorization-code/PKCE flow. Render derives the issuer from its trusted service hostname; another host must set `OAUTH_ISSUER` to its exact HTTPS origin and include that origin in `ALLOWED_ORIGINS`. Apply all five migrations before starting the new release. The OAuth release and its public verification are tracked in [24 December acceptance](docs/evidence/oauth-acceptance-2026-12-24.md). An SDK result is not a ChatGPT or Claude UI pass.
+
+- Resource discovery: `/.well-known/oauth-protected-resource/mcp`; authorization discovery: `/.well-known/oauth-authorization-server`.
+- Dynamic client registration: `/register`; authorization: `/authorize`; token exchange/refresh: `/token`; revocation: `/revoke`.
+- Choose **OAuth** and dynamic/automatic registration (DCR). CIMD is not advertised. No shared client secret needs to be pasted into a conversation. The Twiggy consent screen shows the requesting client, callback origins and account access before sign-in/approval.
+- Access tokens last one hour and work only at `/mcp`. `offline_access` permits rotating refresh tokens for at most 30 days. Revoking a token or reusing an old refresh token revokes its whole grant. Client registrations and grants persist in PostgreSQL. Codes/tokens are stored as hashes; confidential-client secrets are encrypted with the existing server key.
+- Existing 24-hour per-user bearer clients still work. Cookie/private REST authentication keeps its existing boundary. OAuth connection permission does not itself approve a food order: the external assistant must show an exact current preview and obtain user confirmation before calling `place_order`.
+
+### ChatGPT web
+
+Open Plugins, add a custom MCP server, enter `https://twiggy-genie-6ibw.onrender.com/mcp`, and select OAuth with automatic/dynamic registration. Review the requested access and the Twiggy consent page, sign in with a Twiggy account, then enable the resulting plugin in a conversation. Do not choose No authentication for this protected server. Workspace permissions still apply. [Official connection instructions](https://developers.openai.com/api/docs/guides/custom-mcp-server).
+
+### Claude
+
+Add a custom web connector at the same `/mcp` URL. Choose OAuth and Automatic registration (DCR), then authorize the Twiggy account. Claude also documents fixed bearer credentials, which can use the existing per-user token for its 24-hour lifetime; OAuth avoids manually replacing that token each day. Keep tokens in connector credential settings only. [Official connector instructions](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+
+For a bounded protocol check with a new synthetic account and one cancelled simulated order, run:
+
+```sh
+DEPLOYED_SHA=<verified-running-40-hex-revision> node verification/oauth.js \
+  https://twiggy-genie-6ibw.onrender.com docs/evidence/hosted-oauth.json
+```
+
+This uses no Gemini requests and keeps credentials in memory. It tests SDK discovery, DCR, PKCE, consent, all eight tools, token scope, refresh and revocation. It does not operate an external assistant's UI or measure natural-language behavior.
 
 ## Run on the configured Mac
 
