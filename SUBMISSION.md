@@ -1,6 +1,6 @@
 # Reviewer package
 
-**Status · 23 December 2026** · Public release candidate at application revision `6f54cc13c7741b8cc6593e6d4a612c232802e2ff`. The [hosted acceptance ledger](docs/evidence/hosted-acceptance-2026-12-23.md) separates independent API checks from entrant-operated browser observations. Hold final submission while the deferred speech/refresh checks, remaining hosted browser/restart checks, judging capacity, retention and the genuine five-date requirement remain open. Local M6 covers the 40 supplied IDs across earlier revisions; no fresh hosted accuracy is claimed.
+**Status · 24 December 2026** · Public OAuth release at application revision `efd5a6813a4f80282bf6ca88411b061baebd7bab`. [24 December evidence](docs/evidence/oauth-acceptance-2026-12-24.md) records 100/100 local tests, public eight-tool OAuth acceptance and controlled hosted restart recovery. The [23 December ledger](docs/evidence/hosted-acceptance-2026-12-23.md) keeps entrant browser observations separate from independent API checks. Hold final submission while actual ChatGPT/Claude UI, hosted two-browser groups, deferred speech/entrant refresh, capacity/retention and the fifth genuine work date remain open. Historical M6 is not fresh hosted accuracy.
 
 ## Three-line description
 
@@ -12,7 +12,7 @@ The React workspace includes real tool activity, live order tracking, shared mea
 
 - [Public source and version history](https://github.com/MIKEY-CODE-HUB/twiggy-genie)
 - [Public web app](https://twiggy-genie-6ibw.onrender.com)
-- Public Streamable HTTP MCP: `https://twiggy-genie-6ibw.onrender.com/mcp` with a per-user bearer token. Obtain a fresh synthetic-user token with `POST /api/eval/token` as shown in README; do not publish a token.
+- Public Streamable HTTP MCP: `https://twiggy-genie-6ibw.onrender.com/mcp` with OAuth automatic registration/PKCE or a per-user bearer token; see the external-client instructions in README. For SDK bearer checks, obtain a fresh synthetic-user token with `POST /api/eval/token` as shown in README; do not publish a token.
 - [Public health endpoint](https://twiggy-genie-6ibw.onrender.com/health). Match its revision header to the application release, not to a later documentation-only commit.
 - Local development app http://127.0.0.1:3000/ and MCP http://127.0.0.1:3000/mcp
 - [Scorecard and captures](REQUIREMENTS.md) · [AI walkthrough](WALKTHROUGH.md) · [Evaluation](EVALUATION.md) · [Operations](DEPLOYMENT.md)

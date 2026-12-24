@@ -124,3 +124,7 @@ The historical local rebuild at `b7c480468e31c7869f5a30ea8d1000c34f3eaa72` passe
 Run the normal Docker release, which applies the additive OAuth migration before serving requests. Render automatically sets the issuer to its exact HTTPS service origin; no new signing key or paid service is required. Keep JWT_SECRET stable: it also protects encrypted confidential-client secrets. Other hosts must set OAUTH_ISSUER and its matching allowed origin explicitly. Never derive issuer or resource from forwarded headers.
 
 After deployment, compare /health to the actual running commit, verify the resource/authorization metadata, then run verification/oauth.js with that expected revision. Its synthetic account, codes and tokens stay private; publish only its sanitized result. It creates one simulated order and cancels it, checks refresh/revocation and makes zero Gemini requests. Keep this result separate from actual ChatGPT/Claude UI verification. DCR is supported; CIMD is not advertised.
+
+### 24 December release acceptance
+
+OAuth application `efd5a6813a4f80282bf6ca88411b061baebd7bab` is Live on the existing Free Render service; deployment `dep-dcmcs7942hec73e6gat0` completed in 1m 21s. The public OAuth SDK journey passed all eight tools, refresh and revocation. A separate Restart service event at 07:53 UTC was observed before resuming the passing cookie/conversation/order/SSE recovery probe. [Release and restart record](docs/evidence/oauth-acceptance-2026-12-24.md). Native assistant UI and physical-device checks remain separate.

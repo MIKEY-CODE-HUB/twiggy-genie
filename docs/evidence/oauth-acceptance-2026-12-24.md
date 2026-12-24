@@ -18,17 +18,25 @@ The installed `@modelcontextprotocol/sdk` supplies the authorization, DCR, token
 
 The final targeted OAuth run passed **10/10 tests**, zero failed or skipped, against a freshly migrated, twice-seeded disposable PostgreSQL database. The official SDK performed discovery, dynamic registration, S256, account consent and an authenticated simulated checkout; negative cases covered callbacks, scope/resource binding, CSRF, expired/reused codes, concurrent code exchange, encrypted client credentials, refresh replay and revocation. Additional cases verified application recreation at the same issuer and per-account isolation. Application recreation is not a hosted process restart.
 
-The first expanded full run had 99 passes and one socket failure: a test client reused a closing keep-alive socket across application recreation. Test connections now close explicitly at this boundary; the targeted recreation check passed. A final full regression run is in progress. This harness issue is not evidence of a production token-persistence defect. The consent response also permits only its selected, validated callback origin in `form-action` so browser redirect policy does not forbid the external OAuth callback; framing stays denied.
+The first expanded full run had 99 passes and one socket failure: a test client reused a closing keep-alive socket across application recreation. Test connections now close explicitly at this boundary; the targeted recreation check passed. The final full regression run passed **100/100**, zero failures or skips (665,810.893 ms for the Node test portion). See [local summary](local-oauth-acceptance-2026-12-24.json). This harness issue is not evidence of a production token-persistence defect. The consent response also permits only its selected, validated callback origin in `form-action` so browser redirect policy does not forbid the external OAuth callback; framing stays denied.
 
 `npm run lint` and the production `npm run build` passed. No Gemini requests or model calls were made. The tests use HTTP submissions of synthetic credentials; they do not operate ChatGPT/Claude or establish physical browser behavior.
 
 ## Public deployment and actual client status
 
-At preparation time the running public application remained `6f54cc1`; OAuth deployment and hosted verification had not yet been completed. Use `/health` and Render's source commit to identify the actual release before running `verification/oauth.js`.
+Release `efd5a6813a4f80282bf6ca88411b061baebd7bab` was pushed normally to main and all 14 file blobs were independently checked. Render Free deployment `dep-dcmcs7942hec73e6gat0` was observed **Deploy succeeded | Live**, source matching the full release SHA, in 1m 21s. Release logs verified migrations and the unchanged 120 restaurants / 3,000 dishes. The public health revision matched during the subsequent harness.
 
-The public OAuth harness uses a synthetic account, official SDK, real HTTP metadata/consent/token endpoints and all eight MCP tools. It creates one explicitly fixture-approved ₹343 simulated order and cancels it, then checks MCP-only access, refresh and revocation. Its result must be published separately from assistant UI evidence.
+[Public OAuth result](hosted-oauth-2026-12-24.json): passed, 07:49:42–07:50:46 UTC on 24 December. Discovery, DCR, PKCE, Secure account consent, all eight MCP tools, exactly one ₹343 simulated order followed by cancellation, MCP-only scope, refresh rotation and revocation passed. No provider generations were used.
 
-Actual ChatGPT and Claude UI connection/ordering remain unverified. Earlier attempts encountered a blank ChatGPT sign-in page and Claude browser/security verification. No assistant conversation or purchase is claimed from those attempts. Do not weaken authentication, embed tokens in URLs, expose a shared account or count an SDK result as a native-client pass.
+The public OAuth harness uses a synthetic account, official SDK, real HTTP metadata/consent/token endpoints and all eight MCP tools. It creates one explicitly fixture-approved ₹343 simulated order and cancels it, then checks MCP-only access, refresh and revocation. Its passing result is published separately from assistant UI evidence.
+
+Actual ChatGPT and Claude UI connection/ordering remain unverified. Earlier attempts encountered a blank ChatGPT sign-in page and Claude browser/security verification. On 24 December, the ChatGPT logged-out page and its Google/Apple/phone/email sign-in dialog loaded successfully; account sign-in and connector authorization have not yet occurred. No assistant conversation or purchase is claimed from those attempts. Do not weaken authentication, embed tokens in URLs, expose a shared account or count an SDK result as a native-client pass.
+
+## Controlled hosted restart
+
+[Restart probe result](hosted-restart-2026-12-24.json): passed. A synthetic cookie session placed one ₹343 order at 07:52:58 UTC. The operator selected **Restart service** on the existing Free Render service. The Render Events page visibly recorded **Service restarted by you — December 24, 2026 at 7:53 AM UTC**, with the same `efd5a68` Live source. Only after that observation did the operator resume the probe at 07:54:13 UTC. It finished at 07:55:05 UTC.
+
+The same cookie identity and conversation, catalogue, one approved order and empty cart survived. Exactly PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY and DELIVERED events were recovered; terminal SSE completed; old approval replay was rejected and order count stayed one. These are HTTP/session and process-restart checks. They do not mark a physical browser refresh or speech test passed. No secrets were changed and no paid service was enabled.
 
 ## Reproduction
 
@@ -48,4 +56,4 @@ DEPLOYED_SHA=<actual-running-40-hex-revision> node verification/oauth.js \
   https://twiggy-genie-6ibw.onrender.com docs/evidence/hosted-oauth.json
 ```
 
-Keep tokens, codes, cookies, credentials and precise user locations out of captures and reports. Historical M6 measurements remain unchanged. Physical speech, entrant refresh, remaining hosted UI/restart checks, account capacity/retention and the final genuine development date remain separate release gates.
+Keep tokens, codes, cookies, credentials and precise user locations out of captures and reports. Historical M6 measurements remain unchanged. Physical speech, entrant refresh, remaining hosted shared-meal/native-assistant UI checks, account capacity/retention and the final genuine development date remain separate release gates.

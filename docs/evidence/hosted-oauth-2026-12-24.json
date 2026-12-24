@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-12-24T07:49:42.822Z",
+  "origin": "https://twiggy-genie-6ibw.onrender.com",
+  "expected_revision": "efd5a6813a4f80282bf6ca88411b061baebd7bab",
+  "scope": "Official SDK OAuth and MCP over public HTTPS; not ChatGPT/Claude UI",
+  "provider_generation_attempts": 0,
+  "checks": [
+    "public revision, resource discovery, DCR, S256 PKCE, Secure consent cookie and account consent",
+    "all eight MCP tools over OAuth; no purchase before fixture approval; one INR 343 simulated order cancelled",
+    "MCP-only token rejected by private REST; refresh rotated; revocation rejected subsequent MCP access"
+  ],
+  "status": "passed",
+  "finished_at": "2026-12-24T07:50:46.532Z"
+}

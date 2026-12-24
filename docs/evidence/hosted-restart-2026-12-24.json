@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-12-24T07:52:25.789Z",
+  "origin": "https://twiggy-genie-6ibw.onrender.com",
+  "expected_revision": "efd5a6813a4f80282bf6ca88411b061baebd7bab",
+  "provider_generation_attempts": 0,
+  "scope": "HTTP cookie session, MCP-backed actions and SSE across operator-confirmed service restart; not a physical browser refresh",
+  "placed_at": "2026-12-24T07:52:58.776Z",
+  "before_restart_status": "PLACED",
+  "operator_confirmed_restart_at": "2026-12-24T07:54:13.863Z",
+  "status": "passed",
+  "checks": [
+    "same cookie identity and conversation retained",
+    "catalogue retained",
+    "one approved order and empty cart retained",
+    "five lifecycle events exactly once",
+    "terminal SSE completion",
+    "old approval replay rejected after restart"
+  ],
+  "finished_at": "2026-12-24T07:55:05.029Z"
+}

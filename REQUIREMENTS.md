@@ -61,3 +61,7 @@ Run npm run build:web then npm run smoke:browser. This opt-in real-provider test
 ## 24 December · external-client authentication
 
 The earlier eight-tool bearer SDK smoke did not verify ChatGPT UI compatibility. The new OAuth implementation adds resource/authorization discovery, DCR, account consent, PKCE, short-lived access, rotating refresh and revocation using the installed MCP SDK. See [the implementation and verification record](docs/evidence/oauth-acceptance-2026-12-24.md). External ChatGPT/Claude UI acceptance stays pending until observed in those clients; no local test or SDK result is counted as that UI pass. Historical evaluation results are unchanged.
+
+### 24 December verified release
+
+Application efd5a68 is Live. The full Node suite passed 100/100; lint and build passed. Public OAuth/DCR/PKCE/consent, all eight MCP tools and refresh/revocation passed; an independently observed Render Restart service preserved cookie identity, conversation, one order, exactly five events and terminal SSE, while rejecting replay. [Evidence and limits](docs/evidence/oauth-acceptance-2026-12-24.md). These tests used no new model requests. Actual ChatGPT/Claude UI, hosted two-browser shared meals and deferred physical-device checks are still pending. Genuine dates: 4/5.

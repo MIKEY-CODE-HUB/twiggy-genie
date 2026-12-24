@@ -20,7 +20,7 @@ for zone in Asia/Kolkata UTC; do
 done
 ```
 
-The reviewed db455758c29b00ffc51c68e1dc0389d955771a66 had 26 commits dated 21 Dec 2026. The audit fixes and measurements are dated 22 Dec 2026. The 23 December price-reference fix adds a third genuine date; commit 6f54cc1 has matching author and committer timestamps on 23 December in IST and UTC. The 24 December OAuth implementation and verification add a fourth genuine work date once committed. **4/5 genuine development dates; meaningful work on one further date is still needed.** Count the local calendar days actually worked. Keep the UTC check to expose any midnight differences. A push date adds no development day. Retain immutable history, inspect each diff, test first, stage explicit paths, push each milestone normally and compare HEAD to the GitHub main SHA. No automatic future runs.
+The reviewed db455758c29b00ffc51c68e1dc0389d955771a66 had 26 commits dated 21 Dec 2026. The audit fixes and measurements are dated 22 Dec 2026. The 23 December price-reference fix adds a third genuine date; commit 6f54cc1 has matching author and committer timestamps on 23 December in IST and UTC. The 24 December OAuth implementation and verification add a fourth genuine work date (commit efd5a68). **4/5 genuine development dates; meaningful work on one further date is still needed.** Count the local calendar days actually worked. Keep the UTC check to expose any midnight differences. A push date adds no development day. Retain immutable history, inspect each diff, test first, stage explicit paths, push each milestone normally and compare HEAD to the GitHub main SHA. No automatic future runs.
 
 Use the following windows for real work as needed. Adapt to the latest ledger.
 
@@ -119,7 +119,11 @@ On capacity or access failure, stop and preserve completed outcomes. For a genui
 
 ### Acceptance work still open
 
-1. Deployment and `/health` configuration are complete on Free Render with Neon. Verify remaining host/database/model allowances and retention through 31 January 2027, credential hygiene and the real proxy topology. Keep JWT_SECRET stable; use secret managers for changes. Perform the controlled hosted restart check with synthetic data; do not infer restart recovery from an unrelated deployment.
+1. Deployment and `/health` configuration are complete on Free Render with Neon. Verify remaining host/database/model allowances and retention through 31 January 2027, credential hygiene and the real proxy topology. Keep JWT_SECRET stable; use secret managers for changes. The [controlled hosted restart](docs/evidence/hosted-restart-2026-12-24.json) passed on 24 December, independently of the OAuth deployment; cookie/session/order persistence and exactly-once lifecycle events were checked.
 2. API shared meals, privacy, organizer approval, delivered memory and time-based suggestions passed; two independent hosted browser sessions still need a shared-link UI check. The entrant deferred their refresh/history and physical speech checks; retain those as pending. Test speech on a physical device when available. Verify a spoken yes remains editable, requires Send, and cannot skip a second approval. Check both permission denial and working audio playback. Use only synthetic accounts for captures.
 3. Reconcile unmetered manual provider activity first. Only then repeat a bounded real model check on the authorized origin within confirmed allowance. Keep any hosted evaluation separate. Document any provider or infrastructure failures. Do not submit a local screenshot as hosted acceptance.
 4. Rehearse [the walkthrough](WALKTHROUGH.md), address newly observed failures, recheck both date sets, Git status, published SHA and link lifetime. Target 25 Dec and treat 26 Dec as the operational deadline. Leave submission and locking to the entrant.
+
+## 24 December completed work
+
+OAuth release efd5a68 is Live on the existing Free service. The final local suite passed 100/100, lint and build. [Public OAuth acceptance](docs/evidence/hosted-oauth-2026-12-24.json) and the actual service restart probe passed with zero provider requests. ChatGPT reaches its sign-in dialog, but no native ChatGPT/Claude connection or conversation has passed. Four genuine dates are complete; the fifth requires real work on another calendar date.
