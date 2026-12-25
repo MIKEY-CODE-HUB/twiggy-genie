@@ -33,7 +33,7 @@ Use the following windows for real work as needed. Adapt to the latest ledger.
 
 ## Current handoff
 
-The [public app](https://twiggy-genie-6ibw.onrender.com) and authenticated `/mcp` now have application `20fe0727a059a859bf33d96806d0b8c8037e9089` deployed Live on Free Render/Singapore with persistent Neon. The full current suite passed 103/103, lint and build. The earlier Origin correction, public OAuth/SDK tools and actual restart are recorded separately. [Current release](docs/evidence/release-2026-12-25.md). Actual native ChatGPT connection/tool conversation, physical speech, entrant refresh, two-browser hosted groups, capacity and retention remain pending. Historical M6 covers 40 supplied IDs across older revisions; do not relabel it as fresh hosted accuracy. Genuine author/committer history is now 5/5 dates.
+The [public app](https://twiggy-genie-6ibw.onrender.com) and authenticated `/mcp` now serve application `ce9d3a9a01cda4b87f10a75521b41aae8325fa96` on Free Render/Singapore with persistent Neon. Full regression 106/106, lint/build, fresh public demo OAuth eight-tool acceptance and actual native ChatGPT ordering/edit/approval/tracking/cancellation passed without personal Twiggy credentials. A fresh native read retained CANCELLED with an empty cart. [Current record](docs/evidence/demo-client-2026-12-25.md). Keep physical speech, entrant refresh, hosted two-browser group UI, credential hygiene, provider capacity and retention open. Historical M6 retains its older revisions. Author/committer history verifies 5/5 genuine dates.
 
 | Pushed main milestone | Evidence |
 |---|---|
@@ -128,6 +128,10 @@ On capacity or access failure, stop and preserve completed outcomes. For a genui
 
 OAuth release efd5a68 is Live on the existing Free service. The final local suite passed 100/100, lint and build. [Public OAuth acceptance](docs/evidence/hosted-oauth-2026-12-24.json) and the actual service restart probe passed with zero provider requests. ChatGPT reaches its sign-in dialog, but no native ChatGPT/Claude connection or conversation has passed. This historical checkpoint had four genuine dates; the 25 December functional correction completes five.
 
-## 25 December completed work
+## 25 December proxy checkpoint · before fresh-demo acceptance
 
 Application `20fe072` is Live on the existing Free Render service. Bounded proxy trust replaces the shared-edge rate-limit configuration finding without loosening raw Host/Origin checks. Full suite 103/103, lint/build, public OAuth eight-tool approved checkout/cancellation and 9/9 hosted API checks passed with zero Gemini generations. The first new protocol failure is retained separately from the successful bounded retest. GitHub author and committer dates verify 5/5 genuine dates. [Release evidence](docs/evidence/release-2026-12-25.md). Native ChatGPT still requires a successful fresh account consent and real tool conversation; keep physical-device, hosted group UI, credential hygiene and capacity gates open.
+
+### Native client gate completed
+
+The entrant selected demo-account verification. Fresh isolated-demo OAuth is deployed at ce9d3a9; no personal Twiggy email/password is required for that path. The actual ChatGPT conversation returned a ₹343 preview, a new ₹686 two-item quote, then one observed simulated order after explicit approval and the native placement permission. Tracking, cancellation permission and CANCELLED receipt followed; a fresh read returned the same cancellation and an empty cart. [Recorded case and SDK/local checks](docs/evidence/demo-client-2026-12-25.md). Keep the recovered client NOT_FOUND attempt and avoid counting the client's self-generated scores as official measurements. Native ChatGPT is complete for this scenario; the remaining device, group UI and operational gates are unchanged.

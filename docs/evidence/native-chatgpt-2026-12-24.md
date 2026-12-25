@@ -1,6 +1,6 @@
 # Native ChatGPT MCP acceptance · 24 December 2026
 
-Status: native registration and corrected browser form callback passed; account authorization and native tool journey remain pending. This record separates actual ChatGPT UI behavior from the earlier public SDK pass.
+Current status on 25 December: native isolated-demo authorization and ordering/quantity-edit/explicit-approval/tracking/cancellation passed, including a fresh persisted-state read. [Latest evidence](demo-client-2026-12-25.md). The dated attempts below retain their original failures and checkpoint states. This record separates actual ChatGPT UI behavior from the earlier public SDK pass.
 
 ## Observed first attempt
 
@@ -57,3 +57,7 @@ Remaining: sign in and allow the existing private plugin through a fresh consent
 ## 25 December continuation
 
 The secure browser sign-in again returned `submitted`, followed by a consent-document HTTP 502. A fresh canonical private-plugin page still displayed Connect. The user confirmed that the secure browser panel is visible. No actual native tool conversation or order is inferred. The separate proxy warning was corrected in application `20fe072` using bounded one-hop Render trust with exact Host/Origin enforcement intact. The current full suite passed 103/103; five genuine development dates are now verified. A fresh public OAuth/SDK retest passed all eight tools and approved simulated checkout/cancellation on that revision. [25 December release, first failed protocol attempt and passing retest](release-2026-12-25.md). Account sign-in and actual ChatGPT tool acceptance remain pending.
+
+## Native scenario completed with isolated demo
+
+At the entrant's request, ce9d3a9 added an explicit fresh demo consent path with no personal Twiggy login. Its full suite passed 106/106, lint/build; public demo SDK acceptance passed all eight tools and scope/revocation. The actual native ChatGPT UI then completed catalogue/cart/preview, “Yes, but make it two” with a fresh ₹686 quote, explicit exact approval and native Allow once placement, tracking and Allow once cancellation. All four rendered order receipts referred to the same ID; final fresh reads returned that CANCELLED order and an empty cart. A client-reported initial empty-cart NOT_FOUND recovered with add and remains recorded. [Sanitized observation and limitations](native-chatgpt-demo-2026-12-25.json). This supersedes the earlier pending ChatGPT gate; Claude UI and other device/operational gates remain unverified.

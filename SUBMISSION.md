@@ -1,6 +1,6 @@
 # Reviewer package
 
-**Status · 25 December 2026** · Application `20fe0727a059a859bf33d96806d0b8c8037e9089` is Live on the existing Free service. [Current evidence](docs/evidence/release-2026-12-25.md) records 103/103 local tests, lint/build, the bounded proxy correction and **5/5 genuine development dates**. Earlier public eight-tool OAuth acceptance and controlled hosted restart are recorded [separately](docs/evidence/oauth-acceptance-2026-12-24.md). Hold final submission while actual native ChatGPT/Claude UI acceptance, hosted two-browser groups, deferred speech/entrant refresh and operational capacity/retention remain open. Historical M6 is not current hosted model accuracy.
+**Status · 25 December 2026** · Application `ce9d3a9a01cda4b87f10a75521b41aae8325fa96` is Live on the existing Free service. [Current evidence](docs/evidence/demo-client-2026-12-25.md) records **106/106 tests**, lint/build, public eight-tool demo OAuth acceptance and **actual native ChatGPT ordering/quantity edit/approval/tracking/cancellation with fresh persisted-state reads**. Personal Twiggy credentials were not used. Genuine work dates are 5/5. Keep operational capacity/retention and credential hygiene open; deferred device/voice and hosted two-browser group UI checks remain separately labeled. Claude UI is unverified. Historical M6 is not current hosted model accuracy. No competition submission was sent.
 
 ## Three-line description
 

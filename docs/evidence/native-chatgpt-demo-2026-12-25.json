@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "observed_on": "2026-12-25",
+  "application_revision": "ce9d3a9a01cda4b87f10a75521b41aae8325fa96",
+  "evidence_type": "Observed native ChatGPT web conversation, permission gates and structured receipts rendered by the client",
+  "client": "ChatGPT web",
+  "model_label": "Instant (UI label; exact API model ID not established)",
+  "account_mode": "fresh_isolated_demo",
+  "personal_twiggy_credentials_used": false,
+  "status": "passed_for_tested_scenario",
+  "workflow": [
+    {
+      "step": "initial_menu_and_preview",
+      "restaurant_id": "R001",
+      "dish_id": "D0001",
+      "quantity": 1,
+      "total_paise": 34300,
+      "eta_minutes": 31,
+      "placement_authorized": false
+    },
+    {
+      "step": "quantity_edit_and_new_preview",
+      "quantity": 2,
+      "total_paise": 68600,
+      "diet": "veg",
+      "excluded_allergens": [
+        "peanut"
+      ],
+      "budget_paise": 120000,
+      "max_eta_minutes": 45,
+      "violations": [],
+      "placement_authorized": false
+    },
+    {
+      "step": "explicit_exact_quote_approval",
+      "total_paise": 68600,
+      "native_permission": "place_order Allow once"
+    },
+    {
+      "step": "placement_tracking_cancellation",
+      "quantity": 2,
+      "total_paise": 68600,
+      "native_permission": "cancel_order Allow once",
+      "statuses_in_rendered_receipts": [
+        "PLACED",
+        "PLACED",
+        "CANCELLED",
+        "CANCELLED"
+      ],
+      "same_order_in_all_four_receipts": true,
+      "unique_observed_order_ids": 1,
+      "events": [
+        {
+          "status": "PLACED",
+          "occurred_at": "2026-12-25T12:11:17.480Z"
+        },
+        {
+          "status": "CANCELLED",
+          "occurred_at": "2026-12-25T12:11:33.980Z"
+        }
+      ],
+      "cancellation_after_placement_seconds": 16.5
+    },
+    {
+      "step": "fresh_read_only_verification",
+      "final_order_status": "CANCELLED",
+      "cart_items": 0,
+      "cart_total_paise": 0,
+      "demo_delivery": true
+    }
+  ],
+  "native_client_reported_tool_coverage": [
+    "view_cart",
+    "search_restaurants",
+    "get_menu",
+    "add_to_cart",
+    "preview_order",
+    "place_order",
+    "track_order",
+    "cancel_order"
+  ],
+  "recovered_attempts": [
+    {
+      "stage": "initial_cart_setting",
+      "code": "NOT_FOUND",
+      "recovery": "Native client reported using add on the empty cart; exact original arguments were not exposed in the visible summary."
+    }
+  ],
+  "provider_generation_attempts_gemini": 0,
+  "limitations": [
+    "One functional scenario, not universal correctness or current official benchmark accuracy.",
+    "Native UI exposes activity summaries and rendered structured receipts; full underlying transport logs and an independent whole-account order-count query were not captured.",
+    "The client-generated 18/18 and 10/10 self-scores are not treated as measured project scores.",
+    "Independent hosted SDK demo evidence exercises all eight tools and scope/revocation separately.",
+    "Native server-restart, Claude UI, physical voice and hosted group UI are not established by this scenario."
+  ],
+  "privacy": "No credentials, OAuth codes/tokens, consent URLs, account/cart/order/confirmation IDs or personal delivery coordinates are published."
+}

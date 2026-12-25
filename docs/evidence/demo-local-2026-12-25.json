@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "verified_on": "2026-12-25",
+  "application_revision": "ce9d3a9a01cda4b87f10a75521b41aae8325fa96",
+  "scope": "Disposable PostgreSQL full suite including fresh-demo OAuth; not native ChatGPT UI",
+  "node_suite": {
+    "tests": 106,
+    "passed": 106,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "duration_ms": 259033.947613
+  },
+  "lint": "passed",
+  "production_build": "passed",
+  "vite_build_seconds": 9.31,
+  "provider_generation_attempts": 0,
+  "demo_cases": [
+    "Separate identities, isolated carts and foreign-preview rejection",
+    "One-hour MCP-only access without refresh tokens or private REST access",
+    "Origin, browser nonce, CSRF, expiry and strict account-selection rejection",
+    "Single-use concurrent consent creates exactly one account"
+  ],
+  "private_log_checksums": {
+    "full-tests": "9b5d13780932a18a702dec9511571cb6eb602bc59e3934774ee738e5a8676fcc",
+    "lint": "ca167534b133da746778c083818a88cff0e9271c1ed21680caeac18c12f37690",
+    "build": "651925cd1c51ec6d94bf603c16bfb1b443e7a57ef77e9fa4714a0362e66a943b"
+  }
+}

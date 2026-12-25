@@ -2,7 +2,9 @@
 
 ## Current release · 25 December
 
-Application `20fe0727a059a859bf33d96806d0b8c8037e9089` is Live with OAuth discovery, DCR, PKCE and account consent, the consent-Origin correction and bounded Render proxy trust. The full current local suite passed **103/103**, lint and production build; genuine work dates are **5/5**. [Read current evidence](docs/evidence/release-2026-12-25.md). Public SDK OAuth checkout/cancellation and actual service-restart recovery passed previously with no new model requests. Demonstrate a native external assistant only after its actual account connection and conversation pass; ChatGPT registration succeeded but account sign-in remains pending. Physical speech, entrant refresh and hosted two-browser shared meals remain open.
+Application `ce9d3a9a01cda4b87f10a75521b41aae8325fa96` is Live. Full local suite **106/106**, lint/build and the public eight-tool demo OAuth check passed. Actual native ChatGPT acceptance now passed on an isolated demo profile without personal Twiggy credentials. It showed one D0001 at ₹343, an explicit quantity edit to two with fresh ₹686 quote and unchanged restrictions, then exact-quote approval, native Allow once placement/tracking/cancellation, and a fresh read retaining CANCELLED with an empty cart. [Evidence and limits](docs/evidence/demo-client-2026-12-25.md). The client reported an initial empty-cart NOT_FOUND and recovered with add; explain that observation honestly. No Gemini requests. Genuine work dates: 5/5. Physical speech, entrant refresh, hosted two-browser groups and operational gates remain open; Claude UI is unverified.
+
+To reproduce in an external client, connect the public `/mcp` URL with OAuth/DCR, choose **Use a fresh demo account**, and use the scoped account within one hour. Ask for a menu and preview first; approve only the new exact quote after any edit. All orders are simulations. Each new demo consent starts a distinct empty identity. Existing-account login remains available for persistent personal history.
 
 ## Entrant-operated hosted demonstration · 23 December
 
