@@ -15,7 +15,7 @@ import {
 import { db } from "./db.js";
 import { config } from "./config.js";
 import { login, authenticate, credentials } from "./auth.js";
-import { currentUser } from "./profiles.js";
+import { createAccount, currentUser } from "./profiles.js";
 import { requireUser } from "./browser.js";
 import { ServiceError } from "./errors.js";
 
@@ -438,7 +438,11 @@ ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ""}
 <label>Password<input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
 <button name="decision" value="allow" type="submit">Sign in and allow connection</button>
 <button name="decision" value="deny" type="submit" formnovalidate>Deny connection</button></form>
-<p>Use your existing Twiggy account. <a href="/">Open Twiggy Genie</a> to create one first. Your password is submitted only to this Twiggy origin.</p></html>`;
+<p>Use your existing Twiggy account. <a href="/">Open Twiggy Genie</a> to create one first. Your password is submitted only to this Twiggy origin.</p>
+<hr><h2>Try with a fresh demo</h2>
+<p>No personal account needed. Create an isolated vegetarian Bengaluru test profile: peanut excluded, ₹1,200 budget and a demo delivery point. It starts with an empty cart and no orders. This connects only the new demo profile for one hour, without refresh access or access to an existing account.</p>
+<form method="post" action="/oauth/consent/${row.id}"><input type="hidden" name="csrf" value="${escape(csrf)}"><button name="decision" value="demo" type="submit">Use a fresh demo account</button></form>
+</html>`;
 }
 
 function consentPolicy(res, row) {
@@ -480,7 +484,7 @@ export function installOAuth(app, settings, accountLimit) {
       const parsed = z
         .strictObject({
           csrf: z.string().max(256),
-          decision: z.enum(["allow", "deny"]),
+          decision: z.enum(["allow", "deny", "demo"]),
           email: z.string().optional(),
           password: z.string().optional(),
         })
@@ -524,6 +528,17 @@ export function installOAuth(app, settings, accountLimit) {
         });
         if (claimed.count !== 1)
           throw new ServiceError(400, "Authorization request already used");
+        if (parsed.data.decision === "demo")
+          user = await createAccount(
+            {
+              city: "Bengaluru",
+              diet: "veg",
+              allergens: ["peanut"],
+              budget: 1200,
+            },
+            undefined,
+            tx,
+          );
         if (user)
           await tx.oAuthCode.create({
             data: {
@@ -532,7 +547,10 @@ export function installOAuth(app, settings, accountLimit) {
               user_id: user.id,
               redirect_uri: row.parameters.redirectUri,
               challenge: row.parameters.codeChallenge,
-              scopes: row.parameters.scopes,
+              scopes:
+                parsed.data.decision === "demo"
+                  ? ["mcp"]
+                  : row.parameters.scopes,
               resource: row.parameters.resource,
               expires_at: after(120),
             },

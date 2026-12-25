@@ -30,8 +30,8 @@ function storageFields({ budget, allergens, ...fields }) {
   return fields;
 }
 
-async function demoPoint(city) {
-  const points = await db.restaurant.findMany({
+async function demoPoint(city, store) {
+  const points = await store.restaurant.findMany({
     where: { city },
     select: { lat: true, lng: true },
   });
@@ -51,11 +51,12 @@ async function demoPoint(city) {
   };
 }
 
-export async function createAccount(profile, credentials) {
+export async function createAccount(profile, credentials, store = db) {
   const fields = storageFields({ budget: 500, ...profile });
   fields.is_demo = !credentials;
-  if (fields.is_demo) Object.assign(fields, await demoPoint(profile.city));
-  return db.user.create({
+  if (fields.is_demo)
+    Object.assign(fields, await demoPoint(profile.city, store));
+  return store.user.create({
     data: { ...credentials, profile: { create: fields } },
     select: { id: true },
   });

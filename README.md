@@ -20,15 +20,16 @@ OAuth is implemented for external clients using the installed MCP SDK's authoriz
 - Dynamic client registration: `/register`; authorization: `/authorize`; token exchange/refresh: `/token`; revocation: `/revoke`.
 - Choose **OAuth** and dynamic/automatic registration (DCR). CIMD is not advertised. No shared client secret needs to be pasted into a conversation. The Twiggy consent screen shows the requesting client, callback origins and account access before sign-in/approval.
 - Access tokens last one hour and work only at `/mcp`. `offline_access` permits rotating refresh tokens for at most 30 days. Revoking a token or reusing an old refresh token revokes its whole grant. Client registrations and grants persist in PostgreSQL. Codes/tokens are stored as hashes; confidential-client secrets are encrypted with the existing server key.
+- **Fresh demo consent:** choose **Use a fresh demo account** on the Twiggy consent page to create a separate vegetarian Bengaluru identity (peanut excluded, ₹1,200 budget, catalogue-derived demo delivery point). No email/password or personal account is needed. Every new consent creates a distinct empty account. Demo OAuth is MCP-only for one hour, without refresh access; it never links an existing user. Browser nonce, Origin, CSRF, PKCE, code expiry and quote approval remain enforced.
 - Existing 24-hour per-user bearer clients still work. Cookie/private REST authentication keeps its existing boundary. OAuth connection permission does not itself approve a food order: the external assistant must show an exact current preview and obtain user confirmation before calling `place_order`.
 
 ### ChatGPT web
 
-Open Plugins, add a custom MCP server, enter `https://twiggy-genie-6ibw.onrender.com/mcp`, and select OAuth with automatic/dynamic registration. Review the requested access and the Twiggy consent page, sign in with a Twiggy account, then enable the resulting plugin in a conversation. Do not choose No authentication for this protected server. Workspace permissions still apply. [Official connection instructions](https://developers.openai.com/api/docs/guides/custom-mcp-server).
+Open Plugins, add a custom MCP server, enter `https://twiggy-genie-6ibw.onrender.com/mcp`, and select OAuth with automatic/dynamic registration. Review the requested access and the Twiggy consent page, choose a fresh demo account or sign in to an existing Twiggy account, then enable the resulting plugin in a conversation. Do not choose No authentication for this protected server. Workspace permissions still apply. [Official connection instructions](https://developers.openai.com/api/docs/guides/custom-mcp-server).
 
 ### Claude
 
-Add a custom web connector at the same `/mcp` URL. Choose OAuth and Automatic registration (DCR), then authorize the Twiggy account. Claude also documents fixed bearer credentials, which can use the existing per-user token for its 24-hour lifetime; OAuth avoids manually replacing that token each day. Keep tokens in connector credential settings only. [Official connector instructions](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+Add a custom web connector at the same `/mcp` URL. Choose OAuth and Automatic registration (DCR), then explicitly choose the fresh demo option or authorize an existing Twiggy account. Claude also documents fixed bearer credentials, which can use the existing per-user token for its 24-hour lifetime; OAuth avoids manually replacing that token each day. Keep tokens in connector credential settings only. [Official connector instructions](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 
 For a bounded protocol check with a new synthetic account and one cancelled simulated order, run:
 
@@ -37,7 +38,7 @@ DEPLOYED_SHA=<verified-running-40-hex-revision> node verification/oauth.js \
   https://twiggy-genie-6ibw.onrender.com docs/evidence/hosted-oauth.json
 ```
 
-This uses no Gemini requests and keeps credentials in memory. It tests SDK discovery, DCR, PKCE, consent, all eight tools, token scope, refresh and revocation. It does not operate an external assistant's UI or measure natural-language behavior.
+Add `--demo` after the output filename to test the fresh-demo consent path without creating or submitting a password. The normal mode additionally checks password sign-in and refresh rotation. This uses no Gemini requests and keeps credentials in memory. It tests SDK discovery, DCR, PKCE, consent, all eight tools, token scope, refresh and revocation. It does not operate an external assistant's UI or measure natural-language behavior.
 
 ## Run on the configured Mac
 

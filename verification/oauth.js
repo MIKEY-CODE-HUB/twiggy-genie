@@ -8,6 +8,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const base = process.argv[2];
+const demo = process.argv.includes("--demo");
+const outputPath = process.argv.slice(3).find((value) => value !== "--demo");
 assert.equal(new URL(base).origin, base);
 assert.equal(new URL(base).protocol, "https:");
 const revision = process.env.DEPLOYED_SHA;
@@ -19,6 +21,7 @@ const report = {
   expected_revision: revision,
   scope: "Official SDK OAuth and MCP over public HTTPS; not ChatGPT/Claude UI",
   provider_generation_attempts: 0,
+  account_mode: demo ? "fresh_isolated_demo" : "synthetic_password_account",
   checks: [],
 };
 const callback = "https://client.example.test/twiggy-acceptance";
@@ -106,20 +109,24 @@ try {
     await send("/.well-known/oauth-protected-resource/mcp")
   ).json();
   assert.equal(prm.resource, base + "/mcp");
-  const identity = {
-    email: randomUUID() + "@example.test",
-    password: randomUUID(),
-    profile: {
-      city: "Bengaluru",
-      diet: "veg",
-      allergens: ["peanut"],
-      budget: 1200,
-      address_label: "Synthetic OAuth acceptance point",
-      lat: 12.9716,
-      lng: 77.5946,
-    },
-  };
-  legacy = (await (await send("/api/auth/signup", identity, 201)).json()).token;
+  const identity = demo
+    ? undefined
+    : {
+        email: randomUUID() + "@example.test",
+        password: randomUUID(),
+        profile: {
+          city: "Bengaluru",
+          diet: "veg",
+          allergens: ["peanut"],
+          budget: 1200,
+          address_label: "Synthetic OAuth acceptance point",
+          lat: 12.9716,
+          lng: 77.5946,
+        },
+      };
+  if (!demo)
+    legacy = (await (await send("/api/auth/signup", identity, 201)).json())
+      .token;
   const provider = {
     redirectUrl: callback,
     clientMetadata: {
@@ -166,10 +173,9 @@ try {
   const consent = await send(
     path,
     new URLSearchParams({
-      email: identity.email,
-      password: identity.password,
       csrf: session.split("=")[1],
-      decision: "allow",
+      decision: demo ? "demo" : "allow",
+      ...(!demo ? { email: identity.email, password: identity.password } : {}),
     }),
     302,
     { Cookie: session, Origin: base },
@@ -191,6 +197,14 @@ try {
   report.checks.push(
     "public revision, resource discovery, DCR, S256 PKCE, Secure consent cookie and account consent",
   );
+  if (demo) {
+    assert.equal(tokens.scope, "mcp");
+    assert.equal(tokens.refresh_token, undefined);
+    assert.ok(tokens.expires_in > 3500 && tokens.expires_in <= 3600);
+    report.checks.push(
+      "fresh demo consent without credentials; one-hour MCP scope and no refresh token",
+    );
+  }
   sdk = new Client({ name: "twiggy-oauth-acceptance", version: "1" });
   operation = "sdk_connect";
   await sdk.connect(
@@ -226,12 +240,12 @@ try {
   assert.equal((await tool("view_cart")).total_paise, 34300);
   const quote = await tool("preview_order");
   assert.equal(quote.total_paise, 34300);
-  assert.equal((await owned("orders")).orders.length, 0);
+  if (!demo) assert.equal((await owned("orders")).orders.length, 0);
   placed = await tool("place_order", {
     confirmation_id: quote.confirmation_id,
   });
   assert.equal(placed.total_paise, 34300);
-  assert.equal((await owned("orders")).orders.length, 1);
+  if (!demo) assert.equal((await owned("orders")).orders.length, 1);
   assert.equal(
     (await tool("track_order", { order_id: placed.order_id })).status,
     "PLACED",
@@ -243,38 +257,46 @@ try {
   placed = undefined;
   assert.equal((await tool("view_cart")).items.length, 0);
   report.checks.push(
-    "all eight MCP tools over OAuth; no purchase before fixture approval; one INR 343 simulated order cancelled",
+    demo
+      ? "all eight MCP tools over demo OAuth; no placement call before fixture approval; one INR 343 simulated order cancelled"
+      : "all eight MCP tools over OAuth; no purchase before fixture approval; one INR 343 simulated order cancelled",
   );
   await send("/api/me", undefined, 401, {
     Authorization: "Bearer " + tokens.access_token,
   });
   operation = "scope_refresh_revocation";
-  const refreshed = await (
-    await send(
-      "/token",
-      new URLSearchParams({
-        grant_type: "refresh_token",
-        client_id: info.client_id,
-        refresh_token: tokens.refresh_token,
-        resource: base + "/mcp",
-      }),
-    )
-  ).json();
-  assert.ok(
-    refreshed.refresh_token && refreshed.refresh_token !== tokens.refresh_token,
-  );
+  const refreshed = demo
+    ? tokens
+    : await (
+        await send(
+          "/token",
+          new URLSearchParams({
+            grant_type: "refresh_token",
+            client_id: info.client_id,
+            refresh_token: tokens.refresh_token,
+            resource: base + "/mcp",
+          }),
+        )
+      ).json();
+  if (!demo)
+    assert.ok(
+      refreshed.refresh_token &&
+        refreshed.refresh_token !== tokens.refresh_token,
+    );
   await send(
     "/revoke",
     new URLSearchParams({
       client_id: info.client_id,
-      token: refreshed.refresh_token,
+      token: demo ? refreshed.access_token : refreshed.refresh_token,
     }),
   );
   await send("/mcp", {}, 401, {
     Authorization: "Bearer " + refreshed.access_token,
   });
   report.checks.push(
-    "MCP-only token rejected by private REST; refresh rotated; revocation rejected subsequent MCP access",
+    demo
+      ? "MCP-only demo token rejected by private REST; revocation rejected subsequent MCP access"
+      : "MCP-only token rejected by private REST; refresh rotated; revocation rejected subsequent MCP access",
   );
   report.status = "passed";
 } catch (error) {
@@ -301,7 +323,7 @@ try {
   }
   if (sdk) await sdk.close();
   report.finished_at = new Date().toISOString();
-  if (process.argv[3])
-    await writeFile(process.argv[3], JSON.stringify(report, null, 2) + "\n");
+  if (outputPath)
+    await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n");
   console.log(JSON.stringify(report, null, 2));
 }
