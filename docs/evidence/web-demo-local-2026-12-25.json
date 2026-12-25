@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "verified_on": "2026-12-25",
+  "application_revision": "8f70b1c4ff2b2978defee8b3dee87596590a3154",
+  "scope": "Disposable PostgreSQL full regression, existing five migrations, repeat official seed, frontend demo/session boundaries; not hosted group UI",
+  "node_suite": {
+    "tests": 115,
+    "passed": 115,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "duration_ms": 278592.448908
+  },
+  "targeted_demo_tests": 9,
+  "lint": "passed",
+  "production_build": "passed",
+  "vite_build_seconds": 3.06,
+  "dataset": {
+    "restaurants": 120,
+    "dishes": 3000,
+    "supplied_intents": 40,
+    "status": "validated"
+  },
+  "provider_generation_attempts": 0,
+  "new_cases": [
+    "Two tab stores use independent identities and conversation selection",
+    "Rejected demo token never falls back to a personal cookie",
+    "Synthetic bootstrap, failed identity cleanup and demo-only logout",
+    "Explicit account login leaves expired demo state before accepting cookies",
+    "NDJSON chat includes tab authorization",
+    "Authenticated fetch SSE handles split UTF-8/CRLF, stops terminal snapshots and closes on cleanup",
+    "Normal account requests retain cookie authentication"
+  ],
+  "recovered_local_checks": [
+    "The first new unit-test fixture imported the tab-session singleton before installing its synthetic storage; corrected test import order, then all nine cases passed. This was a harness setup error.",
+    "Reviewer-preflight lint flagged an unnecessary regex escape; removed before the final passing lint/build."
+  ],
+  "private_log_sha256": {
+    "full-tests": "b281fee5de5844e1ee9685b2c2e92f2956fd1396c59950cec1b34b289e9070a1",
+    "lint": "ca167534b133da746778c083818a88cff0e9271c1ed21680caeac18c12f37690",
+    "build": "feb019b5ea379a8182debcde47bfe1ed459862a871c2de19b8972cda8e855151",
+    "data": "d383fdf7e352a6f9c5b1597bad8e41deb6d2e5e90409484178a99f3578318396"
+  }
+}

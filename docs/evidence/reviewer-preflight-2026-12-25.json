@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-12-25T12:49:45.810Z",
+  "origin": "https://twiggy-genie-6ibw.onrender.com",
+  "expected_revision": "8f70b1c4ff2b2978defee8b3dee87596590a3154",
+  "scope": "Read-only public HTTP, static assets, OAuth metadata and unauthenticated MCP challenge",
+  "provider_generation_attempts": 0,
+  "checks": [
+    "HTTPS health identifies exact deployed application revision",
+    "Public built web asset includes fresh demo entry, tab-scoped sessions and authenticated order streaming",
+    "OAuth resource and authorization discovery retain HTTPS issuer and S256 PKCE",
+    "Public MCP requires user authentication and supplies challenge"
+  ],
+  "status": "passed",
+  "finished_at": "2026-12-25T12:49:52.715Z"
+}

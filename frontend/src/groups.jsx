@@ -120,10 +120,10 @@ export function Groups({ orders }) {
     const current = await api("groups/" + id);
     if (n !== serial.current) return;
     show(current);
-    if (
-      review &&
-      (current.ordered || current.cart.revision !== review.cart.revision)
-    ) {
+    if (current.ordered) {
+      quote(null);
+      fail("");
+    } else if (review && current.cart.revision !== review.cart.revision) {
       quote(null);
       fail("The group changed. Review again.");
     }

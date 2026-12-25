@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "observed_on": "2026-12-25",
+  "application_revision": "8f70b1c4ff2b2978defee8b3dee87596590a3154",
+  "evidence_type": "Actual hosted Chrome UI through normal app controls; two independently authenticated tab-scoped demo sessions in one cloud browser",
+  "physical_device_test": false,
+  "separate_browser_contexts": false,
+  "personal_credentials_used": false,
+  "provider_generation_attempts": 0,
+  "scenario_status": "passed_with_nonblocking_notice_defect_recorded",
+  "restaurant_id": "R001",
+  "dish_id": "D0001",
+  "checks": [
+    {
+      "step": "fresh_demo_identities",
+      "result": "Two different visible demo identity labels, distinct empty carts; no signup or existing user impersonation"
+    },
+    {
+      "step": "organizer_review",
+      "quantity": 1,
+      "total_paise": 34300,
+      "placement": false
+    },
+    {
+      "step": "guest_preference_and_invite",
+      "result": "Guest added gluten exclusion, retained peanut exclusion, refreshed its tab and joined the displayed invite under its own identity"
+    },
+    {
+      "step": "combined_restrictions",
+      "result": "Two seats; vegetarian; peanut and gluten excluded; gluten-containing Rava Upma removed from eligible menu"
+    },
+    {
+      "step": "guest_control_privacy",
+      "organizer_review_controls": 0,
+      "invite_fields": 0,
+      "other_seat_editors_before_own_contribution": 0
+    },
+    {
+      "step": "guest_contribution",
+      "organizer_quantity": 1,
+      "guest_quantity": 1,
+      "total_paise": 68600
+    },
+    {
+      "step": "stale_review",
+      "result": "Organizer auto-refresh removed the old one-person review and displayed The group changed. Review again."
+    },
+    {
+      "step": "invite_revocation",
+      "result": "Organizer revoked link; invite input disappeared and Create fresh link appeared; existing participants retained access"
+    },
+    {
+      "step": "fresh_approval",
+      "quantity": 2,
+      "total_paise": 68600,
+      "eta_minutes": 31,
+      "result": "Organizer explicitly confirmed the displayed new simulated group quote"
+    },
+    {
+      "step": "placement_and_cancellation",
+      "result": "Placed group order appeared only in organizer My orders; immediate cancellation accepted and both roles showed CANCELLED"
+    },
+    {
+      "step": "personal_state_isolation",
+      "organizer_cart_items": 0,
+      "guest_cart_items": 0,
+      "guest_personal_orders": 0,
+      "organizer_visible_order_cards": 1
+    },
+    {
+      "step": "refresh_and_logout_isolation",
+      "result": "Organizer reload retained the same CANCELLED order, quantity and total; guest logout returned only guest tab to login; organizer reload retained its own identity/history"
+    }
+  ],
+  "observations_requiring_separate_scope": [
+    {
+      "issue": "clipboard_bridge",
+      "detail": "Copy link displayed Link copied, but the tool clipboard yielded an invalid navigation target. That target was discarded; the verified same-origin rendered Join link was used. Actual system clipboard interoperability remains unverified; no application clipboard defect is inferred."
+    },
+    {
+      "issue": "placed_status_notice",
+      "detail": "After successful placement an obsolete Review again hint remained alongside PLACED. Commerce state was correct. A follow-up frontend-only correction clears that hint when the refreshed meal is already ordered; later release validation is recorded separately."
+    }
+  ],
+  "privacy": "Only synthetic attributes and comparisons are published. No account/order/quote IDs, invitation URL, tokens, personal screenshots or private hosting-account metadata."
+}
