@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, X, MapPin, Check } from "lucide-react";
 import { Brand, Feast } from "./art.jsx";
-import { api, human } from "./api.js";
+import { api, human, startDemo, startAccountSession } from "./api.js";
 
 export function Modal({ title, close, children, kind = "" }) {
   const ref = useRef(null);
@@ -182,15 +182,31 @@ export function AccountForm({ profile, onSuccess }) {
     };
     try {
       if (profile) await api("me/profile", data, "PATCH");
+      if (profile) await onSuccess(await api("me"));
       else
-        await api("browser/" + (signup ? "signup" : "login"), {
-          email,
-          password,
-          ...(signup ? { profile: data } : {}),
-        });
-      await onSuccess(await api("me"));
+        await onSuccess(
+          await startAccountSession(
+            {
+              email,
+              password,
+              ...(signup ? { profile: data } : {}),
+            },
+            signup,
+          ),
+        );
     } catch (e) {
       setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function tryDemo() {
+    setBusy(true);
+    setError("");
+    try {
+      await onSuccess(await startDemo());
+    } catch (error) {
+      setError(error.message);
     } finally {
       setBusy(false);
     }
@@ -237,6 +253,22 @@ export function AccountForm({ profile, onSuccess }) {
         {busy ? "Saving…" : title}
         <ArrowRight size={18} />
       </button>
+      {!profile && (
+        <>
+          <button
+            type="button"
+            className="wide"
+            disabled={busy}
+            onClick={tryDemo}
+          >
+            Try a fresh demo
+          </button>
+          <small>
+            No signup. New simulated account for this tab, valid for 24 hours.
+            Veg · peanut excluded · ₹1,200 budget. No real delivery or payment.
+          </small>
+        </>
+      )}
       {!profile && (
         <div className="alternate">
           {signup ? "Already a member?" : "New here?"}{" "}

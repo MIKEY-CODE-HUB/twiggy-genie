@@ -18,7 +18,8 @@ import {
   X,
 } from "lucide-react";
 import { isApproval } from "../../shared/approval.js";
-import { api, turn } from "./api.js";
+import { api, turn, endSession } from "./api.js";
+import { watchOrder } from "./order-events.js";
 import { Brand } from "./art.jsx";
 import { AccountForm, Login, Modal } from "./account.jsx";
 import { Cart, Timeline } from "./commerce.jsx";
@@ -28,6 +29,7 @@ import "@fontsource-variable/fraunces";
 import "./style.css";
 
 function Navigation({ user, chat, index, busy, select, send, open, logout }) {
+  const identity = user.email?.split("@")[0] || "Demo " + user.id.slice(0, 8);
   return (
     <nav>
       <Brand />
@@ -73,9 +75,9 @@ function Navigation({ user, chat, index, busy, select, send, open, logout }) {
           aria-label="Edit profile"
           onClick={() => open("profile")}
         >
-          <b>{user.email[0]}</b>
+          <b>{identity[0]}</b>
           <span>
-            {user.email.split("@")[0]}
+            {identity}
             <small>My profile</small>
           </span>
           <Settings2 />
@@ -91,16 +93,9 @@ function Navigation({ user, chat, index, busy, select, send, open, logout }) {
 // Reconnect to the existing order stream. Only the server advances a status.
 function Watch({ id, update, onConnection }) {
   useEffect(() => {
-    const stream = new EventSource("/api/orders/" + id + "/events");
-    stream.onerror = () => onConnection(id, true);
-    stream.addEventListener("order", (event) => {
-      const order = JSON.parse(event.data);
-      onConnection(id, false);
-      update(order);
-      if (terminal(order)) stream.close();
-    });
+    const stop = watchOrder(id, update, (failed) => onConnection(id, failed));
     return () => {
-      stream.close();
+      stop();
       onConnection(id, false);
     };
   }, [id, update, onConnection]);
@@ -296,8 +291,7 @@ function Kitchen({ user, setUser }) {
   }
   async function logout() {
     try {
-      await api("browser/logout", {});
-      sessionStorage.removeItem("twiggy_chat");
+      await endSession();
       setUser(null);
     } catch (e) {
       report(e);
