@@ -1,12 +1,12 @@
 # Twiggy Genie walkthrough
 
-## Current release · 24 December
+## Current release · 25 December
 
-Application efd5a68 is Live with OAuth discovery, DCR, PKCE and per-account consent. The full local suite passed 100/100, and public SDK OAuth checkout/cancellation plus actual Render restart recovery passed with no new model requests. [Read the release evidence](docs/evidence/oauth-acceptance-2026-12-24.md). Demonstrate a native external assistant only after its actual account connection and conversation pass; ChatGPT currently reaches sign-in. Physical speech, entrant refresh and hosted two-browser shared meals remain pending. Genuine work dates: 4/5.
+Application `20fe0727a059a859bf33d96806d0b8c8037e9089` is Live with OAuth discovery, DCR, PKCE and account consent, the consent-Origin correction and bounded Render proxy trust. The full current local suite passed **103/103**, lint and production build; genuine work dates are **5/5**. [Read current evidence](docs/evidence/release-2026-12-25.md). Public SDK OAuth checkout/cancellation and actual service-restart recovery passed previously with no new model requests. Demonstrate a native external assistant only after its actual account connection and conversation pass; ChatGPT registration succeeded but account sign-in remains pending. Physical speech, entrant refresh and hosted two-browser shared meals remain open.
 
 ## Entrant-operated hosted demonstration · 23 December
 
-[Open the public app](https://twiggy-genie-6ibw.onrender.com). The running application is `6f54cc1`. This shorter flow was observed in the entrant's browser; the historical spice demo below was verified locally. Check provider allowance before repeating natural-language turns. Use synthetic profiles and keep credentials out of captures.
+[Open the public app](https://twiggy-genie-6ibw.onrender.com). This historical observation used application `6f54cc1`. This shorter flow was observed in the entrant's browser; the historical spice demo below was verified locally. Check provider allowance before repeating natural-language turns. Use synthetic profiles and keep credentials out of captures.
 
 1. Set a vegetarian Bengaluru profile with a ₹500 budget and peanut exclusion. Ask for South Indian options within 35 minutes without ordering. Check actual returned eligibility rather than assuming a specific item remains available.
 2. In the observed catalogue, select D2101 Masala Dosa for ₹272 and request a preview without confirmation. Show that the saved ₹500 ceiling remains ₹500. Explain the price-reference parsing fix in planning.js and its regression test.

@@ -20,7 +20,7 @@ for zone in Asia/Kolkata UTC; do
 done
 ```
 
-The reviewed db455758c29b00ffc51c68e1dc0389d955771a66 had 26 commits dated 21 Dec 2026. The audit fixes and measurements are dated 22 Dec 2026. The 23 December price-reference fix adds a third genuine date; commit 6f54cc1 has matching author and committer timestamps on 23 December in IST and UTC. The 24 December OAuth implementation and verification add a fourth genuine work date (commit efd5a68). **4/5 genuine development dates; meaningful work on one further date is still needed.** Count the local calendar days actually worked. Keep the UTC check to expose any midnight differences. A push date adds no development day. Retain immutable history, inspect each diff, test first, stage explicit paths, push each milestone normally and compare HEAD to the GitHub main SHA. No automatic future runs.
+The reviewed db455758c29b00ffc51c68e1dc0389d955771a66 had 26 commits dated 21 Dec 2026. The audit fixes and measurements are dated 22 Dec 2026. The 23 December price-reference fix adds a third genuine date; commit 6f54cc1 has matching author and committer timestamps on 23 December in IST and UTC. The 24 December OAuth implementation and verification add a fourth genuine work date (commit efd5a68). **5/5 genuine development dates now verified:** the 25 December proxy correction `20fe072` adds real source work and two regressions. Its author and committer timestamps are both 2026-12-25T11:41:10Z (17:11:10 IST). Full history was checked in both timezones; [counts and evidence](docs/evidence/release-2026-12-25.md). Count the local calendar days actually worked. Keep the UTC check to expose any midnight differences. A push date adds no development day. Retain immutable history, inspect each diff, test first, stage explicit paths, push each milestone normally and compare HEAD to the GitHub main SHA. No automatic future runs.
 
 Use the following windows for real work as needed. Adapt to the latest ledger.
 
@@ -28,12 +28,12 @@ Use the following windows for real work as needed. Adapt to the latest ledger.
 - 22 Dec · audit fixes, official follow-up, failure analysis, fresh retests, live spice checkout and Docker release checks completed locally.
 - 23 Dec · public Render/Neon deployment, price-reference budget fix, 90 local tests, HTTPS MCP expiry and API acceptance completed. Physical speech and entrant refresh deferred.
 - 24 Dec · OAuth discovery, account consent, PKCE, persistent grants, refresh/revocation and SDK verification. Track hosted deployment and actual client UI separately.
-- 25 Dec · fresh release acceptance and walkthrough rehearsal.
+- 25 Dec · bounded Render proxy correction, 103-test full regression, lint/build, hosted release and five-date history verification. Native client acceptance and rehearsal remain open.
 - 26 Dec · operational deadline and necessary release fixes. Dashboard says 27 Dec, rules say 26 Dec per entrant. Leave submission to the entrant.
 
 ## Current handoff
 
-On 23 Dec the [public app](https://twiggy-genie-6ibw.onrender.com) and authenticated `/mcp` serve application revision `6f54cc13c7741b8cc6593e6d4a612c232802e2ff`. Render Free/Singapore, persisted `/health`, the configuration redeploy and the public revision were checked. The [hosted ledger](docs/evidence/hosted-acceptance-2026-12-23.md) separates independent HTTP/MCP tests from entrant browser observations. Historical M6 still covers 40 supplied IDs across revisions. Physical speech, entrant refresh, two-browser hosted groups, controlled restart, capacity and retention remain pending. See [requirements](REQUIREMENTS.md), [evaluation](EVALUATION.md) and [hosting](DEPLOYMENT.md).
+The [public app](https://twiggy-genie-6ibw.onrender.com) and authenticated `/mcp` now have application `20fe0727a059a859bf33d96806d0b8c8037e9089` deployed Live on Free Render/Singapore with persistent Neon. The full current suite passed 103/103, lint and build. The earlier Origin correction, public OAuth/SDK tools and actual restart are recorded separately. [Current release](docs/evidence/release-2026-12-25.md). Actual native ChatGPT connection/tool conversation, physical speech, entrant refresh, two-browser hosted groups, capacity and retention remain pending. Historical M6 covers 40 supplied IDs across older revisions; do not relabel it as fresh hosted accuracy. Genuine author/committer history is now 5/5 dates.
 
 | Pushed main milestone | Evidence |
 |---|---|
@@ -126,4 +126,8 @@ On capacity or access failure, stop and preserve completed outcomes. For a genui
 
 ## 24 December completed work
 
-OAuth release efd5a68 is Live on the existing Free service. The final local suite passed 100/100, lint and build. [Public OAuth acceptance](docs/evidence/hosted-oauth-2026-12-24.json) and the actual service restart probe passed with zero provider requests. ChatGPT reaches its sign-in dialog, but no native ChatGPT/Claude connection or conversation has passed. Four genuine dates are complete; the fifth requires real work on another calendar date.
+OAuth release efd5a68 is Live on the existing Free service. The final local suite passed 100/100, lint and build. [Public OAuth acceptance](docs/evidence/hosted-oauth-2026-12-24.json) and the actual service restart probe passed with zero provider requests. ChatGPT reaches its sign-in dialog, but no native ChatGPT/Claude connection or conversation has passed. This historical checkpoint had four genuine dates; the 25 December functional correction completes five.
+
+## 25 December completed work
+
+Application `20fe072` is Live on the existing Free Render service. Bounded proxy trust replaces the shared-edge rate-limit configuration finding without loosening raw Host/Origin checks. Full suite 103/103, lint/build, public OAuth eight-tool approved checkout/cancellation and 9/9 hosted API checks passed with zero Gemini generations. The first new protocol failure is retained separately from the successful bounded retest. GitHub author and committer dates verify 5/5 genuine dates. [Release evidence](docs/evidence/release-2026-12-25.md). Native ChatGPT still requires a successful fresh account consent and real tool conversation; keep physical-device, hosted group UI, credential hygiene and capacity gates open.

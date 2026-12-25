@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-12-25T11:43:16.319Z",
+  "origin": "https://twiggy-genie-6ibw.onrender.com",
+  "expected_revision": "20fe0727a059a859bf33d96806d0b8c8037e9089",
+  "evidence_type": "independent hosted HTTP and authenticated MCP-backed actions",
+  "physical_browser_or_microphone_test": false,
+  "generation_limit_per_turn": 0,
+  "provider_generation_attempts": 0,
+  "checks": [
+    {
+      "name": "HTTPS health and deployed revision",
+      "status": "passed",
+      "elapsed_ms": 3985
+    },
+    {
+      "name": "empty memory does not invent a usual or create an order",
+      "status": "passed",
+      "elapsed_ms": 12218
+    },
+    {
+      "name": "two separately approved personal orders with no premature purchase",
+      "status": "passed",
+      "elapsed_ms": 33818
+    },
+    {
+      "name": "aggregate group restrictions, ownership and member privacy",
+      "status": "passed",
+      "elapsed_ms": 2450
+    },
+    {
+      "name": "organizer-only group approval, replay rejection and cancellation",
+      "status": "passed",
+      "elapsed_ms": 3262
+    },
+    {
+      "name": "shared invite revocation and outsider concealment",
+      "status": "passed",
+      "elapsed_ms": 8686
+    },
+    {
+      "name": "time-of-day suggestions use real eligible MCP rows without ordering",
+      "status": "passed",
+      "elapsed_ms": 12727
+    },
+    {
+      "name": "browser signup/login cookies and HTTPS origin policy",
+      "status": "passed",
+      "elapsed_ms": 11303
+    },
+    {
+      "name": "delivered-only preference memory rechecks affordability and remains user-isolated",
+      "status": "passed",
+      "elapsed_ms": 118887
+    }
+  ],
+  "shared_meal": {
+    "created": true
+  },
+  "status": "passed",
+  "finished_at": "2026-12-25T11:46:39.840Z"
+}

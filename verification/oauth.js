@@ -23,6 +23,19 @@ const report = {
 };
 const callback = "https://client.example.test/twiggy-acceptance";
 let info, tokens, verifier, authorization, legacy, sdk, placed, requestStage;
+let operation = "discovery_and_consent";
+async function observedFetch(input, init) {
+  const url = new URL(input instanceof Request ? input.url : input);
+  const known = ["/mcp", "/token", "/register", "/authorize", "/revoke"];
+  const stage = {
+    path: known.includes(url.pathname) ? url.pathname : "metadata",
+    method: init?.method ?? (input instanceof Request ? input.method : "GET"),
+  };
+  requestStage = stage;
+  const response = await fetch(input, init);
+  stage.received_status = response.status;
+  return response;
+}
 async function send(path, body, status = 200, headers = {}) {
   const url = new URL(path, base);
   assert.equal(
@@ -30,7 +43,12 @@ async function send(path, body, status = 200, headers = {}) {
     base,
     "Only this application receives test requests",
   );
-  requestStage = { path: url.pathname.startsWith("/oauth/consent/") ? "/oauth/consent/:id" : url.pathname, expected_status: status };
+  requestStage = {
+    path: url.pathname.startsWith("/oauth/consent/")
+      ? "/oauth/consent/:id"
+      : url.pathname,
+    expected_status: status,
+  };
   const response = await fetch(url, {
     method: body === undefined ? "GET" : "POST",
     headers: {
@@ -65,6 +83,7 @@ async function owned(path) {
   ).json();
 }
 async function tool(name, args = {}) {
+  operation = "tool:" + name;
   const result = await sdk.callTool({ name, arguments: args });
   assert.ok(!result.isError, name + " must succeed");
   assert.deepEqual(
@@ -131,6 +150,7 @@ try {
     await auth(provider, {
       serverUrl: base + "/mcp",
       scope: "mcp offline_access",
+      fetchFn: observedFetch,
     }),
     "REDIRECT",
   );
@@ -164,6 +184,7 @@ try {
     await auth(provider, {
       serverUrl: base + "/mcp",
       authorizationCode: returned.searchParams.get("code"),
+      fetchFn: observedFetch,
     }),
     "AUTHORIZED",
   );
@@ -171,11 +192,14 @@ try {
     "public revision, resource discovery, DCR, S256 PKCE, Secure consent cookie and account consent",
   );
   sdk = new Client({ name: "twiggy-oauth-acceptance", version: "1" });
+  operation = "sdk_connect";
   await sdk.connect(
     new StreamableHTTPClientTransport(new URL(base + "/mcp"), {
       authProvider: provider,
+      fetch: observedFetch,
     }),
   );
+  operation = "list_tools";
   const tools = (await sdk.listTools()).tools.map((value) => value.name).sort();
   assert.deepEqual(
     tools,
@@ -224,6 +248,7 @@ try {
   await send("/api/me", undefined, 401, {
     Authorization: "Bearer " + tokens.access_token,
   });
+  operation = "scope_refresh_revocation";
   const refreshed = await (
     await send(
       "/token",
@@ -255,7 +280,13 @@ try {
 } catch (error) {
   report.status = "failed";
   // Error messages may contain an OAuth redirect or a token. Keep only the type.
-  report.failure = { name: error.name, request: requestStage };
+  report.failure = {
+    name: error.name,
+    operation,
+    ...(typeof error.code === "number" ? { code: error.code } : {}),
+    timed_out: /timed out|timeout/i.test(error.message ?? ""),
+    request: requestStage,
+  };
   process.exitCode = 1;
 } finally {
   if (sdk && placed) {

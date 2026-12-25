@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "verified_on": "2026-12-25",
+  "application_revision": "20fe0727a059a859bf33d96806d0b8c8037e9089",
+  "scope": "Disposable local PostgreSQL, real MCP SDK and deterministic provider fixtures; not native ChatGPT UI",
+  "node_suite": {
+    "tests": 103,
+    "passed": 103,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "duration_ms": 217839.637801
+  },
+  "lint": "passed",
+  "production_build": "passed",
+  "vite_build_seconds": 3.38,
+  "database": "Fresh disposable cluster, five migrations, official seed repeated twice",
+  "proxy_regressions": [
+    "nearest forwarded IP only; forged prefixes do not select identity",
+    "30 invalid login attempts followed by 429; a different client remains independent",
+    "raw Host and exact Origin rejection remain enforced",
+    "invalid or conflicting proxy settings rejected"
+  ],
+  "provider_generation_attempts": 0,
+  "private_log_checksums": {
+    "full-tests": {
+      "sha256": "32c812fea30335114ae4fe724946a0989cb659990fe7c19103c0c9ac703d1e20"
+    },
+    "lint": {
+      "sha256": "ca167534b133da746778c083818a88cff0e9271c1ed21680caeac18c12f37690"
+    },
+    "build": {
+      "sha256": "48a2ef8ee7146a3d67e337f80748e43956200c6ee3340216aaf852b9cdd14a5d"
+    }
+  }
+}
