@@ -35,6 +35,10 @@ export function readConfig(env) {
       ALLOWED_ORIGINS: env.ALLOWED_ORIGINS ?? "https://" + host,
       COOKIE_SECURE: "true",
       OAUTH_ISSUER: env.OAUTH_ISSUER ?? "https://" + host,
+      // Render's public load balancer is the single trusted ingress hop.
+      // Explicit IP allowlists or a zero hop override retain operator control.
+      TRUST_PROXY_HOPS:
+        env.TRUST_PROXY_HOPS ?? (env.TRUSTED_PROXIES ? "0" : "1"),
     };
   }
   const result = z
@@ -79,6 +83,10 @@ export function readConfig(env) {
         (v) => (v === "" ? undefined : v),
         list.refine((values) => values.every((v) => !!isIP(v))).default([]),
       ),
+      TRUST_PROXY_HOPS: z.preprocess(
+        (v) => (v === "" ? undefined : v),
+        z.enum(["0", "1", "2", "3", "4", "5"]).default("0").transform(Number),
+      ),
       TRAVEL_KMPH: z.coerce.number().min(1).max(200).default(25),
       PREVIEW_TTL_SECONDS: positive.max(86400).default(300),
       ORDER_STEP_MS: positive.max(86400000).default(30000),
@@ -96,6 +104,10 @@ export function readConfig(env) {
         env.RENDER_GIT_COMMIT || env.RAILWAY_GIT_COMMIT_SHA || env.RELEASE_SHA,
     });
   result.ALLOWED_HOSTS = result.ALLOWED_HOSTS.map((host) => host.toLowerCase());
+  if (result.TRUSTED_PROXIES.length && result.TRUST_PROXY_HOPS > 0)
+    throw new Error(
+      "Choose trusted proxy IPs or a bounded hop count, not both",
+    );
   result.INTERNAL_MCP_URL ||= "http://127.0.0.1:" + result.PORT + "/mcp";
   result.ALLOWED_ORIGINS ??= ["127.0.0.1", "localhost", "[::1]"].map(
     (h) => "http://" + h + ":" + result.PORT,

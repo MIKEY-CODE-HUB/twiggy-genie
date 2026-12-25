@@ -13,7 +13,9 @@ const allowedHeaders = [
 export function configureHttp(app, settings) {
   app.set(
     "trust proxy",
-    settings.TRUSTED_PROXIES.length ? settings.TRUSTED_PROXIES : false,
+    settings.TRUSTED_PROXIES.length
+      ? settings.TRUSTED_PROXIES
+      : settings.TRUST_PROXY_HOPS || false,
   );
   app.use((req, res, next) => {
     res.set({

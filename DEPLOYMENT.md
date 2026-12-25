@@ -21,12 +21,12 @@ For a new database the release runs prisma migrate deploy and seeds only when bo
 | ALLOWED_ORIGINS | Exact HTTPS origin with no trailing slash |
 | COOKIE_SECURE | true. The container release refuses insecure cookie/origin settings on public hosts |
 | INTERNAL_MCP_URL | Omit for loopback on the actual PORT. Keep private |
-| TRUSTED_PROXIES | Empty until actual sanitized proxy IPs are known. No trust in arbitrary forwarded headers |
+| TRUSTED_PROXIES / TRUST_PROXY_HOPS | Choose explicit proxy IPs or a bounded hop count, never both. Defaults: no proxy trust locally; one ingress hop when RENDER_EXTERNAL_HOSTNAME is validated. Set TRUST_PROXY_HOPS=0 to opt out |
 | AI_HOURLY_LIMIT | 240 maximum generations per rolling hour by default per process. Lower for a public demo with limited allowance. Restart clears the counter |
 | ORDER_STEP_MS, WORKER_INTERVAL_MS | 30000, 1000 |
 | PREVIEW_TTL_SECONDS, TRAVEL_KMPH | 300, 25 |
 
-Terminate TLS at the ingress. Preserve Host. Disable buffering and caching of NDJSON and SSE. Allow requests longer than the 55-second turn timeout and a 60-second drain on shutdown. Use GET /health with an allowed host, allow initial migrations to complete. Application health includes a PostgreSQL query. Token issuance remains public and rate limited. When no proxy is trusted, IP limits can apply to a shared edge. Check the real topology before evaluation. Use a provider-level quota independent of application limits.
+Terminate TLS at the ingress. Preserve Host. Disable buffering and caching of NDJSON and SSE. Allow requests longer than the 55-second turn timeout and a 60-second drain on shutdown. Use GET /health with an allowed host, allow initial migrations to complete. Application health includes a PostgreSQL query. Token issuance remains public and rate limited. On Render, the application trusts only the immediate ingress hop for client-IP rate limiting, following Render's [Express deployment example](https://render.com/articles/how-to-implement-authentication-and-authorization) and [Express proxy guidance](https://expressjs.com/en/guide/behind-proxies/). It uses the nearest forwarded address, never a caller-supplied leftmost prefix. Other deployments must verify every ingress path before setting TRUST_PROXY_HOPS (0–5), or use exact TRUSTED_PROXIES IPs. Never use global true or an unrestricted network. Raw Host and exact Origin validation are unchanged; forwarded host/protocol do not determine issuer or browser permissions. Use a provider-level quota independent of application limits.
 
 ## Free Render deployment configuration
 
