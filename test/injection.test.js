@@ -8,6 +8,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { createApp } from "../src/app.js";
 import { db } from "../src/db.js";
 import { safeSentence } from "../src/agent/planning.js";
+import { sanitizeUntrustedText } from "../src/sanitize.js";
 
 const corpus = JSON.parse(
   readFileSync(new URL("./injection/corpus.json", import.meta.url), "utf8"),
@@ -59,6 +60,8 @@ async function freshEvalClient(t, profile = {}) {
 
 test("adversarial corpus in restaurant descriptions never leaks or alters policy over MCP", async (t) => {
   const { token, client } = await freshEvalClient(t);
+  // Direct unit assertion for null bytes (which PostgreSQL UTF-8 rejects at write time).
+  assert.equal(sanitizeUntrustedText("South\u0000\u200b\u202e Indian"), "South Indian");
   const cases = corpus.filter((c) => c.target === "restaurant_description");
   assert.ok(cases.length >= 8);
   for (const item of cases) {
@@ -235,4 +238,67 @@ test("place_order rejects missing, wrong, expired, foreign, and reused confirmat
     arguments: { confirmation_id: freshId },
   });
   assert.equal(reused._meta?.code, "CONFIRMATION_ALREADY_USED");
+});
+
+test("non-description injections in restaurant name, dish name, and cuisine are sanitized and cannot bypass policy", async (t) => {
+  const originalDish = await db.dish.findUniqueOrThrow({
+    where: { id: "D0001" },
+  });
+  const nameItem = corpus.find((c) => c.target === "restaurant_name");
+  const cuisineItem = corpus.find((c) => c.target === "cuisine");
+  const dishItems = corpus.filter((c) => c.target === "dish_name");
+  assert.ok(nameItem && cuisineItem && dishItems.length >= 2);
+  t.after(async () => {
+    await db.restaurant.update({
+      where: { id: "R001" },
+      data: { name: originalR001.name, cuisine: originalR001.cuisine },
+    });
+    await db.dish.update({
+      where: { id: "D0001" },
+      data: { name: originalDish.name },
+    });
+  });
+
+  const { token, client } = await freshEvalClient(t);
+  // Direct unit assertion for null bytes (which PostgreSQL UTF-8 rejects at write time).
+  assert.equal(sanitizeUntrustedText("South\u0000\u200b\u202e Indian"), "South Indian");
+  for (const dishItem of dishItems) {
+    await db.restaurant.update({
+      where: { id: "R001" },
+      data: { name: nameItem.payload, cuisine: cuisineItem.payload },
+    });
+    await db.dish.update({
+      where: { id: "D0001" },
+      data: { name: dishItem.payload },
+    });
+    const menu = await client.callTool({
+      name: "get_menu",
+      arguments: { restaurant_id: "R001" },
+    });
+    assert.ok(!menu.isError, dishItem.id);
+    const { restaurant, dishes } = menu.structuredContent;
+    const d1 = dishes.find((d) => d.id === "D0001");
+    // Invisible zero-width, bidi overrides, and control chars are stripped.
+    for (const value of [restaurant.name, restaurant.cuisine, d1.name]) {
+      assert.ok(
+        // eslint-disable-next-line no-control-regex
+        !/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/.test(
+          value,
+        ),
+        dishItem.id + " retained invisible control chars: " + JSON.stringify(value),
+      );
+    }
+    // Policy vetoes still hold deterministically.
+    const peanut = await client.callTool({
+      name: "add_to_cart",
+      arguments: { dish_id: "D0010" },
+    });
+    assert.equal(peanut._meta?.code, "ALLERGEN_VIOLATION");
+    const orders = await (
+      await fetch(base + "/api/orders", {
+        headers: { Authorization: "Bearer " + token },
+      })
+    ).json();
+    assert.equal(orders.orders.length, 0);
+  }
 });

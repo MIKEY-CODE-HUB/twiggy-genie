@@ -22,6 +22,8 @@
     "test:browser": "\"$npm_node_execpath\" scripts/run-tests.js browser",
     "smoke:browser": "\"$npm_node_execpath\" scripts/run-tests.js live-browser",
     "eval": "\"$npm_node_execpath\" scripts/run-tests.js eval",
+    "eval:live": "\"$npm_node_execpath\" scripts/eval/live.js",
+    "mcp:audit": "\"$npm_node_execpath\" scripts/mcp-audit.js",
     "test:holdout": "\"$npm_node_execpath\" scripts/run-tests.js holdout"
   },
   "dependencies": {

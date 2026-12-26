@@ -18,16 +18,32 @@ if (
   )
 )
   throw Error("Use a clean HTTPS or loopback origin");
+async function fetchWithRetry(target, init = {}, maxWaitMs = 60000) {
+  const deadline = Date.now() + maxWaitMs;
+  let delay = 2000;
+  for (;;) {
+    try {
+      const res = await fetch(target, {
+        ...init,
+        redirect: "error",
+        signal: AbortSignal.timeout(Math.min(20000, Math.max(5000, deadline - Date.now()))),
+      });
+      if (![502, 503, 504].includes(res.status) || Date.now() >= deadline)
+        return res;
+    } catch (error) {
+      if (Date.now() >= deadline) throw error;
+    }
+    await wait(Math.min(delay, Math.max(500, deadline - Date.now())));
+    delay = Math.min(delay * 1.5, 8000);
+  }
+}
 const summary = [];
 const record = (status, label, detail = "") => {
   summary.push({ status, label, detail });
   console.log(`${status} ${label}${detail ? " — " + detail : ""}`);
 };
 {
-  const health = await fetch(base + "/health", {
-    redirect: "error",
-    signal: AbortSignal.timeout(90000),
-  });
+  const health = await fetchWithRetry(base + "/health");
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { ok: true });
   if (process.env.DEPLOYED_SHA) {

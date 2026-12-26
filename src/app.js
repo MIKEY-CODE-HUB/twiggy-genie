@@ -70,6 +70,7 @@ function limiter(limit) {
 
 export function createApp(settings = config, options = {}) {
   const app = express();
+  const started_at = new Date().toISOString();
   app.disable("x-powered-by");
   if (settings.OAUTH_ISSUER) app.use(auditOAuthRegistration);
   configureHttp(app, settings);
@@ -84,6 +85,7 @@ export function createApp(settings = config, options = {}) {
         status: "ok",
         ok: true,
         revision: settings.RELEASE_SHA ?? null,
+        started_at,
         db: { ok: true, latency_ms: Date.now() - start },
         timestamp: new Date().toISOString(),
       });

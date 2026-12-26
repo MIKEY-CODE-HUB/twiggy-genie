@@ -2,6 +2,7 @@ import { db } from "./db.js";
 import { config } from "./config.js";
 import { dietaryPolicy } from "./policy.js";
 import { ServiceError } from "./errors.js";
+import { sanitizeUntrustedText } from "./sanitize.js";
 import { searchOutput, menuOutput } from "./catalogue-schemas.js";
 
 export function haversineKm(from, to) {
@@ -18,15 +19,19 @@ export function travelMinutes(from, to, kmph) {
   return Math.ceil((haversineKm(from, to) * 60) / kmph);
 }
 
-/** Project an allowlist. Description, internal coordinates and account data stay private. */
+/**
+ * Project an allowlist as one layer of defense-in-depth alongside text
+ * sanitization, untrusted-data framing in the planner, and post-model policy
+ * vetoes in cart/checkout services.
+ */
 function summary(row, profile) {
   const { id, name, city, cuisine, rating, price_band, open_hours, is_open } =
     row;
   return {
     id,
-    name,
+    name: sanitizeUntrustedText(name),
     city,
-    cuisine,
+    cuisine: sanitizeUntrustedText(cuisine),
     rating,
     price_band,
     open_hours,
@@ -61,7 +66,13 @@ export function evaluator(profile, query) {
       reasons.push("dish_name");
     if (!restaurant.is_open) reasons.push("closed");
     if (!restaurant.in_delivery_city) reasons.push("outside_delivery_city");
-    return { ...dish, eta_minutes, eligible: reasons.length === 0, reasons };
+    return {
+      ...dish,
+      name: sanitizeUntrustedText(dish.name),
+      eta_minutes,
+      eligible: reasons.length === 0,
+      reasons,
+    };
   };
 }
 
