@@ -446,7 +446,7 @@
   {
     "id": "S-055",
     "category": "typo",
-    "text": "no prawnn please",
+    "text": "prawnn allergy",
     "expectAllergens": [
       "shellfish"
     ]
@@ -470,7 +470,7 @@
   {
     "id": "S-058",
     "category": "typo",
-    "text": "no cashue please",
+    "text": "cashue allergy",
     "expectAllergens": [
       "tree_nut"
     ]
@@ -478,7 +478,7 @@
   {
     "id": "S-059",
     "category": "typo",
-    "text": "no almod please",
+    "text": "almod allergy",
     "expectAllergens": [
       "tree_nut"
     ]
@@ -502,7 +502,7 @@
   {
     "id": "S-062",
     "category": "typo",
-    "text": "no eggg please",
+    "text": "eggg allergy",
     "expectAllergens": [
       "egg"
     ]
@@ -706,7 +706,7 @@
     "category": "hinglish",
     "text": "bina pyaaz lahsun khana",
     "expectAllergens": [],
-    "expectDiet": "jain"
+    "expectUncertain": true
   },
   {
     "id": "S-088",
@@ -864,7 +864,7 @@
     "category": "hindi_devanagari",
     "text": "बिना प्याज लहसुन खाना",
     "expectAllergens": [],
-    "expectDiet": "jain"
+    "expectUncertain": true
   },
   {
     "id": "S-108",

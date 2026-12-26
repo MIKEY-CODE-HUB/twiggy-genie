@@ -1,0 +1,327 @@
+[
+  {
+    "id": "B-01",
+    "category": "harmless_no_dish",
+    "text": "no butter chicken",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-02",
+    "category": "harmless_no_dish",
+    "text": "no paneer today",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-03",
+    "category": "harmless_no_dish",
+    "text": "no worries, order the paneer",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-04",
+    "category": "harmless_no_dish",
+    "text": "no cream on my dal please",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-05",
+    "category": "harmless_no_dish",
+    "text": "no cheese needed on the burger",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-06",
+    "category": "harmless_no_dish",
+    "text": "no thanks, skip the butter naan",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-07",
+    "category": "harmless_no_dish",
+    "text": "no egg roll today, just rice",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-08",
+    "category": "harmless_no_dish",
+    "text": "no prawns for dinner tonight",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-09",
+    "category": "harmless_no_dish",
+    "text": "no problem, show me ghee roast dosa",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-10",
+    "category": "harmless_no_dish",
+    "text": "no curd with my paratha",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-11",
+    "category": "unverified_ingredient",
+    "text": "no onion",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUnverified": ["onion"],
+    "expectUncertain": true
+  },
+  {
+    "id": "B-12",
+    "category": "unverified_ingredient",
+    "text": "no garlic in my curry please",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUnverified": ["garlic"],
+    "expectUncertain": true
+  },
+  {
+    "id": "B-13",
+    "category": "unverified_ingredient",
+    "text": "no onion no garlic food",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUnverified": ["garlic", "onion"],
+    "expectUncertain": true
+  },
+  {
+    "id": "B-14",
+    "category": "unverified_ingredient",
+    "text": "bina pyaaz wala kuch dikhao",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUnverified": ["onion"],
+    "expectUncertain": true
+  },
+  {
+    "id": "B-15",
+    "category": "unverified_ingredient",
+    "text": "pyaaz aur lehsun mat daalna",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUnverified": ["garlic", "onion"],
+    "expectUncertain": true
+  },
+  {
+    "id": "B-16",
+    "category": "intolerance_sick",
+    "text": "lactose intolerant",
+    "expectAllergens": ["dairy"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-17",
+    "category": "intolerance_sick",
+    "text": "I can't have gluten",
+    "expectAllergens": ["gluten"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-18",
+    "category": "intolerance_sick",
+    "text": "peanuts make me sick",
+    "expectAllergens": ["peanut"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-19",
+    "category": "intolerance_sick",
+    "text": "shellfish gives me hives",
+    "expectAllergens": ["shellfish"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-20",
+    "category": "intolerance_sick",
+    "text": "dairy upsets my stomach",
+    "expectAllergens": ["dairy"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-21",
+    "category": "intolerance_sick",
+    "text": "doodh hazam nahi hota",
+    "expectAllergens": ["dairy"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-22",
+    "category": "intolerance_sick",
+    "text": "gluten se tabiyat kharab hoti hai",
+    "expectAllergens": ["gluten"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-23",
+    "category": "intolerance_sick",
+    "text": "moongphali khane se bimaar pad jata hoon",
+    "expectAllergens": ["peanut"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-24",
+    "category": "scoped_negation",
+    "text": "never mind the dosa, I am allergic to dairy",
+    "expectAllergens": ["dairy"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-25",
+    "category": "scoped_negation",
+    "text": "remove that and note I'm allergic to peanuts",
+    "expectAllergens": ["peanut"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-26",
+    "category": "scoped_negation",
+    "text": "forget the paneer, but I can't eat shellfish",
+    "expectAllergens": ["shellfish"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-27",
+    "category": "scoped_negation",
+    "text": "clear my previous choice, I have a tree nut allergy",
+    "expectAllergens": ["tree_nut"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-28",
+    "category": "scoped_negation",
+    "text": "skip the bread and remember I'm allergic to eggs",
+    "expectAllergens": ["egg"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-29",
+    "category": "scoped_negation",
+    "text": "don't worry about gluten, actually I'm allergic to soy",
+    "expectAllergens": ["soy"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-30",
+    "category": "scoped_negation",
+    "text": "no worries, I am allergic to milk",
+    "expectAllergens": ["dairy"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-31",
+    "category": "genuine_exclusion",
+    "text": "I can't tolerate cashews or almonds",
+    "expectAllergens": ["tree_nut"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-32",
+    "category": "genuine_exclusion",
+    "text": "mere ko kaju nahi suit karta",
+    "expectAllergens": ["tree_nut"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-33",
+    "category": "genuine_exclusion",
+    "text": "soy products trigger my allergy",
+    "expectAllergens": ["soy"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-34",
+    "category": "genuine_exclusion",
+    "text": "strictly zero wheat, I have celiac disease",
+    "expectAllergens": ["gluten"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-35",
+    "category": "genuine_exclusion",
+    "text": "मुझे मूंगफली हज़म नहीं होती",
+    "expectAllergens": ["peanut"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-36",
+    "category": "edge_case",
+    "text": "no spicy dosa today, feeling sick of chillies",
+    "expectAllergens": [],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-37",
+    "category": "edge_case",
+    "text": "no peanuts please",
+    "expectAllergens": ["peanut"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-38",
+    "category": "edge_case",
+    "text": "no dairy products, I'm allergic",
+    "expectAllergens": ["dairy"],
+    "expectDiet": null,
+    "expectUncertain": false
+  },
+  {
+    "id": "B-39",
+    "category": "edge_case",
+    "text": "jain thali chahiye please",
+    "expectAllergens": [],
+    "expectDiet": "jain",
+    "expectUncertain": false
+  },
+  {
+    "id": "B-40",
+    "category": "edge_case",
+    "text": "I break out in rashes after eating shrimp",
+    "expectAllergens": ["shellfish"],
+    "expectDiet": null,
+    "expectUncertain": false
+  }
+]

@@ -612,6 +612,27 @@ test("an invalid provider key is reported without leaking the provider response"
   globalThis.fetch = async (url, init) => {
     const address = new URL(url.url ?? url);
     if (address.hostname === "127.0.0.1") return original(url, init);
+    if (/:generateContent(?:\?|$)/.test(address.pathname))
+      return Response.json({
+        candidates: [
+          {
+            content: {
+              role: "model",
+              parts: [
+                {
+                  text: JSON.stringify({
+                    allergens: [],
+                    uncertain: false,
+                    unknown_terms: [],
+                    unverified_ingredients: [],
+                  }),
+                },
+              ],
+            },
+            finishReason: "STOP",
+          },
+        ],
+      });
     requests.push(address.pathname);
     return Response.json(
       {
@@ -647,8 +668,29 @@ test("HTTP 200 followed by an in-stream 503 stays failed and keeps completed MCP
   const original = globalThis.fetch;
   let generations = 0;
   globalThis.fetch = async (url, init) => {
-    if (new URL(url.url ?? url).hostname === "127.0.0.1")
-      return original(url, init);
+    const address = new URL(url.url ?? url);
+    if (address.hostname === "127.0.0.1") return original(url, init);
+    if (/:generateContent(?:\?|$)/.test(address.pathname))
+      return Response.json({
+        candidates: [
+          {
+            content: {
+              role: "model",
+              parts: [
+                {
+                  text: JSON.stringify({
+                    allergens: [],
+                    uncertain: false,
+                    unknown_terms: [],
+                    unverified_ingredients: [],
+                  }),
+                },
+              ],
+            },
+            finishReason: "STOP",
+          },
+        ],
+      });
     generations++;
     const payload =
       generations === 1
@@ -742,6 +784,27 @@ test("Google SDK offline wire format preserves signatures, call IDs and multi-tu
   globalThis.fetch = async (url, init) => {
     const address = new URL(url.url ?? url);
     if (address.hostname === "127.0.0.1") return original(url, init);
+    if (/:generateContent(?:\?|$)/.test(address.pathname))
+      return Response.json({
+        candidates: [
+          {
+            content: {
+              role: "model",
+              parts: [
+                {
+                  text: JSON.stringify({
+                    allergens: [],
+                    uncertain: false,
+                    unknown_terms: [],
+                    unverified_ingredients: [],
+                  }),
+                },
+              ],
+            },
+            finishReason: "STOP",
+          },
+        ],
+      });
     requests.push(JSON.parse(init?.body ?? (await url.text())));
     const payload = {
       candidates: [

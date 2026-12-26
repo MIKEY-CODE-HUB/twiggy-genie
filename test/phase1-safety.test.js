@@ -296,7 +296,7 @@ test("Phase 1 session allergens and diet survive constraints:[], diet widening, 
   });
   assert.equal(afterClearPeanut._meta?.code, "ALLERGEN_VIOLATION");
 
-  // Checkout must also preserve monotonic session diet/allergens.
+  // Checkout ends temporary MCP cart restrictions cleanly (order placed).
   await client.callTool({
     name: "add_to_cart",
     arguments: { dish_id: "D0001" },
@@ -315,15 +315,7 @@ test("Phase 1 session allergens and diet survive constraints:[], diet widening, 
     name: "view_cart",
     arguments: {},
   });
-  assert.equal(afterOrder.structuredContent.constraints.diet, "veg");
-  assert.deepEqual(afterOrder.structuredContent.constraints.allergens, [
-    "peanut",
-  ]);
-  const afterOrderNonveg = await client.callTool({
-    name: "add_to_cart",
-    arguments: { dish_id: "D0002" },
-  });
-  assert.equal(afterOrderNonveg._meta?.code, "DIET_VIOLATION");
+  assert.deepEqual(afterOrder.structuredContent.constraints, {});
 });
 
 test.after(async () => {

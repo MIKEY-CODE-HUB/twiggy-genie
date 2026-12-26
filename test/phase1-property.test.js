@@ -174,6 +174,12 @@ test("property test: no random sequence of MCP tool calls can place an order vio
             );
           }
           lastConfirmation = null;
+          // Order placement ends temporary MCP cart restrictions; profile restrictions always apply.
+          sessionDiet = profileDiet;
+          sessionConstraintDiet = null;
+          sessionAllergens.clear();
+          for (const a of profileAllergens) sessionAllergens.add(a);
+          sessionConstraintAllergens.clear();
         }
       }
     }
