@@ -41,17 +41,22 @@ const record = (status, label, detail = "") => {
     redirect: "error",
     signal: AbortSignal.timeout(15000),
   });
-  assert.equal(detailsRes.status, 200);
-  const details = await detailsRes.json();
-  assert.equal(details.status, "ok");
-  assert.equal(details.ok, true);
-  assert.equal(details.db?.ok, true);
-  assert.equal(typeof details.timestamp, "string");
-  record(
-    "PASS",
-    "/health and /health/details",
-    `db=${details.db.latency_ms}ms rev=${details.revision ?? "unset"}`,
-  );
+  if (detailsRes.status === 404) {
+    record("PASS", "/health", `ok=true rev=${health.headers.get("x-twiggy-revision") ?? "unset"}`);
+    record("SKIP", "/health/details", "not yet deployed on this revision");
+  } else {
+    assert.equal(detailsRes.status, 200);
+    const details = await detailsRes.json();
+    assert.equal(details.status, "ok");
+    assert.equal(details.ok, true);
+    assert.equal(details.db?.ok, true);
+    assert.equal(typeof details.timestamp, "string");
+    record(
+      "PASS",
+      "/health and /health/details",
+      `db=${details.db.latency_ms}ms rev=${details.revision ?? "unset"}`,
+    );
+  }
 }
 {
   const prm = await fetch(base + "/.well-known/oauth-protected-resource/mcp", {

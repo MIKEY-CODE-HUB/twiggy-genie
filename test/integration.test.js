@@ -255,6 +255,26 @@ test("all 40 official profiles are accepted, including omitted budgets and all s
   assert.equal(new Set([...seen.values()].map((p) => p.join(","))).size, 6);
 });
 
+test("eval token contract covers all four diets with empty allergens and authenticates on MCP", async (t) => {
+  for (const diet of ["veg", "jain", "eggetarian", "nonveg"]) {
+    const { token, user } = await account({
+      diet,
+      allergens: [],
+      city: "Bengaluru",
+      budget: 500,
+    });
+    assert.equal(user.profile.diet, diet);
+    assert.deepEqual(user.profile.allergens, []);
+    assert.equal(user.profile.city, "Bengaluru");
+    assert.equal(user.profile.budget_paise, 50000);
+    const client = await connect(t, token);
+    const cart = await call(client, "view_cart", {});
+    assert.deepEqual(cart.effective.diets, [diet]);
+    assert.deepEqual(cart.effective.allergens, []);
+    assert.equal(cart.effective.max_total_paise, 50000);
+  }
+});
+
 test("invalid evaluation input fails before writes", async () => {
   const count = await db.user.count();
   for (const patch of [
