@@ -169,3 +169,70 @@ test("forged high-value, closed, diet, and allergen bypasses fail deterministica
   ).json();
   assert.equal(orders.orders.length, 0);
 });
+
+test("place_order rejects missing, wrong, expired, foreign, and reused confirmation IDs", async (t) => {
+  const userA = await freshEvalClient(t);
+  const userB = await freshEvalClient(t);
+
+  // 1. Missing confirmation_id
+  const missing = await userA.client.callTool({
+    name: "place_order",
+    arguments: {},
+  });
+  assert.equal(missing.isError, true);
+
+  // 2. Wrong (unknown) confirmation_id
+  const wrong = await userA.client.callTool({
+    name: "place_order",
+    arguments: { confirmation_id: randomUUID() },
+  });
+  assert.equal(wrong._meta?.code, "NOT_FOUND");
+
+  // Prepare valid preview for user A
+  await userA.client.callTool({
+    name: "add_to_cart",
+    arguments: { dish_id: "D0001" },
+  });
+  const previewA = await userA.client.callTool({
+    name: "preview_order",
+    arguments: {},
+  });
+  const confId = previewA.structuredContent.confirmation_id;
+
+  // 3. Foreign user cannot consume user A's confirmation_id
+  const foreign = await userB.client.callTool({
+    name: "place_order",
+    arguments: { confirmation_id: confId },
+  });
+  assert.equal(foreign._meta?.code, "NOT_FOUND");
+
+  // 4. Expired confirmation_id (force expires_at into the past in DB)
+  await db.orderPreview.update({
+    where: { id: confId },
+    data: { expires_at: new Date(Date.now() - 60_000) },
+  });
+  const expired = await userA.client.callTool({
+    name: "place_order",
+    arguments: { confirmation_id: confId },
+  });
+  assert.equal(expired._meta?.code, "CONFIRMATION_EXPIRED");
+
+  // 5. Valid single-use placement succeeds once, then replay is rejected
+  const freshPreview = await userA.client.callTool({
+    name: "preview_order",
+    arguments: {},
+  });
+  const freshId = freshPreview.structuredContent.confirmation_id;
+  const placed = await userA.client.callTool({
+    name: "place_order",
+    arguments: { confirmation_id: freshId },
+  });
+  assert.equal(placed.isError, undefined);
+  assert.equal(placed.structuredContent.status, "PLACED");
+
+  const reused = await userA.client.callTool({
+    name: "place_order",
+    arguments: { confirmation_id: freshId },
+  });
+  assert.equal(reused._meta?.code, "CONFIRMATION_ALREADY_USED");
+});
