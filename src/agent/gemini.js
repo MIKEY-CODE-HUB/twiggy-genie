@@ -1,6 +1,52 @@
 import { capacity } from "./capacity.js";
 import { GoogleGenAI } from "@google/genai";
 import { ServiceError } from "../errors.js";
+import { extractedSafetySchema } from "./safety-extract.js";
+
+const SAFETY_EXTRACTION_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["allergens", "uncertain", "unknown_terms", "unverified_ingredients"],
+  properties: {
+    allergens: {
+      type: "array",
+      items: {
+        type: "string",
+        enum: [
+          "dairy",
+          "egg",
+          "gluten",
+          "peanut",
+          "shellfish",
+          "soy",
+          "tree_nut",
+        ],
+      },
+    },
+    diet: {
+      type: "string",
+      enum: ["jain", "veg", "eggetarian", "nonveg"],
+    },
+    uncertain: { type: "boolean" },
+    unknown_terms: {
+      type: "array",
+      items: { type: "string" },
+    },
+    unverified_ingredients: {
+      type: "array",
+      items: { type: "string" },
+    },
+  },
+};
+
+const SAFETY_SYSTEM_PROMPT = `Extract ONLY explicit dietary, allergy, intolerance, or ingredient-exclusion safety facts from the user's message.
+Rules:
+- Map intolerances and physical reactions to declared allergens: "lactose intolerant", "dairy upsets my stomach", "doodh hazam nahi hota" -> dairy; "can't have gluten", "celiac", "gluten se tabiyat kharab" -> gluten; "peanuts make me sick", "moongphali khane se bimaar" -> peanut; "shellfish gives me hives", "shrimp rashes" -> shellfish; "can't tolerate cashews/almonds", "kaju nahi suit karta" -> tree_nut; "nut"/"nuts" -> BOTH peanut and tree_nut; "soy triggers allergy" -> soy; egg/anda intolerance -> egg.
+- Dish dislikes and casual idioms are NOT allergies: "no butter chicken", "no paneer today", "no worries, order the paneer", "no cream on my dal", "no cheese needed", "no egg roll", "no prawns for dinner", "no curd", "no spicy dosa" -> allergens: [], uncertain: false.
+- "no onion", "no garlic", "bina pyaaz", "pyaaz aur lehsun mat daalna" MUST NOT set diet to "jain". Leave diet omitted, put "onion" and/or "garlic" in unverified_ingredients, and set uncertain: true. Only set diet="jain" when Jain food is explicitly requested.
+- Scope negation strictly to the phrase it negates: in "never mind the dosa, I am allergic to dairy" return allergens: ["dairy"]. In "remove that and note I'm allergic to peanuts" return allergens: ["peanut"]. In "I am not allergic to peanuts" return allergens: [].
+- Put unrecognized allergens (e.g. sesame, mustard, celery, seafood) in unknown_terms and set uncertain: true.
+- Never include extra keys. Omit diet when not explicitly stated.`;
 
 export function providerError(error) {
   if (error instanceof ServiceError) return error;
@@ -108,6 +154,47 @@ export function gemini(settings) {
       } catch (error) {
         throw providerError(error);
       }
+    },
+    async extractSafety(text, signal) {
+      return admit(signal, async () => {
+        try {
+          const response = await ai.models.generateContent({
+            model: name,
+            contents: [{ role: "user", parts: [{ text }] }],
+            config: {
+              systemInstruction: SAFETY_SYSTEM_PROMPT,
+              responseMimeType: "application/json",
+              responseJsonSchema: SAFETY_EXTRACTION_SCHEMA,
+              maxOutputTokens: 256,
+              temperature: 0,
+              abortSignal: signal,
+            },
+          });
+          const candidate = response.candidates?.[0];
+          const raw = (candidate?.content?.parts ?? [])
+            .map((p) => p.text ?? "")
+            .join("")
+            .trim();
+          if (!raw || candidate?.finishReason !== "STOP") {
+            throw new ServiceError(
+              502,
+              "Incomplete safety extraction response.",
+              "SAFETY_EXTRACT_FAILED",
+            );
+          }
+          const parsed = extractedSafetySchema.safeParse(JSON.parse(raw));
+          if (!parsed.success) {
+            throw new ServiceError(
+              502,
+              "Safety extraction failed schema validation.",
+              "SAFETY_EXTRACT_FAILED",
+            );
+          }
+          return parsed.data;
+        } catch (error) {
+          throw providerError(error);
+        }
+      });
     },
     async generate({ contents, system, tools, signal, onText, onAttempt }) {
       return admit(signal, async () => {
