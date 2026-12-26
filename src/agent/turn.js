@@ -4,6 +4,7 @@ import { db } from "../db.js";
 import { ServiceError, conflict } from "../errors.js";
 import { dispatch } from "./dispatch.js";
 import { advanceApproval, rememberQuote, publicAction } from "./store.js";
+import { extractSafetyWithModel, retainedSafety } from "./safety-extract.js";
 import { memory } from "./memory.js";
 import {
   plan,
@@ -123,7 +124,11 @@ async function approve(ctx) {
   if (["CONFIRMATION_STALE", "CONFIRMATION_EXPIRED"].includes(result.error))
     return review(ctx, "The quote changed or expired. ");
   if (result.error) return explain(result.error);
-  ctx.state = { order_id: result.order_id };
+  const retained = retainedSafety(ctx.state.limits);
+  ctx.state = {
+    order_id: result.order_id,
+    ...(Object.keys(retained).length ? { limits: retained } : {}),
+  };
   return ctx.hi
     ? "Simulated order place ho gaya. Total " + money(result.total_paise) + "."
     : "Simulated order placed for " +
@@ -533,7 +538,27 @@ export async function executeTurn(ctx, input) {
     if (line && /\b(?:make it mild|kam teekha chahiye)\b/i.test(text))
       ctx.swapping = true;
   }
-  ctx.state.limits = limitsFromText(preference, ctx.state.limits ?? {}, spice);
+  const safetyCheck = await extractSafetyWithModel(
+    preference,
+    ctx.model?.extractSafety,
+  );
+  if (safetyCheck.uncertain && !/\b(?:show|browse|dikhao|options|menu)\b/i.test(text)) {
+    const terms = safetyCheck.unknown_terms.length
+      ? ` (${safetyCheck.unknown_terms.join(", ")})`
+      : "";
+    ctx.state.awaiting = "allergy_clarification";
+    return `I want to be safe about your allergy${terms}. Which of our declared allergens (dairy, egg, gluten, peanut, shellfish, soy, tree_nut) should I exclude?`;
+  }
+  ctx.state.limits = limitsFromText(
+    preference,
+    merge(ctx.state.limits ?? {}, {
+      ...(safetyCheck.allergens.length
+        ? { allergens: safetyCheck.allergens }
+        : {}),
+      ...(safetyCheck.diet ? { diet: safetyCheck.diet } : {}),
+    }),
+    spice,
+  );
   if (resolving)
     return manual(ctx, {
       type: "menu",
