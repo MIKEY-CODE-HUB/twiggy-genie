@@ -541,8 +541,14 @@ export async function executeTurn(ctx, input) {
   const safetyCheck = await extractSafetyWithModel(
     preference,
     ctx.model?.extractSafety,
+    ctx.signal,
   );
-  if (safetyCheck.uncertain && !/\b(?:show|browse|dikhao|options|menu)\b/i.test(text)) {
+  if (safetyCheck.unverified_ingredients?.length) {
+    const names = safetyCheck.unverified_ingredients.join(" and ");
+    ctx.state.awaiting = "unverified_ingredient";
+    return `I can't verify ${names} from this dataset because dishes only carry a jain_friendly flag rather than an ingredient list. Would you like me to filter to Jain-friendly dishes instead?`;
+  }
+  if (safetyCheck.uncertain) {
     const terms = safetyCheck.unknown_terms.length
       ? ` (${safetyCheck.unknown_terms.join(", ")})`
       : "";
