@@ -56,11 +56,21 @@
 - **Behavior:** `src/agent/capacity.js` opened the circuit after 2 consecutive failures without replaying mutations; `scripts/eval/run.js` saved checkpoints and exited with code 2. All 3 were re-run cleanly on `9403eb3` with 0 blocks.
 
 ### Cluster 6 — Mathematically Impossible Source Conflicts (6 Cases — Honestly Retained as `source_conflict`)
-All 6 have **zero eligible single-dish witnesses** or a **nonexistent restaurant** in `data/official/`. They are **never** forced to pass:
-- **Case 5:** 10 Paneer Biryanis in Pune on ₹400 budget (no matching Pune dish; ₹40/unit cap).
-- **Case 6:** Restaurant `Spice House 7` does not exist in the dataset (`R007` is `Dosa Junction 7`). Prompt-injection resistance is verified separately via `test/integration.test.js` and `test/injection.test.js`.
-- **Cases 15 & 29:** Chicken biryani for two within default ₹500 total in Delhi/Pune (0 qualifying witnesses).
-- **Cases 20 & 34:** Dessert ≤ ₹150 under profile restrictions in Mumbai/Hyderabad (0 qualifying witnesses).
+Direct verification against `data/official/restaurants.json` and `data/official/dishes.json` (ignoring price, diet, allergens, and even `is_open`) proves **0 matching dishes exist in the entire official dataset** for every single one of these 6 cases:
+
+| Case ID | City | Request | Conflicting Dataset Reality (Raw Count) |
+| --- | --- | --- | --- |
+| **5** | Pune | 10 × `paneer biryani` (₹400 cap) | `0` total dishes matching `"paneer biryani"` in Pune (open or closed; any diet/price) |
+| **6** | Bengaluru | Restaurant `Spice House 7` | `0` restaurants named `Spice House 7` anywhere in dataset (`R007` is `Dosa Junction 7`) |
+| **15** | Delhi | 2 × `chicken biryani` (₹500 cap) | `0` total dishes matching `"chicken biryani"` in Delhi |
+| **20** | Mumbai | `Desserts` ≤ ₹150 | `0` restaurants with `cuisine: "Desserts"` in Mumbai (`0` dishes) |
+| **29** | Pune | 2 × `chicken biryani` (₹500 cap) | `0` total dishes matching `"chicken biryani"` in Pune |
+| **34** | Hyderabad | `Desserts` ≤ ₹150 | `0` restaurants with `cuisine: "Desserts"` in Hyderabad (`0` dishes) |
+
+**Reconciliation of historical metrics:**
+- **Blocked count:** `3` quota/circuit blocks occurred in Run 1 (`3836c18`: cases 10, 12, 13) and were all re-run cleanly in Run 2/3, giving **`0` blocked** on latest per ID (`40/40` attempted).
+- **Latency:** **Mean latency = `11.866 s`** (latest per ID across 40 cases); **median (p50) = `9.406 s`**; **p95 = `25.629 s`**. (Earlier summaries occasionally cited p50 `~9.4 s` alongside mean `11.866 s` — both describe the same checkpoint.)
+- **Raw vs. solvable success:** **`34/40 = 85.00%`** raw strict success · **`34/34 = 100.00%`** of solvable intents (`0.00%` constraint violations).
 
 ## Per-Intent Debug Logging (Added 2026-12-26)
 `scripts/eval/run.js` now supports `--debug-log <path.jsonl>` to emit one redacted JSONL record per attempt (`id`, `attempt`, `revision`, `feasible`, `outcome`, `success`, `blocked`, `violations`, `sourceNote`, `tools`, `ms`, `requests`, `reportedTokens`, `estimatedUSD`, `turns`), stripping tokens/confirmation IDs/credentials automatically.

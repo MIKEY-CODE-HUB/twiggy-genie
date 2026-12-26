@@ -1,0 +1,14 @@
+Live MCP Streamable HTTP Transcript · 2026-12-26T09:56:45.951Z
+Target: https://twiggy-genie-6ibw.onrender.com/mcp
+POST /api/eval/token -> HTTP 200 keys=["token"] (token redacted)
+MCP negotiated protocolVersion=2025-11-25 server={"name":"twiggy-genie","version":"2.0.0"}
+tools/list (8): search_restaurants, get_menu, add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order
+search_restaurants -> isError=false count=2 first=R001
+get_menu(R001) -> isError=false dishes=25 first={"id":"D0001","restaurant_id":"R001","name":"Mysore Masala Dosa","veg_type":"veg","jain_friendly":false,"spice_level":4,"allergens":[],"price_paise":34300,"prep_minutes":10,"rating":4.1,"eta_minutes":31,"eligible":true,"reasons":[]}
+add_to_cart(D0001) -> isError=false total_paise=34300 eta=31
+view_cart -> isError=false items=1 total_paise=34300
+preview_order -> isError=false confirmation_id=<UUID> total_paise=34300 requires_high_value_ack=false
+place_order(missing) -> isError=true text=MCP error -32602: Input validation error: Invalid arguments for tool place_order: Invalid input: expected string, receiv
+place_order(<UUID>) -> isError=false order_id=<UUID> status=PLACED
+track_order(<UUID>) -> isError=false status=PLACED events=["PLACED"]
+cancel_order(<UUID>) -> isError=false status=CANCELLED events=["PLACED","CANCELLED"]

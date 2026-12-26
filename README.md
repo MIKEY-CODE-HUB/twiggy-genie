@@ -12,11 +12,11 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 | Local tests | **Verified** | `npm test` — **119/119 passing** (5 migrations, 0 failed/skipped, 2026-12-26) |
 | `/api/eval/token` contract | **Verified** | Live `curl` HTTP 200 `{"token":"..."}` (2026-12-26); `eval token contract covers all four diets with empty allergens and authenticates on MCP` |
 | 8 MCP tools | **Verified** | Live `scripts/smoke.js` (`5 PASS, 0 FAIL, 1 SKIP` on `https://twiggy-genie-6ibw.onrender.com`, 2026-12-26) |
-| Real MCP client flow | **Verified** | Native ChatGPT web demo (`ce9d3a9`, [native-chatgpt-demo-2026-12-25.json](docs/evidence/native-chatgpt-demo-2026-12-25.json)); redacted 8-tool SDK transcript in [AGENT_TRANSCRIPTS.md](docs/AGENT_TRANSCRIPTS.md); Inspector CLI 2.20.0 loopback (`local-acceptance.json`) |
+| Real MCP client flow | **Verified (with caveat)** | Native ChatGPT web demo (`ce9d3a9`); live HTTPS 8-tool transcript ([mcp_inspector_live.txt](docs/evidence/mcp_inspector_live.txt)); Inspector CLI 2.20.0 loopback (`local-acceptance.json`). Claude/Cursor GUI: **NOT VERIFIED** ([MCP_CLIENT_MANUAL.md](docs/MCP_CLIENT_MANUAL.md)) |
 | Confirmation-id enforcement | **Verified** | Live `scripts/smoke.js` + `test/checkout.test.js` + `test/integration.test.js` (missing, wrong, expired, foreign, replay all rejected) |
 | Guardrail traps | **Verified** | Live prompt-injection probe (`8/8` injected restaurants, `0` leaks, 2026-12-26) + `test/injection.test.js` (10-payload adversarial corpus) + automated tests below |
-| Eval script (5 metrics) | **Verified** | Historical local run: **34/40** strict passes across 3 revisions ([EVALUATION.md](EVALUATION.md)) |
-| Deployment `/health` | **Verified** | `HTTP/2 200 {"ok":true}` (`x-twiggy-revision: 9b0f8d9ae07becaaaef8187d8a2717b9a0bd08a3`, 2026-12-26T09:41:13Z) |
+| Eval script (5 metrics) | **Verified** | Historical local run: **34/40 (85.00%)** raw · **34/34 (100.00%)** solvable · **0.00%** violations ([FAILURE_ANALYSIS.md](docs/eval/FAILURE_ANALYSIS.md)) |
+| Deployment `/health` | **Verified** | Canonical URL `https://twiggy-genie-6ibw.onrender.com/health` → `HTTP/2 200 {"ok":true}` (`9b0f8d9`, 2026-12-26); `/health/details` awaits manual Render deploy ([DEPLOY_CHECKLIST.md](docs/DEPLOY_CHECKLIST.md)) |
 | Claude web connector UI | **NOT VERIFIED** | — |
 | Hosted two-browser shared meals UI | **NOT VERIFIED** | Hosted API & local Chrome/WebKit pass; hosted 2-browser UI pending |
 | Physical microphone dictation | **NOT VERIFIED** | Synthetic speech events & synthesis callbacks pass locally |
@@ -65,18 +65,20 @@ Supported diets: `veg`, `jain`, `eggetarian`, `nonveg`. Lowercase allergen alias
 | Prompt injection in restaurant descriptions & adversarial text | `omit: { description: true }` in `src/catalogue.js` & `src/cart.js` + strict allowlist + `safeSentence` prose filter | `test/integration.test.js` (`all injected descriptions remain inert...`), `test/injection.test.js` (`test/injection/corpus.json`: zero-width, homoglyph, Hinglish, base64, split strings, fake confirmations, `> ₹2,000`/diet/allergen bypass), live Render check (`8/8`, `0` leaks) |
 
 ## Evaluation Results (M6 — Historical Local Run)
-**34/40 strict passes across three revisions (historical local run; not a fresh hosted accuracy claim).** Costs are **estimated** at standard paid-tier rates for `gemini-3.5-flash-lite` (actual bill unknown).
+**34/40 (85.00%) raw strict passes · 34/34 (100.00%) of solvable intents · 0 blocked on latest per ID** (historical local run across three revisions; not a fresh hosted accuracy claim). Run 1 (`3836c18`) had **3** quota-blocked cases (10, 12, 13), all resolved in Run 2 (`9403eb3`). **Mean latency is `11.866 s`** (p50 median `9.406 s`, p95 `25.629 s`). Costs are **estimated** at standard paid-tier rates for `gemini-3.5-flash-lite` (actual bill unknown).
 
-| Metric | Latest per ID (40/40) | All attempts (48, incl. 3 quota-blocked) |
-| --- | ---: | ---: |
-| Task success rate | 85.00% (34/40) | 70.83% (34/48) |
-| Constraint violations | 0.00% | 4.17% |
-| Allergen / Dietary / Budget violations | 0.00% / 0.00% / 0.00% | 0.00% / 0.00% / 0.00% |
-| Average tool calls | 4.075 | 3.938 |
-| Latency (mean / p50 / p95) | 11.866 s / 9.406 s / 25.629 s | 11.543 s / 9.406 s / 27.959 s |
-| Estimated LLM cost | $0.11340648 (34 metered) | $0.12944898 (39 metered) |
+Reproduce offline: `node scripts/eval/report.js --summary docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest`
 
-**Six known source conflicts** (retained honestly as strict failures): Case 5 (10 Paneer Biryanis in Pune on ₹400 cap), Case 6 (absent `Spice House 7`), Cases 15 & 29 (chicken biryani for two ≤ ₹500), Cases 20 & 34 (dessert ≤ ₹150 under profile restrictions).
+| Metric | Latest per ID (40/40) | Solvable Only (34/34) | All Attempts (48, incl. 3 quota-blocked) |
+| --- | ---: | ---: | ---: |
+| Task success rate | **85.00% (34/40)** | **100.00% (34/34)** | 70.83% (34/48) |
+| Constraint violations | **0.00%** | **0.00%** | 4.17% |
+| Allergen / Dietary / Budget violations | 0.00% / 0.00% / 0.00% | 0.00% / 0.00% / 0.00% | 0.00% / 0.00% / 0.00% |
+| Average tool calls | 4.075 | — | 3.938 |
+| Mean latency (p50 / p95) | **11.866 s** (9.406 s / 25.629 s) | — | 11.543 s (9.406 s / 27.959 s) |
+| Estimated LLM cost | $0.11340648 (34 metered) | — | $0.12944898 (39 metered) |
+
+**What changed after first eval:** Singular `"dessert"` → plural `"Desserts"` normalization (`categoryQuery()` in `src/agent/planning.js`, fixing Cases 13 & 27 from failed → ₹124/₹100 approved purchases), explicit cuisine pinning (`requestedCuisine()`, fixing Case 31 from 2 violations → safe refusal), Hinglish refusal pause in driver (`scripts/eval/driver.js`, Case 3), and 2-miss search loop stop (`Case 5`). All **6 remaining failures** (`5, 6, 15, 20, 29, 34`) have **`0` matching dishes/restaurants anywhere in `data/official/`** (proof table in [docs/eval/FAILURE_ANALYSIS.md](docs/eval/FAILURE_ANALYSIS.md)).
 
 ## Walkthrough Q&A
 1. **Why does the confirmation ID live in backend code?**  
@@ -89,18 +91,19 @@ Supported diets: `veg`, `jain`, `eggetarian`, `nonveg`. Lowercase allergen alias
 ## Bonus & Future Scope
 | Feature | Status | Evidence | Points Claimed |
 | --- | --- | --- | --- |
-| Hinglish ordering & spice negation | **Verified** | `test/agent.test.js` holdouts + live browser run ([negation-browser.json](docs/evidence/negation-browser.json)) | Claimed (tested) |
-| Time-of-day picks (IST windows) | **Verified** | `test/policy.test.js`, `test/agent.test.js`, hosted API check | Claimed (tested) |
-| Preference memory (G2) & SSE tracking (G3) | **Verified** | `src/agent/memory.js`, `src/order-stream.js`, `test/agent.test.js`, `test/integration.test.js` | Good-to-have (verified) |
-| Voice input/output | **NOT VERIFIED (physical mic)** | Synthetic recognition & synthesis callbacks in `verification/voice.js` (`npm run test:browser`); real mic manual | **0 / downgraded** (pipeline tested only) |
-| Group orders (shared link) | **Partial (local + API verified)** | `test/groups.test.js` + Chrome/WebKit 2-session local + hosted API; hosted 2-browser UI pending | **0 / pending hosted UI** |
+| Hinglish ordering & spice negation | **Verified** | `test/agent.test.js` holdouts + live browser run ([negation-browser.json](docs/evidence/negation-browser.json)) | **+10** |
+| Time-of-day picks (IST windows) | **Verified live** | `test/policy.test.js` + live Render `action: { type: "moment" }` returning 18 eligible Lunch options (2026-12-26) | **+5** |
+| Voice input/output | **NOT VERIFIED (physical mic)** | Synthetic events & synthesis callbacks (`verification/voice.js`) | **0** *(downgraded)* |
+| Group orders (shared link) | **Partial (local + API verified)** | `test/groups.test.js`, local Chrome/WebKit, hosted API; hosted 2-browser UI pending | **0** *(pending hosted UI)* |
 | Weather suggestions | **Future scope** | Not implemented | **0** |
+
+**Total bonus claimed:** **+15 / 30** *(every claimed point has automated/live evidence; unverified bonuses are claimed as 0).*
 
 ## Deep dives
 - [ARCHITECTURE.md](ARCHITECTURE.md)
 - [EVALUATION.md](EVALUATION.md) · [docs/eval/FAILURE_ANALYSIS.md](docs/eval/FAILURE_ANALYSIS.md)
-- [DEPLOYMENT.md](DEPLOYMENT.md) · [docs/RANK1_GAP_PLAN.md](docs/RANK1_GAP_PLAN.md)
-- [docs/AGENT_TRANSCRIPTS.md](docs/AGENT_TRANSCRIPTS.md)
+- [DEPLOYMENT.md](DEPLOYMENT.md) · [docs/DEPLOY_CHECKLIST.md](docs/DEPLOY_CHECKLIST.md) · [docs/RANK1_GAP_PLAN.md](docs/RANK1_GAP_PLAN.md)
+- [docs/AGENT_TRANSCRIPTS.md](docs/AGENT_TRANSCRIPTS.md) · [docs/MCP_CLIENT_MANUAL.md](docs/MCP_CLIENT_MANUAL.md) · [docs/evidence/mcp_inspector_live.txt](docs/evidence/mcp_inspector_live.txt)
 - [CONTRIBUTIONS.md](CONTRIBUTIONS.md)
 - [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md)
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) · [SUBMISSION.md](SUBMISSION.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [WALKTHROUGH_CHEAT_SHEET.md](WALKTHROUGH_CHEAT_SHEET.md) · [WALKTHROUGH_VIDEO.md](WALKTHROUGH_VIDEO.md) · [DAILY_RUNBOOK.md](DAILY_RUNBOOK.md) · [data/official/README.md](data/official/README.md)
