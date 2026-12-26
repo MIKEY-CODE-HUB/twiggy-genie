@@ -11,12 +11,12 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 | --- | --- | --- |
 | Local tests | **Verified** | `npm test` — **119/119 passing** (5 migrations, 0 failed/skipped, 2026-12-26) |
 | `/api/eval/token` contract | **Verified** | Live `curl` HTTP 200 `{"token":"..."}` (2026-12-26); `eval token contract covers all four diets with empty allergens and authenticates on MCP` |
-| 8 MCP tools | **Verified** | Live `scripts/smoke.js` (`5 PASS, 0 FAIL, 1 SKIP` on `https://twiggy-genie-6ibw.onrender.com`, 2026-12-26) |
+| 8 MCP tools | **Verified** | Live `scripts/smoke.js` (`5 PASS, 0 FAIL, 0 SKIP` on `https://twiggy-genie-6ibw.onrender.com`, `eb32776`, 2026-12-26) |
 | Real MCP client flow | **Verified (with caveat)** | Native ChatGPT web demo (`ce9d3a9`); live HTTPS 8-tool transcript ([mcp_inspector_live.txt](docs/evidence/mcp_inspector_live.txt)); Inspector CLI 2.20.0 loopback (`local-acceptance.json`). Claude/Cursor GUI: **NOT VERIFIED** ([MCP_CLIENT_MANUAL.md](docs/MCP_CLIENT_MANUAL.md)) |
 | Confirmation-id enforcement | **Verified** | Live `scripts/smoke.js` + `test/checkout.test.js` + `test/integration.test.js` (missing, wrong, expired, foreign, replay all rejected) |
 | Guardrail traps | **Verified** | Live prompt-injection probe (`8/8` injected restaurants, `0` leaks, 2026-12-26) + `test/injection.test.js` (10-payload adversarial corpus) + automated tests below |
 | Eval script (5 metrics) | **Verified** | Historical local run: **34/40 (85.00%)** raw · **34/34 (100.00%)** solvable · **0.00%** violations ([FAILURE_ANALYSIS.md](docs/eval/FAILURE_ANALYSIS.md)) |
-| Deployment `/health` | **Verified** | Canonical URL `https://twiggy-genie-6ibw.onrender.com/health` → `HTTP/2 200 {"ok":true}` (`9b0f8d9`, 2026-12-26); `/health/details` awaits manual Render deploy ([DEPLOY_CHECKLIST.md](docs/DEPLOY_CHECKLIST.md)) |
+| Deployment `/health` | **Verified** | `https://twiggy-genie-6ibw.onrender.com/health` & `/health/details` → **`HTTP 200`** (`status: "ok"`, `db: { ok: true, latency_ms: 2 }`, `revision: eb32776eaf6e9362e7e8cb84e66bf9f8068700e1`, 2026-12-26) |
 | Claude web connector UI | **NOT VERIFIED** | — |
 | Hosted two-browser shared meals UI | **NOT VERIFIED** | Hosted API & local Chrome/WebKit pass; hosted 2-browser UI pending |
 | Physical microphone dictation | **NOT VERIFIED** | Synthetic speech events & synthesis callbacks pass locally |
@@ -25,7 +25,7 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 ## Live Links & Cold Start
 - **App URL:** https://twiggy-genie-6ibw.onrender.com *(free tier may cold-start; if the first request is slow, retry once)*
 - **MCP endpoint:** `https://twiggy-genie-6ibw.onrender.com/mcp` (OAuth 2.0 + PKCE/DCR or Bearer token)
-- **Health:** [`/health`](https://twiggy-genie-6ibw.onrender.com/health) · `/health/details` *(added after `9b0f8d9`; available once latest `main` is redeployed)*
+- **Health:** [`/health`](https://twiggy-genie-6ibw.onrender.com/health) · [`/health/details`](https://twiggy-genie-6ibw.onrender.com/health/details) (`HTTP 200`, `db=2ms`, `rev=eb32776`)
 - **Walkthrough video:** Placeholder script at [WALKTHROUGH_VIDEO.md](WALKTHROUGH_VIDEO.md)
 
 ## One-Command Verify (Local)
