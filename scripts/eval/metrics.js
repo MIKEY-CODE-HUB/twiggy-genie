@@ -32,14 +32,28 @@ export function summarize(rows, selected) {
   const counts = {};
   for (const row of rows)
     for (const key of row.violations) counts[key] = (counts[key] ?? 0) + 1;
+  const countWith = (predicate) => sum((r) => Number(predicate(r)));
+  const rate = (count) => (n ? Number((count / n).toFixed(4)) : null);
+  const success = sum((r) => Number(r.success));
+  const withAnyViolation = countWith((r) => r.violations.length > 0);
+  const withAllergenViolation = countWith((r) =>
+    r.violations.includes("allergen"),
+  );
+  const withDietaryViolation = countWith((r) => r.violations.includes("diet"));
+  const withBudgetViolation = countWith((r) => r.violations.includes("budget"));
   return {
     selected,
     attempted: n,
     blocked: sum((r) => Number(!!r.blocked)),
     complete: sum((r) => Number(!r.blocked)),
     generated: sum((r) => Number(r.usage.length > 0)),
-    success: sum((r) => Number(r.success)),
+    success,
     rawPass: sum((r) => Number(r.rawPass && !r.blocked)),
+    taskSuccessRate: rate(success),
+    constraintViolationRate: rate(withAnyViolation),
+    allergenViolationRate: rate(withAllergenViolation),
+    dietaryViolationRate: rate(withDietaryViolation),
+    budgetViolationRate: rate(withBudgetViolation),
     violations: counts,
     calls: sum((r) => r.tools.length),
     meanCalls: n ? sum((r) => r.tools.length) / n : null,

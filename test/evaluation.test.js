@@ -83,6 +83,33 @@ test("missing usage is unknown, cached input and thinking are counted once, fail
     [s.success, s.blocked, s.selected, s.p50Ms, s.p95Ms],
     [1, 1, 40, 15, 110],
   );
+  assert.deepEqual(
+    [
+      s.taskSuccessRate,
+      s.constraintViolationRate,
+      s.allergenViolationRate,
+      s.dietaryViolationRate,
+      s.budgetViolationRate,
+    ],
+    [0.5, 0, 0, 0, 0],
+  );
+  const violated = summarize(
+    [
+      { ...row, success: false, violations: ["allergen", "budget"] },
+      { ...row, success: false, violations: ["diet"] },
+    ],
+    2,
+  );
+  assert.deepEqual(
+    [
+      violated.taskSuccessRate,
+      violated.constraintViolationRate,
+      violated.allergenViolationRate,
+      violated.dietaryViolationRate,
+      violated.budgetViolationRate,
+    ],
+    [0, 1, 0.5, 0.5, 0.5],
+  );
 });
 
 test("the user driver pauses for a Hinglish refusal even when other cards are visible", () => {

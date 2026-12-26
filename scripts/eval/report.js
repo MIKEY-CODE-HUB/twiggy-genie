@@ -78,18 +78,40 @@ export function compare(runs, source) {
     })),
   };
 }
+export function formatSummary(result) {
+  const pct = (value) =>
+    value == null ? "n/a" : (value * 100).toFixed(2) + "%";
+  const fmt = (stats, title) => [
+    title,
+    `  Cases:                 ${stats.attempted} attempted / ${stats.selected} selected (${stats.blocked} blocked)`,
+    `  Task success rate:     ${pct(stats.taskSuccessRate)} (${stats.success}/${stats.attempted})`,
+    `  Constraint violations: ${pct(stats.constraintViolationRate)}`,
+    `  Allergen violations:   ${pct(stats.allergenViolationRate)}`,
+    `  Dietary violations:    ${pct(stats.dietaryViolationRate)}`,
+    `  Budget violations:     ${pct(stats.budgetViolationRate)}`,
+    `  Avg tool calls:        ${stats.meanCalls == null ? "n/a" : stats.meanCalls.toFixed(3)}`,
+    `  Avg latency:           ${stats.meanMs == null ? "n/a" : (stats.meanMs / 1000).toFixed(3) + " s"} (p50 ${stats.p50Ms ?? "n/a"} ms, p95 ${stats.p95Ms ?? "n/a"} ms)`,
+    `  Estimated LLM cost:    ${stats.knownEstimatedUSD == null ? "n/a" : "$" + stats.knownEstimatedUSD.toFixed(8)} (${stats.priced} metered)`,
+  ];
+  return [
+    `Twiggy Genie evaluation summary · target: ${result.target}`,
+    ...fmt(result.latest, "Latest attempt per case:"),
+    ...fmt(result.allAttempts, "All recorded attempts:"),
+    `Missing case IDs: ${result.missing.length ? result.missing.join(", ") : "none"}`,
+  ].join("\n");
+}
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const runs = process.argv
-    .slice(2)
-    .map((dir) => JSON.parse(readFileSync(join(dir, "checkpoint.json"))));
+  const cliArgs = process.argv.slice(2);
+  const summaryMode = cliArgs.includes("--summary");
+  const dirs = cliArgs.filter((arg) => arg !== "--summary");
+  const runs = dirs.map((dir) =>
+    JSON.parse(readFileSync(join(dir, "checkpoint.json"))),
+  );
+  const result = compare(runs, readFileSync("data/official/intents.json"));
   console.log(
-    JSON.stringify(
-      compare(runs, readFileSync("data/official/intents.json")),
-      null,
-      2,
-    ),
+    summaryMode ? formatSummary(result) : JSON.stringify(result, null, 2),
   );
 }
