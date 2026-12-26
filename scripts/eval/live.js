@@ -15,7 +15,7 @@ if (!process.env.GEMINI_API_KEY?.trim()) {
 }
 if (!confirmed) {
   console.log(
-    `SKIP eval:live — pass --confirm-quota after checking remaining provider allowance in DAILY_RUNBOOK.md. No Gemini requests were made. Target: ${base}`,
+    `SKIP eval:live — pass --confirm-quota after checking remaining provider allowance. No Gemini requests were made. Target: ${base}`,
   );
   process.exit(0);
 }
