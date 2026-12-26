@@ -68,6 +68,19 @@ test("Render configuration pins the service origin and only publishes a validate
     hosted.RENDER_GIT_COMMIT,
   );
   assert.deepEqual(await health.json(), { ok: true });
+  for (const path of ["/health/details", "/health?verbose=1"]) {
+    const verbose = await fetch(
+      "http://127.0.0.1:" + server.address().port + path,
+    );
+    assert.equal(verbose.status, 200);
+    const body = await verbose.json();
+    assert.equal(body.status, "ok");
+    assert.equal(body.ok, true);
+    assert.equal(body.revision, hosted.RENDER_GIT_COMMIT);
+    assert.equal(body.db.ok, true);
+    assert.equal(typeof body.db.latency_ms, "number");
+    assert.match(body.timestamp, /^\d{4}-\d{2}-\d{2}T/);
+  }
 });
 
 test("hosted allowlists reject wildcards and proxy trust requires IPs or bounded hops", () => {

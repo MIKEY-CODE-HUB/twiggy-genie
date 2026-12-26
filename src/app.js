@@ -74,12 +74,38 @@ export function createApp(settings = config, options = {}) {
   if (settings.OAUTH_ISSUER) app.use(auditOAuthRegistration);
   configureHttp(app, settings);
   app.use(express.json({ limit: "64kb", inflate: false }));
-  app.get("/health", async (_req, res) => {
+  async function checkHealthDetails(_req, res) {
+    const start = Date.now();
+    if (settings.RELEASE_SHA)
+      res.set("X-Twiggy-Revision", settings.RELEASE_SHA);
+    try {
+      await db.$queryRaw`SELECT 1`;
+      res.json({
+        status: "ok",
+        ok: true,
+        revision: settings.RELEASE_SHA ?? null,
+        db: { ok: true, latency_ms: Date.now() - start },
+        timestamp: new Date().toISOString(),
+      });
+    } catch {
+      res.status(503).json({
+        status: "degraded",
+        ok: false,
+        revision: settings.RELEASE_SHA ?? null,
+        db: { ok: false, latency_ms: Date.now() - start },
+        timestamp: new Date().toISOString(),
+      });
+    }
+  }
+  app.get("/health", async (req, res) => {
+    if (req.query.verbose === "1" || req.query.verbose === "true")
+      return checkHealthDetails(req, res);
     await db.$queryRaw`SELECT 1`;
     if (settings.RELEASE_SHA)
       res.set("X-Twiggy-Revision", settings.RELEASE_SHA);
     res.json({ ok: true });
   });
+  app.get("/health/details", checkHealthDetails);
 
   const accountLimit = limiter(30);
   app.post(

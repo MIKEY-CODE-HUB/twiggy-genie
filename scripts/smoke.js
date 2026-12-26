@@ -18,19 +18,81 @@ if (
   )
 )
   throw Error("Use a clean HTTPS or loopback origin");
-if (process.env.DEPLOYED_SHA) {
-  assert.match(process.env.DEPLOYED_SHA, /^[0-9a-f]{40}$/);
+const summary = [];
+const record = (status, label, detail = "") => {
+  summary.push({ status, label, detail });
+  console.log(`${status} ${label}${detail ? " — " + detail : ""}`);
+};
+{
   const health = await fetch(base + "/health", {
     redirect: "error",
     signal: AbortSignal.timeout(90000),
   });
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { ok: true });
-  assert.equal(
-    health.headers.get("x-twiggy-revision"),
-    process.env.DEPLOYED_SHA,
+  if (process.env.DEPLOYED_SHA) {
+    assert.match(process.env.DEPLOYED_SHA, /^[0-9a-f]{40}$/);
+    assert.equal(
+      health.headers.get("x-twiggy-revision"),
+      process.env.DEPLOYED_SHA,
+    );
+  }
+  const detailsRes = await fetch(base + "/health/details", {
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(detailsRes.status, 200);
+  const details = await detailsRes.json();
+  assert.equal(details.status, "ok");
+  assert.equal(details.ok, true);
+  assert.equal(details.db?.ok, true);
+  assert.equal(typeof details.timestamp, "string");
+  record(
+    "PASS",
+    "/health and /health/details",
+    `db=${details.db.latency_ms}ms rev=${details.revision ?? "unset"}`,
   );
-  console.log("PASS expected deployment revision", process.env.DEPLOYED_SHA);
+}
+{
+  const prm = await fetch(base + "/.well-known/oauth-protected-resource/mcp", {
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
+  });
+  if (prm.status === 404) {
+    record(
+      "SKIP",
+      "OAuth discovery and DCR",
+      "OAUTH_ISSUER not enabled on this target",
+    );
+  } else {
+    assert.equal(prm.status, 200);
+    const resourceMeta = await prm.json();
+    assert.ok(resourceMeta.resource?.endsWith("/mcp"));
+    const asm = await fetch(base + "/.well-known/oauth-authorization-server", {
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    assert.equal(asm.status, 200);
+    const serverMeta = await asm.json();
+    assert.ok(serverMeta.registration_endpoint);
+    const regRes = await fetch(serverMeta.registration_endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_name: "Twiggy Smoke Check",
+        redirect_uris: ["http://127.0.0.1:49999/callback"],
+        grant_types: ["authorization_code"],
+        response_types: ["code"],
+        token_endpoint_auth_method: "none",
+      }),
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    assert.equal(regRes.status, 201);
+    const clientMeta = await regRes.json();
+    assert.ok(clientMeta.client_id);
+    record("PASS", "OAuth discovery and DCR", "PRM + AS metadata + /register");
+  }
 }
 const sample = {
   diet: "veg",
@@ -318,20 +380,27 @@ try {
   assert.equal(boundary.total_paise, 200000);
   assert.equal((await first.read("orders")).orders.length, 3);
   await call("cancel_order", { order_id: boundary.order_id });
-  console.log("PASS ordinary approval at exactly ₹2,000");
-  console.log(
-    "PASS distinct users, bearer isolation, closed and diet checks, SSE reconnect, extra approval, concurrency",
+  record(
+    "PASS",
+    "8 MCP tools discovered",
+    `${tools.length} tools (${transport.protocolVersion})`,
   );
+  record(
+    "PASS",
+    "Tool call and cancellation",
+    `D0001 ${order.total_paise} paise ${tracked.status} -> ${cancelled.status}`,
+  );
+  record(
+    "PASS",
+    "Guardrails and confirmation security",
+    "allergen/diet/closed/replay/stale/foreign/₹2,000/₹2,058/concurrency",
+  );
+  const counts = summary.reduce((acc, row) => {
+    acc[row.status] = (acc[row.status] ?? 0) + 1;
+    return acc;
+  }, {});
   console.log(
-    "All eight tools passed.",
-    blocked._meta.code,
-    "D0001",
-    order.total_paise,
-    "paise",
-    order.order_id,
-    tracked.status,
-    "→",
-    cancelled.status,
+    `Smoke summary: ${counts.PASS ?? 0} PASS, ${counts.FAIL ?? 0} FAIL, ${counts.SKIP ?? 0} SKIP (no Gemini API key used)`,
   );
 } finally {
   await Promise.all([client.close(), stranger.close()]);
