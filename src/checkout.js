@@ -1,7 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { config } from "./config.js";
 import { withCart, priceCart, requireValid } from "./cart.js";
-import { retainedSafety } from "./agent/safety-extract.js";
 import { previewOutput } from "./commerce-schemas.js";
 import { readOrder } from "./orders.js";
 import { conflict, notFound } from "./errors.js";
@@ -158,8 +157,9 @@ export async function consumePreview(
     data: {
       revision: { increment: 1 },
       restaurant_id: null,
-      // Preserve monotonic session allergens and diet across checkout.
-      constraints: retainedSafety(state.limits),
+      // Order placement ends temporary MCP cart restrictions.
+      constraints: {},
+      constraints_expires_at: null,
     },
   });
   return readOrder(tx, userId, order.id);

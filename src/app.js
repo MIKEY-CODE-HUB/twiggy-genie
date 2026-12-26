@@ -13,7 +13,7 @@ import {
   placeInput,
   orderInput,
 } from "./commerce-schemas.js";
-import { editCart, viewCart } from "./cart.js";
+import { editCart, removeCartRestriction, viewCart } from "./cart.js";
 import { previewOrder, placeOrder } from "./checkout.js";
 import { trackOrder, cancelOrder, orderHistory } from "./orders.js";
 import { streamOrder } from "./order-stream.js";
@@ -164,6 +164,18 @@ export function createApp(settings = config, options = {}) {
   app.post(
     "/api/cart",
     jsonRoute(editInput, (input, user) => editCart(user.id, input)),
+  );
+  // Explicit UI-only endpoint to remove a single temporary cart restriction.
+  // Never exposed as an MCP tool; saved profile restrictions always apply.
+  const removeRestrictionInput = z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("allergen"), value: z.string().min(1).max(32) }),
+    z.strictObject({ kind: z.literal("diet"), value: z.enum(["jain", "veg", "eggetarian", "nonveg"]) }),
+  ]);
+  app.post(
+    "/api/cart/restrictions/remove",
+    jsonRoute(removeRestrictionInput, (input, user) =>
+      removeCartRestriction(user.id, input),
+    ),
   );
   app.post(
     "/api/orders/preview",

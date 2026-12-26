@@ -279,6 +279,7 @@ export function Cart({
   pending,
   spiceEdit,
   limits,
+  onRemoveRestriction,
 }) {
   const edit = (edit) => send({ type: "edit", edit });
   const empty = cart.items.length === 0;
@@ -291,6 +292,16 @@ export function Cart({
   const blocked = checks(cart, null, null, extra).some(
     ([pass]) => pass === false,
   );
+  const tempAllergens = [
+    ...new Set([
+      ...(cart.constraints?.allergens ?? []),
+      ...(limits?.allergens ?? []),
+    ]),
+  ].filter((a) => !profile.allergens.includes(a));
+  const tempDiet =
+    [cart.constraints?.diet, limits?.diet].find(
+      (d) => d && d !== profile.diet,
+    ) ?? null;
   return (
     <div className="cart-content">
       <div className="cart-scroll">
@@ -380,6 +391,48 @@ export function Cart({
               </span>
             )}
           </>
+        )}
+        {(tempDiet || tempAllergens.length > 0) && (
+          <section className="saved" aria-label="Temporary session restrictions">
+            <div className="row between">
+              <h4>This session only</h4>
+            </div>
+            <div className="row wrap">
+              {tempDiet && (
+                <span>
+                  {tempDiet}{" "}
+                  <button
+                    className="icon"
+                    disabled={busy}
+                    aria-label={"Remove temporary diet " + tempDiet}
+                    onClick={() =>
+                      confirm("Remove temporary " + tempDiet + " filter?") &&
+                      onRemoveRestriction?.("diet", tempDiet)
+                    }
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              )}
+              {tempAllergens.map((a) => (
+                <span key={a}>
+                  No {human(a)}{" "}
+                  <button
+                    className="icon"
+                    disabled={busy}
+                    aria-label={"Remove temporary exclusion " + human(a)}
+                    onClick={() =>
+                      confirm(
+                        "Remove temporary " + human(a) + " exclusion?",
+                      ) && onRemoveRestriction?.("allergen", a)
+                    }
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          </section>
         )}
         <section className="saved">
           <div className="row between">

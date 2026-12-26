@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { ServiceError } from "../errors.js";
+import { ServiceError, conflict, notFound } from "../errors.js";
+import { db } from "../db.js";
 import { menuInput, searchInput } from "../catalogue-schemas.js";
 import { editInput, orderInput, empty } from "../commerce-schemas.js";
 import { begin, details, finish, list, newChat } from "./store.js";
@@ -85,6 +86,50 @@ export function agentRoutes(app, settings, options) {
   app.get("/api/conversations/:chatId", async (req, res) =>
     res.json(await details(req.user.id, req.params.chatId)),
   );
+  // Explicit UI-only action to remove a temporary restriction from one conversation.
+  // Never exposed to the model or MCP; saved profile restrictions always apply.
+  const removeConvRestriction = z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("allergen"), value: z.string().min(1).max(32) }),
+    z.strictObject({ kind: z.literal("diet"), value: z.enum(["jain", "veg", "eggetarian", "nonveg"]) }),
+  ]);
+  app.post("/api/conversations/:chatId/restrictions/remove", async (req, res) => {
+    const parsed = removeConvRestriction.safeParse(req.body);
+    if (!parsed.success)
+      throw new ServiceError(400, "Supply a valid restriction to remove.");
+    const { kind, value } = parsed.data;
+    if (kind === "allergen" && req.user.profile.allergens.includes(value))
+      conflict(
+        "PROFILE_RESTRICTION",
+        "Saved profile allergens always apply. Update them in Profile.",
+      );
+    if (kind === "diet" && req.user.profile.diet === value)
+      conflict(
+        "PROFILE_RESTRICTION",
+        "Saved profile diet always applies. Update it in Profile.",
+      );
+    const updated = await db.$transaction(async (tx) => {
+      const chat = await tx.conversation.findFirst({
+        where: { id: req.params.chatId, user_id: req.user.id },
+      });
+      if (!chat) notFound();
+      const limits = { ...(chat.state?.limits ?? {}) };
+      if (kind === "allergen") {
+        const rest = (limits.allergens ?? []).filter((a) => a !== value);
+        if (rest.length) limits.allergens = rest;
+        else delete limits.allergens;
+      } else if (limits.diet === value) {
+        delete limits.diet;
+      }
+      const nextState = { ...(chat.state ?? {}), limits };
+      if (!Object.keys(limits).length) delete nextState.limits;
+      return tx.conversation.update({
+        where: { id: chat.id },
+        data: { state: nextState },
+        select: { id: true, state: true },
+      });
+    });
+    res.json(updated);
+  });
   app.post("/api/conversations/:chatId/turns", async (req, res) => {
     const parsed = inputSchema.safeParse(req.body);
     if (!parsed.success)

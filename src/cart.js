@@ -10,7 +10,7 @@ import { ServiceError, conflict, notFound } from "./errors.js";
 
 // A profile always exists, even before the first cart edit. Lock it first in
 // every checkout transaction, so two edits and profile changes cannot interleave.
-export function withCart(userId, work) {
+export function withCart(userId, work, now = Date.now) {
   return db.$transaction(async (tx) => {
     const rows =
       await tx.$queryRaw`SELECT user_id FROM "Profile" WHERE user_id=${userId}::uuid FOR UPDATE`;
@@ -22,12 +22,16 @@ export function withCart(userId, work) {
       where: { user_id: userId },
       include: { items: true },
     });
+    const expired =
+      cart?.constraints_expires_at &&
+      cart.constraints_expires_at.getTime() <= now();
     const quantities = new Map(cart?.items.map((i) => [i.dish_id, i.quantity]));
     return work(tx, {
       profile,
       cart,
       quantities,
-      limits: constraints.parse(cart?.constraints ?? {}),
+      limits: expired ? {} : constraints.parse(cart?.constraints ?? {}),
+      now,
     });
   });
 }
@@ -260,19 +264,34 @@ export async function priceCart(tx, { cart, profile, quantities, limits }) {
   });
 }
 
-export function viewCart(userId) {
-  return withCart(userId, priceCart);
+export function viewCart(userId, now = Date.now) {
+  return withCart(userId, priceCart, now);
 }
 
-async function saveCart(tx, userId, quote) {
+async function saveCart(tx, userId, quote, now = Date.now) {
   const { restaurant_id, items, constraints } = quote;
+  const hasConstraints = Object.keys(constraints ?? {}).length > 0;
+  const constraints_expires_at = hasConstraints
+    ? new Date(now() + config.CART_CONSTRAINTS_TTL_SECONDS * 1000)
+    : null;
   // Delete children before changing the parent restaurant composite key.
   if (quote.cart_id)
     await tx.cartItem.deleteMany({ where: { cart_id: quote.cart_id } });
   const cart = await tx.cart.upsert({
     where: { user_id: userId },
-    create: { user_id: userId, restaurant_id, constraints, revision: 1 },
-    update: { restaurant_id, constraints, revision: { increment: 1 } },
+    create: {
+      user_id: userId,
+      restaurant_id,
+      constraints,
+      constraints_expires_at,
+      revision: 1,
+    },
+    update: {
+      restaurant_id,
+      constraints,
+      constraints_expires_at,
+      revision: { increment: 1 },
+    },
   });
   if (items.length)
     await tx.cartItem.createMany({
@@ -290,20 +309,66 @@ async function saveCart(tx, userId, quote) {
   });
 }
 
-export function editCart(userId, input) {
-  return withCart(userId, async (tx, state) => {
-    // Under the same lock, distinguish a withdrawal from a new commitment.
-    // A withdrawal cannot change another line or alter the saved limits.
-    const previous = state.quantities.get(input.dish_id);
-    const limits = state.limits;
-    applyEdit(state, input);
-    const withdrawal =
-      input.operation === "remove" ||
-      (input.operation === "set" &&
-        input.quantity < previous &&
-        isDeepStrictEqual(state.limits, limits));
-    const quote = await priceCart(tx, state);
-    if (!withdrawal) requireValid(quote);
-    return saveCart(tx, userId, quote);
-  });
+export function editCart(userId, input, now = Date.now) {
+  return withCart(
+    userId,
+    async (tx, state) => {
+      // Under the same lock, distinguish a withdrawal from a new commitment.
+      // A withdrawal cannot change another line or alter the saved limits.
+      const previous = state.quantities.get(input.dish_id);
+      const limits = state.limits;
+      applyEdit(state, input);
+      const withdrawal =
+        input.operation === "remove" ||
+        (input.operation === "set" &&
+          input.quantity < previous &&
+          isDeepStrictEqual(state.limits, limits));
+      const quote = await priceCart(tx, state);
+      if (!withdrawal) requireValid(quote);
+      return saveCart(tx, userId, quote, state.now);
+    },
+    now,
+  );
+}
+
+// Explicit UI-only action to remove a single temporary cart restriction.
+// Never exposed as an MCP tool; profile restrictions always apply.
+export function removeCartRestriction(
+  userId,
+  { kind, value },
+  now = Date.now,
+) {
+  return withCart(
+    userId,
+    async (tx, state) => {
+      if (kind === "allergen") {
+        if (state.profile.allergens.includes(value))
+          conflict(
+            "PROFILE_RESTRICTION",
+            "Saved profile allergens always apply. Update them in Profile.",
+          );
+        const remaining = (state.limits.allergens ?? []).filter(
+          (a) => a !== value,
+        );
+        const next = { ...state.limits };
+        if (remaining.length) next.allergens = remaining;
+        else delete next.allergens;
+        state.limits = next;
+      } else if (kind === "diet") {
+        if (state.profile.diet === value)
+          conflict(
+            "PROFILE_RESTRICTION",
+            "Saved profile diet always applies. Update it in Profile.",
+          );
+        const next = { ...state.limits };
+        if (next.diet === value) delete next.diet;
+        state.limits = next;
+      } else {
+        invalid("Unsupported restriction kind");
+      }
+      const quote = await priceCart(tx, state);
+      return saveCart(tx, userId, quote, state.now);
+    },
+    now,
+  );
 }

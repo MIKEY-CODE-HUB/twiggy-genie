@@ -174,14 +174,15 @@ enum OrderStatus {
 }
 
 model Cart {
-  id            String         @id @default(uuid()) @db.Uuid
-  user_id       String         @unique @db.Uuid
-  owner         User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  revision      Int            @default(0)
-  restaurant_id String?
-  constraints   Json           @default("{}")
-  items         CartItem[]
-  previews      OrderPreview[]
+  id                     String         @id @default(uuid()) @db.Uuid
+  user_id                String         @unique @db.Uuid
+  owner                  User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  revision               Int            @default(0)
+  restaurant_id          String?
+  constraints            Json           @default("{}")
+  constraints_expires_at DateTime?
+  items                  CartItem[]
+  previews               OrderPreview[]
 
   @@unique([id, restaurant_id])
   @@unique([id, user_id])

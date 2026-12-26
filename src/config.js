@@ -89,6 +89,7 @@ export function readConfig(env) {
       ),
       TRAVEL_KMPH: z.coerce.number().min(1).max(200).default(25),
       PREVIEW_TTL_SECONDS: positive.max(86400).default(300),
+      CART_CONSTRAINTS_TTL_SECONDS: positive.max(86400).default(3600),
       ORDER_STEP_MS: positive.max(86400000).default(30000),
       WORKER_INTERVAL_MS: positive.max(3600000).default(1000),
       JWT_SECRET: z

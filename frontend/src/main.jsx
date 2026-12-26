@@ -311,11 +311,38 @@ function Kitchen({ user, setUser }) {
   const nav = (
     <Navigation {...{ chat, user, index, busy, select, send, open, logout }} />
   );
+  async function removeRestriction(kind, value) {
+    if (busy || lock.current) return;
+    lock.current = true;
+    work(true);
+    fail("");
+    try {
+      const payload = { kind, value };
+      const inCart =
+        kind === "allergen"
+          ? (cart.constraints?.allergens ?? []).includes(value)
+          : cart.constraints?.diet === value;
+      const inChat =
+        kind === "allergen"
+          ? (chat.state?.limits?.allergens ?? []).includes(value)
+          : chat.state?.limits?.diet === value;
+      if (inCart) await api("cart/restrictions/remove", payload);
+      if (inChat)
+        await api("conversations/" + chat.id + "/restrictions/remove", payload);
+      await refresh(chat.id);
+    } catch (e) {
+      report(e);
+    } finally {
+      work(false);
+      lock.current = false;
+    }
+  }
   const basket = (
     <Cart
       {...{ cart, send, busy, open, profile, pending: chat.pending }}
       spiceEdit={chat.state.spice_edit}
       limits={chat.state.limits}
+      onRemoveRestriction={removeRestriction}
     />
   );
   const reconnecting = Object.values(offline).some(Boolean) || active;
