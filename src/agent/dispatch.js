@@ -5,6 +5,7 @@ import formats from "ajv-formats";
 import { db } from "../db.js";
 import { ServiceError } from "../errors.js";
 import { publicTool } from "./store.js";
+import { matchesExcludedTerm } from "./safety-extract.js";
 
 const validate = formats(new Ajv({ strict: false, addUsedSchema: false }));
 const allowed = new Set([
@@ -184,6 +185,23 @@ export async function dispatch(ctx, name, args = {}, options = {}) {
       denied = "UNKNOWN_DISH_REFERENCE";
     if (!denied && ctx.readOnly) denied = "EXPLICIT_ACTION_REQUIRED";
     if (ctx.changed?.has(args.dish_id)) denied = "DUPLICATE_MUTATION";
+  }
+  if (
+    !denied &&
+    valid &&
+    name === "add_to_cart" &&
+    ["add", "set", "swap"].includes(args.operation ?? "add") &&
+    ctx.state.excluded_terms?.length
+  ) {
+    const targetId = args.replacement_dish_id ?? args.dish_id;
+    if (targetId) {
+      const dish = await db.dish.findUnique({
+        where: { id: targetId },
+        select: { name: true },
+      });
+      if (dish && matchesExcludedTerm(dish.name, ctx.state.excluded_terms))
+        denied = "EXCLUDED_DISH_TERM";
+    }
   }
   if (name === "preview_order" && ctx.state.spice_edit?.dish_id)
     denied = "CHOOSE_REPLACEMENT";

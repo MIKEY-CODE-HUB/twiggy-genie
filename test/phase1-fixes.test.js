@@ -11,9 +11,11 @@ import { editCart, viewCart } from "../src/cart.js";
 import {
   extractSafetyLexicon,
   extractSafetyWithModel,
+  shouldCallSafetyExtractor,
 } from "../src/agent/safety-extract.js";
 import { gemini } from "../src/agent/gemini.js";
-import { scripted } from "../verification/scripted.js";
+import { scripted, fn } from "../verification/scripted.js";
+import { ServiceError } from "../src/errors.js";
 
 test("FIX 1: dish dislikes and casual 'no ...' never block dairy/egg/shellfish", () => {
   for (const text of [
@@ -128,28 +130,40 @@ test("FIX 2: negation applies only to the negated phrase, never skips whole sent
   assert.deepEqual(mixed.allergens, ["dairy"]);
 });
 
-test("FIX 3: gemini() exposes extractSafety() and failures ask instead of silently continuing", async (t) => {
+test("FIX 3: gemini() exposes extractSafety(); on 503 'get me a veg biryani' proceeds and 'cashews make my son react' asks", async (t) => {
   const g = gemini({
     ...config,
     GEMINI_API_KEY: "test-key-not-used-live",
   });
   assert.equal(typeof g?.extractSafety, "function", "gemini() must implement extractSafety()");
 
-  // Failure in extractSafety must fail closed (uncertain=true) and ask user.
-  const failed = await extractSafetyWithModel(
-    "order something tasty",
+  // Failure without health/reaction cue proceeds with profile + lexicon.
+  const noCue = await extractSafetyWithModel(
+    "get me a veg biryani",
     async () => {
-      throw new Error("timeout");
+      throw new ServiceError(503, "unavailable", "GEMINI_UNAVAILABLE");
     },
   );
-  assert.equal(failed.uncertain, true);
+  assert.equal(noCue.uncertain, false);
+
+  // Failure WITH health/reaction cue asks.
+  const withCue = await extractSafetyWithModel(
+    "cashews make my son react",
+    async () => {
+      throw new ServiceError(503, "unavailable", "GEMINI_UNAVAILABLE");
+    },
+  );
+  assert.equal(withCue.uncertain, true);
 
   const settings = { ...config };
   const server = createApp(settings, {
     model: {
-      ...scripted([]),
+      ...scripted(
+        fn("search_restaurants", { dish_name: "biryani" }),
+        "Here are veg biryani options.",
+      ),
       async extractSafety() {
-        throw new Error("Gemini down");
+        throw new ServiceError(503, "unavailable", "GEMINI_UNAVAILABLE");
       },
     },
   }).listen(0, "127.0.0.1");
@@ -181,28 +195,162 @@ test("FIX 3: gemini() exposes extractSafety() and failures ask instead of silent
       body: "{}",
     })
   ).json();
-  const res = await fetch(base + "/api/conversations/" + conv.id + "/turns", {
+  const send = async (text) => {
+    const res = await fetch(base + "/api/conversations/" + conv.id + "/turns", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      },
+      body: JSON.stringify({ client_message_id: randomUUID(), text }),
+    });
+    return (await res.text())
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+  };
+
+  // "get me a veg biryani" proceeds despite 503.
+  const biryaniEvents = await send("get me a veg biryani");
+  const biryaniReply =
+    biryaniEvents.find((e) => e.event === "turn_completed")?.data?.text ?? "";
+  assert.doesNotMatch(biryaniReply, /declared allergens/i);
+  assert.ok(
+    biryaniEvents.some(
+      (e) => e.event === "tool_started" && e.data?.name === "search_restaurants",
+    ),
+    "Expected search_restaurants to run for 'get me a veg biryani'",
+  );
+
+  // "cashews make my son react" asks despite 503.
+  const reactEvents = await send("cashews make my son react");
+  const reactReply =
+    reactEvents.find((e) => e.event === "turn_completed")?.data?.text ?? "";
+  assert.match(reactReply, /allerg|declared allergens/i);
+  assert.equal(
+    reactEvents.filter(
+      (e) => e.event === "tool_started" && e.data?.name === "add_to_cart",
+    ).length,
+    0,
+  );
+});
+
+test("skip extractSafety() for non-food, non-reaction messages", async () => {
+  for (const text of ["yes", "make it two", "track my order"]) {
+    assert.equal(shouldCallSafetyExtractor(text), false, text);
+    let called = false;
+    await extractSafetyWithModel(text, async () => {
+      called = true;
+      return {
+        allergens: [],
+        uncertain: false,
+        unknown_terms: [],
+        unverified_ingredients: [],
+      };
+    });
+    assert.equal(called, false, `extractSafety must be skipped for "${text}"`);
+  }
+  assert.equal(shouldCallSafetyExtractor("cashews make my son react"), true);
+  assert.equal(shouldCallSafetyExtractor("get me a veg biryani"), true);
+});
+
+test("'no paneer' and 'no prawn' act as conversation dish-ingredient exclusions separate from allergies", async (t) => {
+  const np = extractSafetyLexicon("no paneer");
+  assert.deepEqual(np.allergens, []);
+  assert.deepEqual(np.excluded_terms, ["paneer"]);
+  const nw = extractSafetyLexicon("no prawn");
+  assert.deepEqual(nw.allergens, []);
+  assert.deepEqual(nw.excluded_terms, ["prawn"]);
+
+  const settings = { ...config };
+  const server = createApp(settings, {
+    model: scripted(
+      fn("get_menu", { restaurant_id: "R025", eligible_only: true }),
+      fn("add_to_cart", { dish_id: "D0601" }),
+      "Blocked.",
+      fn("get_menu", { restaurant_id: "R025", eligible_only: true }),
+      fn("add_to_cart", { dish_id: "D0603" }),
+      "Added.",
+      fn("get_menu", { restaurant_id: "R025", eligible_only: true }),
+      fn("add_to_cart", { dish_id: "D0601" }),
+      "Added.",
+    ),
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = "http://127.0.0.1:" + server.address().port;
+  settings.INTERNAL_MCP_URL = base + "/mcp";
+  settings.ALLOWED_ORIGINS = [...settings.ALLOWED_ORIGINS, base];
+  t.after(() => new Promise((r) => server.close(r)));
+
+  const { token } = await (
+    await fetch(base + "/api/eval/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        diet: "veg",
+        allergens: [],
+        city: "Bengaluru",
+        budget: 1000,
+      }),
+    })
+  ).json();
+  const makeConv = async () =>
+    (
+      await fetch(base + "/api/conversations", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: "{}",
+      })
+    ).json();
+  const send = async (id, text) => {
+    const res = await fetch(base + "/api/conversations/" + id + "/turns", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      },
+      body: JSON.stringify({ client_message_id: randomUUID(), text }),
+    });
+    return (await res.text())
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+  };
+
+  const c1 = await makeConv();
+  // "no paneer" stops Kadai Paneer (D0601) with EXCLUDED_DISH_TERM.
+  const evPaneer = await send(c1.id, "no paneer, add D0601 from R025");
+  assert.equal(
+    evPaneer.find((e) => e.event === "tool_failed")?.data?.error_code,
+    "EXCLUDED_DISH_TERM",
+  );
+  // Still NOT a dairy allergy: non-paneer dairy dish Aloo Paratha (D0603) is allowed.
+  const evDairy = await send(c1.id, "add D0603 from R025");
+  assert.equal(
+    evDairy.some(
+      (e) => e.event === "tool_completed" && e.data?.name === "add_to_cart",
+    ),
+    true,
+  );
+  // Clear cart before verifying a NEW conversation does not inherit excluded_terms.
+  await fetch(base + "/api/cart", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: "Bearer " + token,
     },
-    body: JSON.stringify({
-      client_message_id: randomUUID(),
-      text: "order dosa",
-    }),
+    body: JSON.stringify({ operation: "clear" }),
   });
-  const events = (await res.text())
-    .trim()
-    .split("\n")
-    .map((l) => JSON.parse(l));
-  const reply = events.find((e) => e.event === "turn_completed")?.data?.text ?? "";
-  assert.match(reply, /allerg|confirm|check|safe/i);
+  const c2 = await makeConv();
+  const evNew = await send(c2.id, "add D0601 from R025");
   assert.equal(
-    events.filter(
-      (e) => e.event === "tool_started" && e.data?.name === "add_to_cart",
-    ).length,
-    0,
+    evNew.some(
+      (e) => e.event === "tool_completed" && e.data?.name === "add_to_cart",
+    ),
+    true,
   );
 });
 

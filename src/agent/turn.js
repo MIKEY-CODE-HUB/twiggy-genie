@@ -32,6 +32,8 @@ const messages = {
     "I stopped a repeated edit. Check the quantity in your cart.",
   DIET_VIOLATION: "That dish conflicts with your diet.",
   ALLERGEN_VIOLATION: "That dish lists an allergen you exclude.",
+  EXCLUDED_DISH_TERM:
+    "You asked to skip that dish or ingredient in this conversation.",
   CART_RESTAURANT_CONFLICT:
     "Your cart belongs to another restaurant. Clear it explicitly to switch.",
   BUDGET_EXCEEDED:
@@ -543,6 +545,14 @@ export async function executeTurn(ctx, input) {
     ctx.model?.extractSafety,
     ctx.signal,
   );
+  if (safetyCheck.excluded_terms?.length) {
+    ctx.state.excluded_terms = [
+      ...new Set([
+        ...(ctx.state.excluded_terms ?? []),
+        ...safetyCheck.excluded_terms,
+      ]),
+    ].sort();
+  }
   if (safetyCheck.unverified_ingredients?.length) {
     const names = safetyCheck.unverified_ingredients.join(" and ");
     ctx.state.awaiting = "unverified_ingredient";

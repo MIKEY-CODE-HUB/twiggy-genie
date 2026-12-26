@@ -188,6 +188,60 @@ const NEGATION_RE =
 const CASUAL_NO_RE =
   /^no\s+(?:worries|problem|thanks|thank\s+you|rush|issue|issues|idea|doubt|wait|spice|spicy|need|kidding|offense|way)\b/i;
 
+const HEALTH_REACTION_CUE_RE =
+  /\b(?:allerg(?:y|ic|ies|en|ens)|intoleran(?:t|ce)|sick|react(?:s|ed|ing|ion)?|suit|cramps?|dikkat|hives?|rash(?:es)?|swell(?:s|ed|ing)?|anaphylax\w*|vomit(?:s|ed|ing)?|nausea\w*|stomach|bimaar|tabiyat|hazam|celiac|itch(?:y|ing)?|throat|breath(?:ing|less)?)\b|एलर्जी|तबीयत|बीमार|हज़?म|दिक्कत|चक्कर|उल्टी/iu;
+
+const SAFETY_TRIGGER_RE =
+  /\b(?:no|not|without|avoid|exclude|free|bina|mat|nahi|veg|vegetarian|vegan|jain|eggetarian|nonveg|non-veg|dairy|milk|lactose|butter|paneer|cheese|cream|curd|dahi|ghee|yogurt|egg|eggs|anda|ande|peanut|peanuts|groundnut|moongphali|mungfali|nut|nuts|cashew|kaju|almond|badam|walnut|pista|pistachio|gluten|wheat|maida|atta|barley|soy|soya|tofu|shellfish|prawn|prawns|shrimp|crab|lobster|jhinga|onion|onions|pyaaz|pyaz|garlic|lehsun|lahsun|biryani|dosa|idli|roti|naan|curry|dal|rice|paratha|burger|pizza|pasta|thali|chaat|khana|meal|dish|food|menu|order|eat|have|drink|cook|spicy|teekha|mild|sweet)\b|[\u0900-\u097f]/iu;
+
+export function hasHealthReactionCue(rawText) {
+  return HEALTH_REACTION_CUE_RE.test(sanitizeUntrustedText(rawText ?? ""));
+}
+
+export function shouldCallSafetyExtractor(rawText) {
+  const text = sanitizeUntrustedText(rawText ?? "").trim();
+  if (!text) return false;
+  // Fast skip for trivial approvals/edits/order commands without food or reaction cues.
+  if (
+    /^(?:yes|haan|ha|ok|okay|sure|yep|no|nah|make it \w+|change it to \w+|track (?:my |the )?order|cancel (?:my |the )?order|where is my order|show (?:me )?my cart|my usual|confirm|approve|go ahead|place (?:the )?order)[.!?]*$/i.test(
+      text,
+    )
+  )
+    return false;
+  return hasHealthReactionCue(text) || SAFETY_TRIGGER_RE.test(text);
+}
+
+function normalizeExcludedTerm(raw) {
+  let term = raw
+    .toLowerCase()
+    .replace(/\b(?:today|tonight|please|needed|now|anymore)\b/g, "")
+    .replace(/\s+(?:on|with|for|in|from|and)\b.*$/g, "")
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!term || term.length < 2) return null;
+  if (/^(?:worries|problem|thanks|rush|issue|idea|doubt|wait|spice|spicy|need|way|more|onion|onions|garlic|pyaaz|pyaz|lehsun|lahsun)$/.test(term))
+    return null;
+  if (term.endsWith("s") && !term.endsWith("ss") && term.length > 3) {
+    // Simple singularization for matching ("prawns" -> "prawn").
+    term = term.slice(0, -1);
+  }
+  return term;
+}
+
+export function matchesExcludedTerm(dishName, excludedTerms = []) {
+  if (!dishName || !excludedTerms?.length) return null;
+  const hay = String(dishName).toLowerCase();
+  for (const term of excludedTerms) {
+    const clean = String(term).trim().toLowerCase();
+    if (!clean) continue;
+    const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`(?<![a-z0-9])${escaped}s?(?![a-z0-9])`, "i");
+    if (re.test(hay)) return clean;
+  }
+  return null;
+}
+
 function matchLexicon(fragment, table = FULL_LEXICON, checkUnknown = true) {
   const found = new Set();
   const unknown = new Set();
@@ -322,6 +376,7 @@ export function extractSafetyLexicon(rawText) {
   const allergens = new Set();
   const unknown = new Set();
   const unverified = new Set();
+  const excludedTerms = new Set();
   let diet;
   let hasPositiveAllergyCue = false;
 
@@ -351,6 +406,12 @@ export function extractSafetyLexicon(rawText) {
         const res = matchLexicon(part, table, true);
         for (const a of res.allergens) allergens.add(a);
         for (const u of res.unknown) unknown.add(u);
+        // Dish/ingredient dislikes ("no paneer", "no prawn", "no butter chicken")
+        // are tracked separately from allergies for this conversation only.
+        if (!res.allergens.size && !res.unknown.size) {
+          const term = normalizeExcludedTerm(part);
+          if (term) excludedTerms.add(term);
+        }
       }
     }
 
@@ -373,6 +434,7 @@ export function extractSafetyLexicon(rawText) {
     uncertain,
     unknown_terms: [...unknown].sort(),
     unverified_ingredients: [...unverified].sort(),
+    excluded_terms: [...excludedTerms].sort(),
   };
 }
 
@@ -382,7 +444,9 @@ export function extractSafetyLexicon(rawText) {
  * uncertain=true so the caller asks or blocks instead of relaxing safety.
  */
 export function mergeSafetyExtractions(deterministic, llmProposed) {
-  const base = extractedSafetySchema.parse(deterministic);
+  const safetyOnly = { ...(deterministic ?? {}) };
+  delete safetyOnly.excluded_terms;
+  const base = extractedSafetySchema.parse(safetyOnly);
   if (llmProposed === undefined || llmProposed === null) return base;
   const parsed = extractedSafetySchema.safeParse(llmProposed);
   if (!parsed.success) {
@@ -415,12 +479,40 @@ export function mergeSafetyExtractions(deterministic, llmProposed) {
  */
 export async function extractSafetyWithModel(rawText, modelExtractor, signal) {
   const deterministic = extractSafetyLexicon(rawText);
-  if (typeof modelExtractor !== "function") return deterministic;
+  if (
+    typeof modelExtractor !== "function" ||
+    !shouldCallSafetyExtractor(rawText)
+  )
+    return deterministic;
   try {
     const raw = await modelExtractor(sanitizeUntrustedText(rawText ?? ""), signal);
     const proposed = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return mergeSafetyExtractions(deterministic, proposed);
+    const parsed = extractedSafetySchema.safeParse(proposed);
+    if (!parsed.success) {
+      // Fail closed (ask) ONLY if the message also has a health or food-reaction cue.
+      return {
+        ...deterministic,
+        uncertain: deterministic.uncertain || hasHealthReactionCue(rawText),
+      };
+    }
+    const { excluded_terms } = deterministic;
+    const merged = mergeSafetyExtractions(
+      {
+        allergens: deterministic.allergens,
+        diet: deterministic.diet,
+        uncertain: deterministic.uncertain,
+        unknown_terms: deterministic.unknown_terms,
+        unverified_ingredients: deterministic.unverified_ingredients,
+      },
+      parsed.data,
+    );
+    return { ...merged, excluded_terms };
   } catch {
-    return { ...deterministic, uncertain: true };
+    // On provider failure, continue with profile + lexicon restrictions unless
+    // the message contains a health or food-reaction cue.
+    return {
+      ...deterministic,
+      uncertain: deterministic.uncertain || hasHealthReactionCue(rawText),
+    };
   }
 }
