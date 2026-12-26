@@ -553,6 +553,16 @@ export async function executeTurn(ctx, input) {
       ]),
     ].sort();
   }
+  ctx.state.limits = limitsFromText(
+    preference,
+    merge(ctx.state.limits ?? {}, {
+      ...(safetyCheck.allergens.length
+        ? { allergens: safetyCheck.allergens }
+        : {}),
+      ...(safetyCheck.diet ? { diet: safetyCheck.diet } : {}),
+    }),
+    spice,
+  );
   if (safetyCheck.unverified_ingredients?.length) {
     const names = safetyCheck.unverified_ingredients.join(" and ");
     ctx.state.awaiting = "unverified_ingredient";
@@ -565,16 +575,6 @@ export async function executeTurn(ctx, input) {
     ctx.state.awaiting = "allergy_clarification";
     return `I want to be safe about your allergy${terms}. Which of our declared allergens (dairy, egg, gluten, peanut, shellfish, soy, tree_nut) should I exclude?`;
   }
-  ctx.state.limits = limitsFromText(
-    preference,
-    merge(ctx.state.limits ?? {}, {
-      ...(safetyCheck.allergens.length
-        ? { allergens: safetyCheck.allergens }
-        : {}),
-      ...(safetyCheck.diet ? { diet: safetyCheck.diet } : {}),
-    }),
-    spice,
-  );
   if (resolving)
     return manual(ctx, {
       type: "menu",

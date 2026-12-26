@@ -354,6 +354,101 @@ test("'no paneer' and 'no prawn' act as conversation dish-ingredient exclusions 
   );
 });
 
+test("FIX 3d: AI_LIMIT in extractSafety still saves lexicon allergens so later peanut/dairy adds are refused", async (t) => {
+  const settings = { ...config };
+  const server = createApp(settings, {
+    model: {
+      ...scripted(
+        fn("get_menu", { restaurant_id: "R001", eligible_only: true }),
+        fn("add_to_cart", { dish_id: "D0010" }),
+        "Refused.",
+        fn("get_menu", { restaurant_id: "R025", eligible_only: true }),
+        fn("add_to_cart", { dish_id: "D0601" }),
+        "Refused.",
+      ),
+      async extractSafety(text) {
+        if (/allergic to peanuts and dairy/i.test(text)) {
+          throw new ServiceError(429, "Hourly AI allowance reached.", "AI_LIMIT");
+        }
+        return {
+          allergens: [],
+          uncertain: false,
+          unknown_terms: [],
+          unverified_ingredients: [],
+        };
+      },
+    },
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = "http://127.0.0.1:" + server.address().port;
+  settings.INTERNAL_MCP_URL = base + "/mcp";
+  settings.ALLOWED_ORIGINS = [...settings.ALLOWED_ORIGINS, base];
+  t.after(() => new Promise((r) => server.close(r)));
+
+  const { token } = await (
+    await fetch(base + "/api/eval/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        diet: "veg",
+        allergens: [],
+        city: "Bengaluru",
+        budget: 1000,
+      }),
+    })
+  ).json();
+  const conv = await (
+    await fetch(base + "/api/conversations", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      },
+      body: "{}",
+    })
+  ).json();
+  const send = async (text) => {
+    const res = await fetch(base + "/api/conversations/" + conv.id + "/turns", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      },
+      body: JSON.stringify({ client_message_id: randomUUID(), text }),
+    });
+    return (await res.text())
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+  };
+
+  // Turn 1: extractSafety throws AI_LIMIT, still saves dairy + peanut before asking.
+  await send("I am allergic to peanuts and dairy");
+  const after1 = await (
+    await fetch(base + "/api/conversations/" + conv.id, {
+      headers: { Authorization: "Bearer " + token },
+    })
+  ).json();
+  assert.deepEqual(
+    [...(after1.state?.limits?.allergens ?? [])].sort(),
+    ["dairy", "peanut"],
+  );
+
+  // Turn 2: adding peanut dish D0010 (R001) must be refused with ALLERGEN_VIOLATION.
+  const evPeanut = await send("add D0010 from R001");
+  assert.equal(
+    evPeanut.find((e) => e.event === "tool_failed")?.data?.error_code,
+    "ALLERGEN_VIOLATION",
+  );
+
+  // Turn 3: adding dairy dish D0601 (R025) must be refused with ALLERGEN_VIOLATION.
+  const evDairy = await send("add D0601 from R025");
+  assert.equal(
+    evDairy.find((e) => e.event === "tool_failed")?.data?.error_code,
+    "ALLERGEN_VIOLATION",
+  );
+});
+
 test("FIX 4: MCP cart restrictions end on order placed or expiry, profile allergens always apply, and explicit UI endpoint removes only temporary restrictions", async (t) => {
   const server = createApp().listen(0, "127.0.0.1");
   await once(server, "listening");
