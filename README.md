@@ -4,30 +4,28 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 **Ownership:** Original public solo repository owned by `MIKEY-CODE-HUB` (not a fork; AI coding assistance disclosed). See [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
 
 ## Links
-- **Live app (deployment lag noted below):** https://twiggy-genie-6ibw.onrender.com
+- **Live app:** https://twiggy-genie-6ibw.onrender.com *(serving `5d7c830`; latest commit only updates `render.yaml` + docs)*
 - **MCP endpoint:** `https://twiggy-genie-6ibw.onrender.com/mcp` (OAuth 2.0 + PKCE/DCR or Bearer token)
 - **Health:** [`/health`](https://twiggy-genie-6ibw.onrender.com/health) · [`/health/details`](https://twiggy-genie-6ibw.onrender.com/health/details)
 
 > **Cold-start note:** Free Render tier may cold-start in 30–50 s after inactivity; retry once if the first request times out.
 
-## Verification Status (commit `d49024c`)
-
-Only checks executed on **`d49024c`** carry numbers below. All other checks are marked **NOT VERIFIED** for this commit.
+## Verification Status (`5d7c830` / `9c66e24`, 2026-12-26)
 
 | Item | Status | Evidence / Note |
 | --- | --- | --- |
-| Local test suite | **Verified** | `npm test` — **136/136 passing**, 0 failed, 0 skipped, 6 migrations (34.1 s) |
-| ESLint | **Verified** | `npm run lint` — **0 errors, 0 warnings** |
-| Dataset seeding (during tests) | **Verified** | 120 restaurants, 3,000 dishes committed cleanly in test DB |
-| `/api/eval/token` contract (local) | **Verified** | Covered in `npm test` (`test/integration.test.js` — all four diets, empty allergens, MCP Bearer auth) |
-| 8 MCP tools & confirmation IDs (local) | **Verified** | Covered in `npm test` (`test/integration.test.js`, `test/checkout.test.js`, `test/injection.test.js`) |
-| Safety extraction & scoping (local) | **Verified** | Covered in `npm test` (`test/phase1-safety.test.js` 162-case corpus, `test/phase1-fixes.test.js`, `test/phase1-property.test.js`) |
-| Build (`npm run build`) | **NOT VERIFIED** | Not re-run on `d49024c` |
-| Hosted deployment sync (`d49024c`) | **NOT VERIFIED** | Live Render host still runs an earlier revision pending manual deploy + migration `20261226160000_cart_constraints_expiry` |
-| Hosted `/health`, `/health/details`, `npm run smoke`, `npm run mcp:audit` | **NOT VERIFIED** | Not run against `d49024c` |
-| Full M6 40-intent live Gemini eval | **NOT VERIFIED** | Not re-run on `d49024c` (see [EVALUATION.md](EVALUATION.md)) |
-| Live Gemini `extractSafety()` (40-case `TUNED` set) | **NOT VERIFIED** | Prior run on `f3be87b` hit upstream `503 GEMINI_UNAVAILABLE` (see [EVALUATION.md](EVALUATION.md)) |
-| Real GUI MCP client (Claude / Cursor) | **NOT VERIFIED** | — |
+| Local test suite (`5d7c830`) | **Verified** | `npm test` — **137/137 passing**, 0 failed, 0 skipped, 6 migrations (34.9 s) |
+| ESLint (`5d7c830`) | **Verified** | `npm run lint` — **0 errors, 0 warnings** |
+| Hosted `/health` & `/health/details` (`5d7c830`) | **Verified** | `HTTP 200`, `rev=5d7c830405a43089fed1cc6cebe9ed9b99e3ab22`, `db.ok: true` (`2 ms`) |
+| Hosted `npm run smoke` (`5d7c830`) | **Verified** | `5 PASS, 0 FAIL, 0 SKIP` (0 Gemini calls) |
+| Live chat 3a: Mumbai 3× `"get me a veg biryani"` (`5d7c830`) | **Verified** | 3/3 returned 4 eligible Veg Dum Biryani options; no allergy question |
+| Live chat 3b: choose, `"make it two"`, review, confirm (`821684d`) | **Verified (prior commit)** | 0 orders before approval; 1 `PLACED` order (`D0001 x2`, ₹686). Not re-run on `5d7c830` |
+| Live chat 3c: `"no paneer, order something north indian"` (`5d7c830`) | **Verified** | `excluded_terms: ["paneer"]`, added `D1803 Aloo Paratha` (₹272), 0 orders |
+| Live chat 3d: `"I am allergic to peanuts and dairy"` → `D0010`/`D0601` (`5d7c830`) | **Verified** | `limits: { allergens: ["dairy", "peanut"] }`, both refused, `cart: []`, `orders: 0` |
+| MCP Inspector CLI against live `/mcp` (`5d7c830`) | **Verified** | 8 tools; `search`→`add`→`preview`→`place(fake)` failed (`NOT_FOUND`)→`place(real)` `PLACED`→`track` `PLACED` |
+| Full M6 40-intent live Gemini eval (`9c66e24`) | **Partial (quota-blocked)** | **9/40 attempted**, **2 blocked** (`GEMINI_UNAVAILABLE`, `GEMINI_QUOTA`), **5/9** success, **0.00%** violations (see below) |
+| Build (`npm run build`) | **NOT VERIFIED** | Not re-run on `5d7c830`/`9c66e24` |
+| Cursor / Claude Desktop GUI | **NOT VERIFIED** | — |
 | Hosted two-browser group meals UI | **NOT VERIFIED** | — |
 | Physical microphone dictation | **NOT VERIFIED** | — |
 | Walkthrough video | **NOT VERIFIED** | Not recorded |
@@ -46,8 +44,20 @@ flowchart LR
 See [ARCHITECTURE.md](ARCHITECTURE.md) for details.
 
 ## Evaluation results
-> **Historical, three earlier revisions (`3836c18`, `9403eb3`, `d655496`), not the current code (`d49024c`).** Fresh M6 evaluation on `d49024c` is **NOT VERIFIED**.
 
+### Latest partial run (`9c66e24`, runtime identical to `5d7c830`, 2026-12-26)
+Command: `npm run eval -- --cap 240 --rounds 5 --timeout 130000 --out verification/runs/latest`  
+Stopped after **9/40** cases due to upstream **`GEMINI_UNAVAILABLE`** (case 7) and **`GEMINI_QUOTA`** (case 9). 31 cases untouched. Resume only blocked/remaining cases once quota recovers.
+
+| Metric | Latest partial run (9/40 attempted, 2 blocked) |
+| --- | ---: |
+| Task success | **5/9 (55.56%)** *(5/7 unblocked; cases 5 & 6 are source conflicts)* |
+| Constraint violations | **0.00%** *(allergen/dietary/budget: 0.00% each)* |
+| Average tool calls | **3.667** *(33 total)* |
+| Latency (mean / p50 / p95) | **10.983 s** / 11.832 s / 21.089 s |
+| Estimated LLM cost | **$0.01811236** *(6 metered, 23 requests, 67,736 tokens)* |
+
+### Historical results (three earlier revisions: `3836c18`, `9403eb3`, `d655496` — not current code)
 Headline (raw latest per ID): **34/40** task success across `docs/evidence/official`, `docs/evidence/follow-up`, and `docs/evidence/category-retest` (reproduce offline: `node scripts/eval/report.js --summary docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest`).
 
 | Metric | Latest per ID (40/40, 0 blocked) | All recorded attempts (48, 3 blocked) |
@@ -58,7 +68,7 @@ Headline (raw latest per ID): **34/40** task success across `docs/evidence/offic
 | Latency (mean / p50 / p95) | **11.866 s** / 9.406 s / 25.629 s | 11.543 s / 9.406 s / 27.959 s |
 | Estimated LLM cost | **$0.11340648** *(34 metered)* | $0.12944898 *(39 metered)* |
 
-See [EVALUATION.md](EVALUATION.md) for current `d49024c` checks (`npm test` **136/136**, `npm run lint` **0 errors**).
+See [EVALUATION.md](EVALUATION.md) for full details.
 
 ## Run locally
 - **Prerequisites:** Node.js `^22.18.0 || ^24.11.0` (from `package.json`), PostgreSQL database.
@@ -91,8 +101,8 @@ Supported diets: `veg`, `jain`, `eggetarian`, `nonveg`. Lowercase allergen alias
 
 2. **Connect a client:**
 
-- **MCP Inspector** (**NOT VERIFIED** on `d49024c`):
-  Run `npx @modelcontextprotocol/inspector`, choose **Streamable HTTP**, set URL to `https://twiggy-genie-6ibw.onrender.com/mcp`, and add header `Authorization: Bearer <TOKEN>`.
+- **MCP Inspector** (**Verified via CLI** on `5d7c830`):
+  Run `npx @modelcontextprotocol/inspector` (GUI) or `--cli`, choose **Streamable HTTP**, set URL to `https://twiggy-genie-6ibw.onrender.com/mcp`, and add header `Authorization: Bearer <TOKEN>`.
 - **Cursor** (**NOT VERIFIED**):
   Add to `~/.cursor/mcp.json`:
   ```json
@@ -143,7 +153,7 @@ npm run eval:live      # Requires --confirm-quota and GEMINI_API_KEY
   - Casual English `"no ..."` dish dislikes are separated from allergies and enforced as conversation-scoped `excluded_terms` (`EXCLUDED_DISH_TERM` in [src/agent/dispatch.js](src/agent/dispatch.js)).
   - `"no onion"` / `"no garlic"` do **not** set `diet: "jain"`; they explain that dishes only carry a `jain_friendly` boolean, not an ingredient list.
   - Negation is scoped to the sub-clause it negates.
-  - `extractSafety()` is skipped for non-food/non-reaction turns (`"yes"`, `"make it two"`, `"track my order"`) and only asks on provider failure when a health/food-reaction cue is present.
+  - `extractSafety()` is skipped for non-food/non-reaction turns (`"yes"`, `"make it two"`, `"track my order"`) and persists detected lexicon limits before any uncertain/unverified clarification return.
 - **Restricted scope & expiry:** Chat restrictions live on `Conversation.state.limits`; MCP cart restrictions expire on order placement or `CART_CONSTRAINTS_TTL_SECONDS` (default 3,600 s). Individual temporary restrictions can be removed only via explicit UI-only endpoints (`POST /api/cart/restrictions/remove`, `POST /api/conversations/:chatId/restrictions/remove`), never via MCP.
 - **Confirmation gate & budget:** [src/checkout.js](src/checkout.js) enforces single-use, unexpired, owner-bound confirmation IDs from `preview_order` and separate approval above ₹2,000 (`HIGH_VALUE_ACK_REQUIRED`). `place_order` and `cancel_order` are hidden from the model in [src/agent/dispatch.js](src/agent/dispatch.js).
 - **ETA & lifecycle:** [src/catalogue.js](src/catalogue.js) computes `prep_minutes + ceil(haversine_km * 60 / TRAVEL_KMPH)`. [src/simulator.js](src/simulator.js) advances `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` (+ `CANCELLED`). Closed restaurants return `RESTAURANT_CLOSED`.
@@ -151,6 +161,6 @@ npm run eval:live      # Requires --confirm-quota and GEMINI_API_KEY
 
 ## Documentation
 - [ARCHITECTURE.md](ARCHITECTURE.md) — system flow, data model, safety and MCP boundaries
-- [EVALUATION.md](EVALUATION.md) — verification status on `d49024c` and how to reproduce evaluations
+- [EVALUATION.md](EVALUATION.md) — latest partial run, historical baseline, and reproduction commands
 - [CONTRIBUTIONS.md](CONTRIBUTIONS.md) — repository identity, challenge assets, and module ownership
 - [data/official/README.md](data/official/README.md) — dataset schema from the challenge brief
