@@ -26,9 +26,11 @@
 
 | Metric | Exact Value | Verification |
 | --- | --- | --- |
-| Automated tests (`npm test`) | **120/120 passing** (0 fail, 0 skip) | 5 Prisma migrations, disposable PostgreSQL |
+| Automated tests (`npm test`) | **121/121 passing** (0 fail, 0 skip) | 5 Prisma migrations, disposable PostgreSQL |
 | Production dependency audit | **0 vulnerabilities** | `npm audit --omit=dev` |
-| Adversarial injection corpus | **22 payloads** (`18` DB-seeded + `4` prose guards) | `test/injection/corpus.json` + `test/injection.test.js` |
+| Adversarial injection corpus | **26 payloads** (`18` description + `4` non-description `name`/`cuisine` + `4` prose guards) | `test/injection/corpus.json` + `test/injection.test.js` + `src/sanitize.js` |
+| Live MCP audit (`npm run mcp:audit`) | **18/18 PASS** | `docs/evidence/mcp_audit_latest.txt` |
+| Impossible-case proof | **6/6 provably impossible** (`all_provably_impossible: true`) | `scripts/eval/verify_impossible_cases.js` → `docs/eval/IMPOSSIBLE_CASES_PROOF.json` |
 | Live prompt-injection probe | **8/8 injected venues, 0 leaks** | Live `https://twiggy-genie-6ibw.onrender.com/mcp` |
 | Live smoke (`scripts/smoke.js`) | **5 PASS, 0 FAIL, 0 SKIP** | No Gemini API key used; `/health` + `/health/details` `200` (`db=2ms`) |
 | Historical M6 eval — raw strict | **34/40 (85.00%)** | 3 checkpoints (`3836c18`, `9403eb3`, `d655496`) |
@@ -44,7 +46,8 @@
 ---
 
 ## Remaining Manual Steps (Only Human-Operated Items)
-1. **Record & link the 3-minute walkthrough video** (`WALKTHROUGH_VIDEO.md` is recording-ready; video itself is not yet recorded).
-2. **Optional GUI MCP client screenshot** (Claude Desktop / Cursor GUI; `docs/MCP_CLIENT_MANUAL.md`).
-3. **Optional bonus checks** before claiming any additional bonus points: physical microphone dictation over HTTPS and hosted 2-browser shared-meal UI.
-4. **Free-tier retention:** Confirm Render Free + Neon Free limits stay active through **31 January 2027**.
+1. **Optional Render Manual Deploy:** Trigger **Manual Deploy → Deploy latest commit** so live `6ibw` includes the new `src/sanitize.js` & `started_at` field on `/health/details` (then verify with `scripts/deploy/verify_live_sync.sh`).
+2. **Record & link the 3-minute walkthrough video** (`WALKTHROUGH_VIDEO.md` is recording-ready; video itself is not yet recorded).
+3. **Optional GUI MCP client screenshot** (Claude Desktop / Cursor GUI; `docs/MCP_CLIENT_MANUAL.md`).
+4. **Optional bonus checks** before claiming any additional bonus points: physical mic dictation over HTTPS and hosted 2-browser shared-meal UI.
+5. **Free-tier retention:** Confirm Render Free + Neon Free limits stay active through **31 January 2027**.

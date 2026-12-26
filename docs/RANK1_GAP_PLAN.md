@@ -4,7 +4,7 @@
 **Canonical Live URL:** `https://twiggy-genie-6ibw.onrender.com` (`HTTP/2 200` on `/health` and `/health/details`, `db=2ms`, verified live `eb32776`).
 
 ## Reconciled Baseline
-- **Local tests:** **120/120** passing (0 failed, 0 skipped, 5 migrations, including 22-payload injection corpus + 5-case confirmation-ID test).
+- **Local tests:** **121/121** passing (0 failed, 0 skipped, 5 migrations, including 26-payload injection corpus + non-description `name`/`cuisine` sanitization + 5-case confirmation-ID test).
 - **Historical M6 eval:** **34/40 = 85.00%** raw strict passes · **34/34 = 100.00%** solvable intents · **0.00%** violations · **0** blocked on latest per ID (`3` quota blocks in Run 1 re-run cleanly).
 - **Live Render smoke:** **`5 PASS, 0 FAIL, 0 SKIP`** (no Gemini API key used).
 

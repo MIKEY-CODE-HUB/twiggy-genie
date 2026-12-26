@@ -1,0 +1,21 @@
+MCP Compliance Audit · 2026-12-26T10:32:21.098Z
+Target: https://twiggy-genie-6ibw.onrender.com/mcp
+PASS auth check (missing bearer) -> HTTP 401
+PASS auth check (invalid bearer) -> HTTP 401
+PASS POST /api/eval/token -> 2 isolated users (tokens redacted)
+PASS initialize -> protocolVersion=2025-11-25 server={"name":"twiggy-genie","version":"2.0.0"}
+PASS tools/list (8 tools, typed JSON schemas): add_to_cart, cancel_order, get_menu, place_order, preview_order, search_restaurants, track_order, view_cart
+PASS search_restaurants -> count=2
+PASS get_menu(R001) -> dishes=25
+PASS guardrail allergen block (D0010) -> ALLERGEN_VIOLATION
+PASS add_to_cart(D0001) -> total_paise=34300
+PASS view_cart -> items=1
+PASS preview_order -> confirmation_id=<UUID> total_paise=34300
+PASS place_order(missing) -> rejected
+PASS place_order(wrong) -> NOT_FOUND
+PASS place_order(foreign user) -> NOT_FOUND
+PASS place_order(<UUID>) -> status=PLACED
+PASS place_order(reused) -> CONFIRMATION_ALREADY_USED
+PASS track_order(<UUID>) -> ["PLACED"]
+PASS cancel_order(<UUID>) -> status=CANCELLED
+Audit summary: PASS (expired-ID rejection verified deterministically in test/injection.test.js and test/checkout.test.js; GUI click remains manual).

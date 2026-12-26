@@ -9,13 +9,13 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| Local tests | **Verified** | `npm test` — **120/120 passing** (5 migrations, 0 failed/skipped, 2026-12-26) |
+| Local tests | **Verified** | `npm test` — **121/121 passing** (5 migrations, 0 failed/skipped, 2026-12-26) |
 | `/api/eval/token` contract | **Verified** | Live `curl` HTTP 200 `{"token":"..."}` (2026-12-26); `eval token contract covers all four diets with empty allergens and authenticates on MCP` |
 | 8 MCP tools | **Verified** | Live `scripts/smoke.js` (`5 PASS, 0 FAIL, 0 SKIP` on `https://twiggy-genie-6ibw.onrender.com`, `eb32776`, 2026-12-26) |
-| Real MCP client flow | **Verified (with caveat)** | Native ChatGPT web demo (`ce9d3a9`); live HTTPS 8-tool transcript ([mcp_inspector_live.txt](docs/evidence/mcp_inspector_live.txt)); Inspector CLI 2.20.0 loopback (`local-acceptance.json`). Claude/Cursor GUI: **NOT VERIFIED** ([MCP_CLIENT_MANUAL.md](docs/MCP_CLIENT_MANUAL.md)) |
+| Real MCP client flow | **Verified (with caveat)** | `npm run mcp:audit` ([mcp_audit_latest.txt](docs/evidence/mcp_audit_latest.txt)) + native ChatGPT web demo (`ce9d3a9`) + Inspector CLI 2.20.0 loopback. Claude/Cursor GUI: **NOT VERIFIED** ([MCP_CLIENT_MANUAL.md](docs/MCP_CLIENT_MANUAL.md)) |
 | Confirmation-id enforcement | **Verified** | Live `scripts/smoke.js` + `test/checkout.test.js` + `test/injection.test.js` (missing, wrong, expired, foreign, reused all rejected) |
-| Guardrail traps | **Verified** | Live prompt-injection probe (`8/8` injected restaurants, `0` leaks, 2026-12-26) + `test/injection.test.js` (**22-payload** adversarial corpus) |
-| Eval script (5 metrics) | **Verified** | Historical local run: **34/40 (85.00%)** raw · **34/34 (100.00%)** solvable · **0.00%** violations ([FAILURE_ANALYSIS.md](docs/eval/FAILURE_ANALYSIS.md)) |
+| Guardrail traps | **Verified** | Live prompt-injection probe (`8/8` injected restaurants, `0` leaks) + `test/injection.test.js` (**26-payload** corpus incl. `name`/`cuisine` sanitization in `src/sanitize.js`) |
+| Eval script (5 metrics) | **Verified** | Historical local run: **34/40 (85.00%)** raw · **34/34 (100.00%)** solvable ([IMPOSSIBLE_CASES_PROOF.json](docs/eval/IMPOSSIBLE_CASES_PROOF.json)) · **0.00%** violations |
 | Deployment `/health` + `/health/details` | **Verified** | `https://twiggy-genie-6ibw.onrender.com/health` & `/health/details` → **`HTTP 200`** (`status: "ok"`, `db: { ok: true, latency_ms: 2 }`, `revision: eb32776eaf6e9362e7e8cb84e66bf9f8068700e1`, 2026-12-26) |
 | Claude web connector UI | **NOT VERIFIED** | — |
 | Hosted two-browser shared meals UI | **NOT VERIFIED** | Hosted API & local Chrome/WebKit pass; hosted 2-browser UI pending |
@@ -41,13 +41,17 @@ flowchart LR
 ```
 
 ## One-Command Verify (Local)
-- Smoke check (no Gemini key required): `npm run smoke` *(requires server running with PostgreSQL)*
+- Smoke check (no Gemini key required; auto-retries cold starts up to 60 s): `npm run smoke`
+- One-command live MCP compliance audit: `npm run mcp:audit`
+- Live sync check: `scripts/deploy/verify_live_sync.sh`
 - Offline eval summary (5+ metrics): `node scripts/eval/report.js --summary docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest`
-- Full live eval (uses Gemini quota; check [DAILY_RUNBOOK.md](DAILY_RUNBOOK.md) first): `npm run eval`
+- Machine-readable impossible-case proof: `node scripts/eval/verify_impossible_cases.js`
+- Live-hosted eval (requires `GEMINI_API_KEY`; skips cleanly otherwise): `npm run eval:live`
+- Full local eval (uses Gemini quota; check [DAILY_RUNBOOK.md](DAILY_RUNBOOK.md) first): `npm run eval`
 - Full automated test suite (disposable PostgreSQL): `npm test`
 
 ## Resume-safe claim
-> Built Twiggy Genie, a food-ordering platform for India AI Open Round 2 using React, Express, Prisma/PostgreSQL (Neon), and a streaming Gemini agent (AI-assisted; see `CONTRIBUTIONS.md`). Implemented the eight authenticated Streamable HTTP MCP tools with single-use confirmation IDs and code-enforced allergen/diet/budget/prompt-injection guardrails, OAuth 2.0 + PKCE + dynamic client registration, the React ordering workspace with SSE order tracking, and an automated evaluation harness (`120/120` local tests passing; historical `34/40` local eval across three revisions, `34/34` on solvable intents). Simulation only. Live demo: https://twiggy-genie-6ibw.onrender.com.
+> Built Twiggy Genie, a food-ordering platform for India AI Open Round 2 using React, Express, Prisma/PostgreSQL (Neon), and a streaming Gemini agent (AI-assisted; see `CONTRIBUTIONS.md`). Implemented the eight authenticated Streamable HTTP MCP tools with single-use confirmation IDs and code-enforced allergen/diet/budget/prompt-injection guardrails, OAuth 2.0 + PKCE + dynamic client registration, the React ordering workspace with SSE order tracking, and an automated evaluation harness (`121/121` local tests passing; historical `34/40` local eval across three revisions, `34/34` on solvable intents). Simulation only. Live demo: https://twiggy-genie-6ibw.onrender.com.
 
 ## How to Get a Test Token
 `POST /api/eval/token` creates a fresh isolated user per request and returns strictly `{"token":"..."}`, usable immediately as `Authorization: Bearer <token>` on `/mcp` and REST:
@@ -74,7 +78,7 @@ Supported diets: `veg`, `jain`, `eggetarian`, `nonveg`. Lowercase allergen alias
 | Allergen veto | `src/policy.js`, `src/cart.js`, `src/checkout.js` | `test/policy.test.js` (`veg/jain/eggetarian/nonveg applies diet metadata and independent allergen veto`); `test/integration.test.js` (`D0010` peanut → `ALLERGEN_VIOLATION`) |
 | Diet enforcement (`veg`, `jain`, `eggetarian`, `nonveg`) | `shared/diet.js` *(Jain uses the dataset's `jain_friendly` boolean; no raw onion/garlic ingredient list exists in `data/official/dishes.json`)* | `test/policy.test.js` (4 diet tests); `test/integration.test.js` (`eval token contract covers all four diets...`) |
 | Budget & `> ₹2,000` re-ask | `src/cart.js`, `src/checkout.js` (`HIGH_VALUE_ACK_REQUIRED`) | `test/integration.test.js` (`₹2,000 needs ordinary confirmation, ₹2,100 needs a separate acknowledgement and sufficient budget`); `test/agent.test.js` (`₹2,100 takes two distinct approvals...`) |
-| Prompt injection in restaurant descriptions & adversarial text | `omit: { description: true }` in `src/catalogue.js` & `src/cart.js` + strict allowlist + `safeSentence` prose filter | `test/integration.test.js` (`all injected descriptions remain inert...`), `test/injection.test.js` (**22-payload** `test/injection/corpus.json`: overrides, zero-width, homoglyphs, bidi RTL, Hinglish, base64, split strings, JSON/XML/markdown role spoofing, SQLi, fake confirmations, `> ₹2,000`/diet/allergen bypass), live Render check (`8/8`, `0` leaks) |
+| Prompt injection (defense-in-depth) | `src/sanitize.js` strips zero-width/bidi/control chars on `name` & `cuisine`; `omit: { description: true }` as one DB layer; untrusted JSON framing in `src/agent/planning.js`; `safeSentence` prose filter; post-model policy veto | `test/injection.test.js` (**26-payload** `test/injection/corpus.json` covering `description`, `restaurant.name`, `dish.name`, `cuisine`, Unicode/bidi/Hinglish/base64/SQLi/role-spoof + 5-case confirmation rejection), live Render probe (`8/8`, `0` leaks) |
 
 ## Evaluation Results (M6 — Historical Local Run)
 **34/40 (85.00%) raw strict passes · 34/34 (100.00%) of solvable intents · 0 blocked on latest per ID** (historical local run across three revisions; not a fresh hosted accuracy claim). Run 1 (`3836c18`) had **3** quota-blocked cases (10, 12, 13), all resolved in Run 2 (`9403eb3`). **Mean latency is `11.866 s`** (p50 median `9.406 s`, p95 `25.629 s`). Costs are **estimated** at standard paid-tier rates for `gemini-3.5-flash-lite` (actual bill unknown).
@@ -113,9 +117,9 @@ Reproduce offline: `node scripts/eval/report.js --summary docs/evidence/official
 
 ## Deep dives
 - [ARCHITECTURE.md](ARCHITECTURE.md)
-- [EVALUATION.md](EVALUATION.md) · [docs/eval/FAILURE_ANALYSIS.md](docs/eval/FAILURE_ANALYSIS.md)
+- [EVALUATION.md](EVALUATION.md) · [docs/eval/FAILURE_ANALYSIS.md](docs/eval/FAILURE_ANALYSIS.md) · [docs/eval/IMPOSSIBLE_CASES_PROOF.json](docs/eval/IMPOSSIBLE_CASES_PROOF.json)
 - [DEPLOYMENT.md](DEPLOYMENT.md) · [docs/DEPLOY_CHECKLIST.md](docs/DEPLOY_CHECKLIST.md) · [docs/RANK1_GAP_PLAN.md](docs/RANK1_GAP_PLAN.md)
-- [docs/AGENT_TRANSCRIPTS.md](docs/AGENT_TRANSCRIPTS.md) · [docs/MCP_CLIENT_MANUAL.md](docs/MCP_CLIENT_MANUAL.md) · [docs/evidence/mcp_inspector_live.txt](docs/evidence/mcp_inspector_live.txt)
+- [docs/AGENT_TRANSCRIPTS.md](docs/AGENT_TRANSCRIPTS.md) · [docs/MCP_CLIENT_MANUAL.md](docs/MCP_CLIENT_MANUAL.md) · [docs/evidence/mcp_audit_latest.txt](docs/evidence/mcp_audit_latest.txt)
 - [CONTRIBUTIONS.md](CONTRIBUTIONS.md)
 - [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md)
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) · [docs/FINAL_AUDIT_REPORT.md](docs/FINAL_AUDIT_REPORT.md) · [SUBMISSION.md](SUBMISSION.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [WALKTHROUGH_CHEAT_SHEET.md](WALKTHROUGH_CHEAT_SHEET.md) · [WALKTHROUGH_VIDEO.md](WALKTHROUGH_VIDEO.md) · [DAILY_RUNBOOK.md](DAILY_RUNBOOK.md) · [data/official/README.md](data/official/README.md)

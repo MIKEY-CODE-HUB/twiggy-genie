@@ -84,7 +84,7 @@ This status reflects actual code, schemas, migrations, scripts, tests, and runti
 
 ## Verification Summary (2026-12-26)
 
-- **Current verification (2026-12-26):** `npx prisma validate`, `npm run lint`, and `npm run build` all **passed**; `npm test` **120/120 passed** (0 failed, 0 skipped, 5 migrations including `20261224070000_oauth`, 22-payload injection corpus + 5-case confirmation-ID test). *(Earlier pre-rebase baseline was 88/88; initial rebased run was 115/115.)*
+- **Current verification (2026-12-26):** `npx prisma validate`, `npm run lint`, and `npm run build` all **passed**; `npm test` **121/121 passed** (0 failed, 0 skipped, 5 migrations including `20261224070000_oauth`, 26-payload injection corpus + non-description `name`/`cuisine` sanitization + 5-case confirmation-ID test).
 - Historical evaluation checkpoints preserve 6 source-conflict strict failures (cases 5, 6, 15, 20, 29, 34) and 3 earlier quota-blocked attempts from 2026-12-21 (see `EVALUATION.md`).
 
 ---

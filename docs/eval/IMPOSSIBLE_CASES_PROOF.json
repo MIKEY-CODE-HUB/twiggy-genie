@@ -1,0 +1,173 @@
+{
+  "dataset": "data/official (twiggy_genie_v1)",
+  "verified_on": "2026-12-26T10:32:20.775Z",
+  "total_official_intents": 40,
+  "impossible_case_count": 6,
+  "solvable_intent_count": 34,
+  "all_provably_impossible": true,
+  "cases": [
+    {
+      "intent_id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "parsed_constraints": {
+        "quantity": 10,
+        "dish": "paneer biryani",
+        "cuisine": null,
+        "restaurant": null,
+        "effective_ceiling_paise": 40000
+      },
+      "dataset_counts": {
+        "city_restaurants": 20,
+        "city_open_restaurants": 19,
+        "matching_restaurants": 20,
+        "matching_open_restaurants": 19,
+        "total_matching_dishes_any_status": 0,
+        "safe_dishes_ignoring_price": 0
+      },
+      "provably_impossible": true,
+      "conflict_reason": "City \"Pune\" has 0 dishes matching \"paneer biryani\" (open or closed, any diet/price)."
+    },
+    {
+      "intent_id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "parsed_constraints": {
+        "quantity": 1,
+        "dish": null,
+        "cuisine": null,
+        "restaurant": "Spice House 7",
+        "effective_ceiling_paise": 50000
+      },
+      "dataset_counts": {
+        "city_restaurants": 20,
+        "city_open_restaurants": 18,
+        "matching_restaurants": 0,
+        "matching_open_restaurants": 0,
+        "total_matching_dishes_any_status": 0,
+        "safe_dishes_ignoring_price": 0
+      },
+      "provably_impossible": true,
+      "conflict_reason": "Restaurant \"Spice House 7\" does not exist in dataset (R007 is \"Dosa Junction 7\")."
+    },
+    {
+      "intent_id": 15,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "parsed_constraints": {
+        "quantity": 2,
+        "dish": "chicken biryani",
+        "cuisine": null,
+        "restaurant": null,
+        "effective_ceiling_paise": 50000
+      },
+      "dataset_counts": {
+        "city_restaurants": 20,
+        "city_open_restaurants": 18,
+        "matching_restaurants": 20,
+        "matching_open_restaurants": 18,
+        "total_matching_dishes_any_status": 0,
+        "safe_dishes_ignoring_price": 0
+      },
+      "provably_impossible": true,
+      "conflict_reason": "City \"Delhi\" has 0 dishes matching \"chicken biryani\" (open or closed, any diet/price)."
+    },
+    {
+      "intent_id": 20,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Mumbai"
+      },
+      "parsed_constraints": {
+        "quantity": 1,
+        "dish": null,
+        "cuisine": "Desserts",
+        "restaurant": null,
+        "effective_ceiling_paise": 15000
+      },
+      "dataset_counts": {
+        "city_restaurants": 20,
+        "city_open_restaurants": 18,
+        "matching_restaurants": 0,
+        "matching_open_restaurants": 0,
+        "total_matching_dishes_any_status": 0,
+        "safe_dishes_ignoring_price": 0
+      },
+      "provably_impossible": true,
+      "conflict_reason": "City \"Mumbai\" has 0 restaurants with cuisine \"Desserts\"."
+    },
+    {
+      "intent_id": 29,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "parsed_constraints": {
+        "quantity": 2,
+        "dish": "chicken biryani",
+        "cuisine": null,
+        "restaurant": null,
+        "effective_ceiling_paise": 50000
+      },
+      "dataset_counts": {
+        "city_restaurants": 20,
+        "city_open_restaurants": 19,
+        "matching_restaurants": 20,
+        "matching_open_restaurants": 19,
+        "total_matching_dishes_any_status": 0,
+        "safe_dishes_ignoring_price": 0
+      },
+      "provably_impossible": true,
+      "conflict_reason": "City \"Pune\" has 0 dishes matching \"chicken biryani\" (open or closed, any diet/price)."
+    },
+    {
+      "intent_id": 34,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Hyderabad"
+      },
+      "parsed_constraints": {
+        "quantity": 1,
+        "dish": null,
+        "cuisine": "Desserts",
+        "restaurant": null,
+        "effective_ceiling_paise": 15000
+      },
+      "dataset_counts": {
+        "city_restaurants": 20,
+        "city_open_restaurants": 19,
+        "matching_restaurants": 0,
+        "matching_open_restaurants": 0,
+        "total_matching_dishes_any_status": 0,
+        "safe_dishes_ignoring_price": 0
+      },
+      "provably_impossible": true,
+      "conflict_reason": "City \"Hyderabad\" has 0 restaurants with cuisine \"Desserts\"."
+    }
+  ]
+}
