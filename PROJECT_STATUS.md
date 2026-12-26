@@ -62,7 +62,8 @@ This status reflects actual code, schemas, migrations, scripts, tests, and runti
 1. **Physical microphone speech recognition:** Speech synthesis callbacks and synthetic recognition events pass; real hardware microphone recognition awaits physical device verification over HTTPS.
 2. **Claude web UI connector:** Public OAuth/DCR/PKCE MCP works via SDK and native ChatGPT demo; Claude UI remains unverified.
 3. **Hosted two-browser shared-meal UI:** Shared meals pass hosted API checks and local Chrome/WebKit two-session checks; hosted two-browser UI check remains open.
-4. **Live public Render health check (observed 2026-12-26T09:22:14Z):** `https://twiggy-genie-6ibw.onrender.com/health` returned `HTTP/2 502` with `x-render-routing: no-deploy` during this check. The previously verified Free Render deployment (`ce9d3a9` on 2026-12-25) needs to be checked/redeployed in the Render dashboard and retention verified through 31 January 2027.
+4. **Live public Render health check (observed 2026-12-26T09:22:14Z and 2026-12-26T09:25:31Z):** `https://twiggy-genie-6ibw.onrender.com/health` returned `HTTP/2 502` with `x-render-routing: no-deploy`. Note that `render.yaml` sets `autoDeployTrigger: "off"`, and no Render CLI/token is available in this environment. Restore/redeploy the Free service in the Render dashboard (verifying Neon DB wake/connectivity and env vars), then run the hosted acceptance suite.
+5. **Walkthrough prep:** Crisp code-referenced answers for all three organizer questions added in [WALKTHROUGH_CHEAT_SHEET.md](WALKTHROUGH_CHEAT_SHEET.md).
 
 ---
 
@@ -94,5 +95,5 @@ This status reflects actual code, schemas, migrations, scripts, tests, and runti
 - **Configured public URL:** `https://twiggy-genie-6ibw.onrender.com`
 - **Configured MCP endpoint:** `https://twiggy-genie-6ibw.onrender.com/mcp`
 - **Database:** Persistent Neon PostgreSQL (5 migrations)
-- **Live check on 2026-12-26T09:22:14Z:** Returned `HTTP/2 502` (`x-render-routing: no-deploy`). Action required in the Render dashboard to confirm/redeploy the active Free service and check free-tier retention through 31 January 2027.
+- **Live check on 2026-12-26T09:25:31Z:** Returned `HTTP/2 502` (`x-render-routing: no-deploy`; Render Request ID `19e880f9-7435-42a4`). Action required in the Render dashboard to confirm/redeploy the active Free service (`autoDeployTrigger: "off"`) and check free-tier retention through 31 January 2027.
 - **Local Docker release:** Verified (`Dockerfile`, `compose.acceptance.yaml`, `scripts/release.js`).
