@@ -2,7 +2,7 @@
 
 ## Measured coverage through 22 December 2026
 
-The isolated loopback app now has an unblocked observation for **40/40 official IDs**, covering 13 distinct request strings with differing profiles. The 32-case follow-up alone reached 28 cases with actual Gemini generations. Six of the 40 latest outcomes were server-side clarification tasks with no model call. None of this measures a public deployment. The combined view spans three revisions and includes targeted retests.
+The isolated loopback app has an unblocked observation for **40/40 official IDs**, covering 13 distinct request strings with differing profiles. The 32-case follow-up alone reached 28 cases with actual Gemini generations. Six of the 40 latest outcomes were server-side clarification tasks with no model call. These three M6 checkpoints are historical local loopback runs (`34/40 = 85.00%` raw strict passes, `34/34 = 100.00%` of solvable intents, `0.00%` violations); live public deployment health (`/health` + `/health/details`), `/api/eval/token`, OAuth/DCR, 8 MCP tools, prompt-injection (`8/8`, `0` leaks), and IST time-of-day picks are verified separately on `https://twiggy-genie-6ibw.onrender.com` (see `README.md` and `docs/FINAL_AUDIT_REPORT.md`).
 
 | Local evidence · start UTC | Strict passes / attempts | Blocked | Raw passes | Violations | Tools (mean) | Seconds mean / p50 / p95 | Generation attempts · reported tokens | Known estimated USD |
 |---|---:|---:|---:|---|---:|---|---:|---:|

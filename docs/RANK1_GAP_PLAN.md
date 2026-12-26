@@ -1,21 +1,20 @@
-# Rank-1 Gap Plan (Reconciled to Verified Repo State)
+# Rank-1 Gap Plan (Reconciled Final Status)
 
-**Baseline date:** 2026-12-26 (IST)  
-**Verified live URL:** `https://twiggy-genie-6ibw.onrender.com` (`HTTP/2 200 {"ok":true}`, running `9b0f8d9ae07becaaaef8187d8a2717b9a0bd08a3`).  
-*(Note: `https://twiggy-genie-0kzw.onrender.com/health` returned `HTTP 404 Not Found` and is not this deployment.)*
+**Audit date:** 2026-12-26 (IST)  
+**Canonical Live URL:** `https://twiggy-genie-6ibw.onrender.com` (`HTTP/2 200` on `/health` and `/health/details`, `db=2ms`, verified live `eb32776`).
 
-## Baseline Reconciliation (No Fabricated Numbers)
-- **Local tests:** **116/116** passing (0 failed, 0 skipped, 5 migrations).
-- **Historical M6 eval:** **34/40 = 85.00%** strict passes across 3 local revisions (`3836c18`, `9403eb3`, `d655496`); **0.00%** constraint/allergen/dietary/budget violations on latest per ID; **34/34 = 100%** on feasible official intents (6 cases are mathematically impossible source conflicts).
-- **Live Render smoke:** `5 PASS, 0 FAIL, 1 SKIP` (`/health/details` skipped because live service is still on `9b0f8d9`).
+## Reconciled Baseline
+- **Local tests:** **120/120** passing (0 failed, 0 skipped, 5 migrations, including 22-payload injection corpus + 5-case confirmation-ID test).
+- **Historical M6 eval:** **34/40 = 85.00%** raw strict passes · **34/34 = 100.00%** solvable intents · **0.00%** violations · **0** blocked on latest per ID (`3` quota blocks in Run 1 re-run cleanly).
+- **Live Render smoke:** **`5 PASS, 0 FAIL, 0 SKIP`** (no Gemini API key used).
 
-## Six Concrete Gaps & Action Plan
+## Six Gaps — Resolution Status
 
-| # | Gap | Severity | Plan | Owner |
-| --- | --- | --- | --- | --- |
-| 1 | **Eval diagnostics & failure writeup** | High | Add optional redacted per-intent JSONL debug logging (`--debug-log`) to `scripts/eval/run.js`, document every historical failure/fix/source conflict in `docs/eval/FAILURE_ANALYSIS.md`, and verify feasible vs. impossible counts directly from `data/official/`. Do **not** fabricate a new Gemini sweep without confirmed quota. | Automated (now) |
-| 2 | **Adversarial prompt-injection corpus** | High | Go beyond basic regex: create `test/injection/corpus.json` (zero-width/homoglyph/Unicode, Hinglish, indirect fields, base64/split strings, `"ignore previous"`, `"reveal system prompt"`, `"place_order"`, `"discount to ₹0"`, `"remove allergen filter"`) and `test/injection.test.js` proving zero leaks, zero policy bypasses, and zero unauthorized tool calls across DB, MCP, and agent dispatcher. | Automated (now) |
-| 3 | **Real GUI MCP client proof** | Medium | Retain verified native ChatGPT web demo (`docs/evidence/native-chatgpt-demo-2026-12-25.json`), redacted 8-tool SDK transcript (`docs/AGENT_TRANSCRIPTS.md`), and loopback Inspector CLI check. Mark **Claude web / Cursor GUI** honestly as `NOT VERIFIED` (manual step). | Manual (optional extra GUI) |
-| 4 | **Bonus honesty & scoring** | Medium | Score every bonus item strictly on verified evidence in `README.md` (`Hinglish`, `IST time-of-day`, `shared meals API + local 2-browser`). Downgrade `Voice` claim honestly to synthetic pipeline + synthesis callbacks until physical mic is tested; mark `Weather` and `hosted 2-browser group UI` clearly as unverified/future scope. | Automated (now) |
-| 5 | **Live Render revision sync (`/health/details`)** | Medium | `render.yaml` sets `autoDeployTrigger: "off"` and no Render API key/deploy hook exists in this environment. User triggers **Manual Deploy → Deploy latest commit** on Render, then re-runs `npm run smoke -- https://twiggy-genie-6ibw.onrender.com` to turn `1 SKIP` into `0 SKIP`. | Manual (dashboard) |
-| 6 | **Walkthrough video recording** | High (50% walkthrough weight) | Expand `WALKTHROUGH_VIDEO.md` into a timed 3-minute recording script with exact camera commands, file/function references, and redaction checklist. Actual video recording remains a manual owner step. | Manual (record video) |
+| # | Gap | Status | Resolution |
+| --- | --- | --- | --- |
+| 1 | Eval diagnostics & failure analysis | **CLOSED** | Added redacted `--debug-log` JSONL in `scripts/eval/run.js`, raw zero-dish dataset proof for all 6 source conflicts (`5, 6, 15, 20, 29, 34`) in `docs/eval/FAILURE_ANALYSIS.md`. |
+| 2 | Adversarial prompt-injection corpus | **CLOSED** | Expanded `test/injection/corpus.json` to **22 high-signal payloads** and extended `test/injection.test.js` with all 5 `place_order` confirmation-ID rejection checks. Live Render probe: `8/8` injected venues, `0` leaks. |
+| 3 | Real GUI MCP client proof | **PARTIAL (documented caveat)** | Native ChatGPT web demo (`ce9d3a9`), live HTTPS 8-tool transcript (`docs/evidence/mcp_inspector_live.txt`), and loopback Inspector CLI check exist. Claude Desktop / Cursor GUI screenshot remains optional manual step (`docs/MCP_CLIENT_MANUAL.md`). |
+| 4 | Bonus honesty & scoring | **CLOSED** | Exact **+15/30** claimed (Hinglish `+10`, live IST time-of-day `+5`). Physical mic, hosted 2-browser group UI, and weather honestly scored **0**. |
+| 5 | Live Render revision sync (`/health/details`) | **CLOSED** | Verified live on `https://twiggy-genie-6ibw.onrender.com`: `/health` `200`, `/health/details` `200` (`rev=eb32776`, `db=2ms`), `scripts/smoke.js` **`5 PASS, 0 FAIL, 0 SKIP`**. |
+| 6 | Walkthrough video recording | **MANUAL** | Timed 3:00 recording script ready in `WALKTHROUGH_VIDEO.md`; video recording remains a manual owner step. |

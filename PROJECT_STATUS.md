@@ -84,8 +84,7 @@ This status reflects actual code, schemas, migrations, scripts, tests, and runti
 
 ## Verification Summary (2026-12-26)
 
-- Pre-rebase `2f38d05` + local changes: `npm test` **88/88 passed**, `npm run test:holdout` **26/26 passed**, `npm run test:browser` **9/9 Chrome stages passed**, ephemeral `scripts/smoke.js` + `POST /api/eval/token` (`peanuts` → `peanut`, 50,000 paise) **all 8 MCP tools passed**.
-- Rebased `main` (`origin/main` `9b0f8d9` + local audit/metrics/docs commits): `npm run data:validate`, `npm run lint`, and `npm run build` all **passed**; `npm test` **115/115 passed** (0 failed, 0 skipped, 27.5s, all 5 migrations including `20261224070000_oauth`).
+- **Current verification (2026-12-26):** `npx prisma validate`, `npm run lint`, and `npm run build` all **passed**; `npm test` **120/120 passed** (0 failed, 0 skipped, 5 migrations including `20261224070000_oauth`, 22-payload injection corpus + 5-case confirmation-ID test). *(Earlier pre-rebase baseline was 88/88; initial rebased run was 115/115.)*
 - Historical evaluation checkpoints preserve 6 source-conflict strict failures (cases 5, 6, 15, 20, 29, 34) and 3 earlier quota-blocked attempts from 2026-12-21 (see `EVALUATION.md`).
 
 ---
