@@ -1,4 +1,4 @@
-MCP Compliance Audit · 2026-12-26T10:32:21.098Z
+MCP Compliance Audit · 2026-12-26T14:21:31.275Z
 Target: https://twiggy-genie-6ibw.onrender.com/mcp
 PASS auth check (missing bearer) -> HTTP 401
 PASS auth check (invalid bearer) -> HTTP 401
