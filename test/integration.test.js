@@ -639,7 +639,11 @@ test("constraints persist across aggregation, swaps, set and remove, with one tr
   assert.equal(removed.constraints.max_total_paise, 91200);
   assert.equal(removed.items.length, 0);
   assert.equal((await post(token, previewPath, {}, 409)).code, "CART_EMPTY");
-  assert.deepEqual((await edit(token, { operation: "clear" })).constraints, {});
+  // Monotonic safety invariant: clear removes items & numeric bounds, preserving session diet/allergens.
+  assert.deepEqual((await edit(token, { operation: "clear" })).constraints, {
+    diet: "veg",
+    allergens: ["dairy"],
+  });
 });
 
 test("REST confirmation, address invalidation, consumption, private history, cancellation and SSE recovery", async () => {

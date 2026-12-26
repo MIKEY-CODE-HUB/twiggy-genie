@@ -4,6 +4,7 @@ import { db } from "./db.js";
 import { config } from "./config.js";
 import { travelMinutes } from "./catalogue.js";
 import { dietaryPolicy, normalizeAllergens } from "./policy.js";
+import { retainedSafety, strictestDiet } from "./agent/safety-extract.js";
 import { cartOutput, constraints } from "./commerce-schemas.js";
 import { ServiceError, conflict, notFound } from "./errors.js";
 
@@ -35,15 +36,22 @@ function invalid(message) {
   throw new ServiceError(400, message);
 }
 
-// The allowed sets are nested, from most to least restrictive.
-const diets = ["jain", "veg", "eggetarian", "nonveg"];
+// Monotonic safety invariant: session allergens and diet can ONLY get stricter,
+// even on operation: "constraints" or operation: "clear".
 function mergeLimits(current, patch, tighten) {
   const next = { ...current, ...patch };
-  if (patch.allergens)
-    next.allergens = normalizeAllergens([
-      ...(tighten ? (current.allergens ?? []) : []),
-      ...patch.allergens,
+  if (patch.allergens !== undefined || current.allergens !== undefined) {
+    const combined = normalizeAllergens([
+      ...(current.allergens ?? []),
+      ...(patch.allergens ?? []),
     ]);
+    if (combined.length) next.allergens = combined;
+    else delete next.allergens;
+  }
+  if (patch.diet !== undefined || current.diet !== undefined) {
+    const chosen = strictestDiet(current.diet, patch.diet);
+    if (chosen) next.diet = chosen;
+  }
   if (tighten) {
     for (const key of [
       "max_total_paise",
@@ -57,9 +65,6 @@ function mergeLimits(current, patch, tighten) {
           patch[key],
         );
     }
-    if (current.diet && patch.diet)
-      next.diet =
-        diets[Math.min(diets.indexOf(current.diet), diets.indexOf(patch.diet))];
   }
   if (next.min_spice > next.max_spice) invalid("min_spice exceeds max_spice");
   return next;
@@ -113,7 +118,8 @@ function applyEdit(state, input) {
 
   if (operation === "clear") {
     quantities.clear();
-    state.limits = {};
+    // Preserve monotonic session allergens and diet across clear.
+    state.limits = retainedSafety(state.limits);
     return;
   }
   if (operation === "constraints") return;
