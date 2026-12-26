@@ -3,6 +3,7 @@ import {
   mkdirSync,
   readFileSync,
   writeFileSync,
+  appendFileSync,
   existsSync,
   renameSync,
 } from "node:fs";
@@ -24,6 +25,7 @@ const { values: args } = parseArgs({
         "out",
         "speed",
         "revision",
+        "debug-log",
       ].map((k) => [k, { type: "string" }]),
     ),
     resume: { type: "boolean" },
@@ -131,6 +133,25 @@ try {
     data.rows.push(row);
     data.spent += row.requests + (row.unknownRequests ?? 0);
     save();
+    if (args["debug-log"]) {
+      const redacted = JSON.stringify({
+        id: row.id,
+        attempt: row.attempt,
+        revision: config.revision,
+        feasible: row.feasible,
+        outcome: row.outcome,
+        success: row.success,
+        blocked: row.blocked ?? null,
+        violations: row.violations,
+        sourceNote: row.sourceNote ?? null,
+        tools: row.tools,
+        ms: row.ms,
+        requests: row.requests,
+        estimatedUSD: row.estimatedUSD ?? null,
+        turns: row.turns,
+      }).replace(/Bearer [^\s"']+/gi, "Bearer <REDACTED>");
+      appendFileSync(args["debug-log"], redacted + "\n");
+    }
     console.log(
       id,
       row.outcome,
