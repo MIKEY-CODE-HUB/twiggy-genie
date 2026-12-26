@@ -64,17 +64,16 @@ This audit inspects actual source code, schemas, migrations, scripts, tests, and
 
 ## Partially Completed Features
 
-1. **Evaluation summary metrics (`scripts/eval/metrics.js`, `scripts/eval/report.js`):** Currently reports pass count, raw pass count, violation count map, mean calls, mean/p50/p95 latency, and estimated USD. Explicit rate fields (`taskSuccessRate`, `constraintViolationRate`, `allergenViolationRate`, `dietaryViolationRate`, `budgetViolationRate`) and a readable terminal summary table mode (`--summary`) should be added.
-2. **`.env.example` completeness:** Missing commented optional `RELEASE_SHA` variable read by `src/config.js`.
-3. **Physical microphone speech recognition:** Speech synthesis callbacks and synthetic recognition events pass; real hardware microphone recognition returned unavailable in the headless/temporary Chrome profile and awaits physical device verification on HTTPS.
+1. **Physical microphone speech recognition:** Speech synthesis callbacks and synthetic recognition events pass; real hardware microphone recognition returned unavailable in the headless/temporary Chrome profile and awaits physical device verification on HTTPS.
+
+(Resolved during this pass: `scripts/eval/metrics.js` now computes explicit `taskSuccessRate`, `constraintViolationRate`, `allergenViolationRate`, `dietaryViolationRate`, and `budgetViolationRate`; `scripts/eval/report.js --summary` prints a readable terminal summary; `.env.example` now documents optional `RELEASE_SHA`.)
 
 ---
 
 ## Missing Features
 
-1. **`PROJECT_STATUS.md`:** Missing prior to this audit (created now).
-2. **Delivery charge calculation:** The prompt mentions calculating applicable delivery charges. The current verified API/MCP contract intentionally uses ₹0 delivery fees (`total_paise === sum(line_total_paise)`), and existing schemas, `scripts/smoke.js`, `scripts/eval/score.js`, and 88 tests assert that exact invariant. Kept unchanged to avoid breaking verified contracts; noted explicitly here.
-3. **Public production deployment:** Public HTTPS web URL and public `/mcp` endpoint are not yet provisioned (external account blocker — see Deployment Status).
+1. **Delivery charge calculation:** The prompt mentions calculating applicable delivery charges. The current verified API/MCP contract intentionally uses ₹0 delivery fees (`total_paise === sum(line_total_paise)`), and existing schemas, `scripts/smoke.js`, `scripts/eval/score.js`, and 88 tests assert that exact invariant. Kept unchanged to avoid breaking verified contracts; noted explicitly here.
+2. **Public production deployment:** Public HTTPS web URL and public `/mcp` endpoint are not yet provisioned (external account blocker — see Deployment Status).
 
 ---
 
@@ -101,12 +100,15 @@ This audit inspects actual source code, schemas, migrations, scripts, tests, and
 
 ## Test Failures
 
-- **0 failures** in current local verification:
-  - `npm test`: 88/88 passed (0 failed, 0 skipped).
-  - `npm run test:browser`: 9/9 stages passed.
+- **0 failures** in current local verification (2026-12-26):
+  - `npm test`: **88/88 passed** (0 failed, 0 skipped, 24.3s).
+  - `npm run test:holdout`: **26/26 passed** (0 failed, 0 skipped, 10.6s).
+  - `npm run test:browser`: **9/9 Chrome E2E stages passed** (0 browser exceptions, 20s).
+  - Ephemeral `scripts/smoke.js` + `POST /api/eval/token` (`peanuts` → `peanut`, 50,000 paise): **all 8 MCP tools passed** (MCP `2025-11-25`, confirmation security, ₹2,000 boundary, ₹2,058 high-value ack, concurrency, closed/diet/allergen rejection, SSE closure).
   - `npm run lint`: 0 errors.
-  - `npm run data:validate`: passed.
-  - `npm run build`: passed.
+  - `npm run data:validate`: passed (120 restaurants, 3,000 dishes, 40 intents).
+  - `npm run build`: passed (Prisma valid, generated, syntax check, Vite bundle).
+  - `npm audit --omit=dev`: 0 vulnerabilities.
 - Historical evaluation checkpoints preserve 6 source-conflict strict failures (cases 5, 6, 15, 20, 29, 34) and 3 earlier quota-blocked attempts from the 2026-12-21 sweep (documented transparently in `EVALUATION.md`).
 
 ---
@@ -119,19 +121,13 @@ This audit inspects actual source code, schemas, migrations, scripts, tests, and
 
 ---
 
-## Exact Implementation Plan
+## Execution Status
 
-Following the rule **do not rebuild what already works**, apply minimal high-value finishing changes:
-
-1. **Audit & status report (this milestone):** Commit and push `PROJECT_STATUS.md`.
-2. **Evaluation metrics & `.env.example`:**
-   - Extend `summarize()` in `scripts/eval/metrics.js` to explicitly output `taskSuccessRate`, `constraintViolationRate`, `allergenViolationRate`, `dietaryViolationRate`, and `budgetViolationRate` (preserving all existing fields).
-   - Add `--summary` human-readable terminal table output to `scripts/eval/report.js` (keeping default JSON output unchanged).
-   - Add unit assertions for the new rate fields in `test/evaluation.test.js`.
-   - Document optional `RELEASE_SHA` in `.env.example`.
-3. **Docs polish:**
-   - Link `PROJECT_STATUS.md` and show the 8-metric summary + `--summary` command in `README.md`.
-   - Update `PROJECT_STATUS.md` with post-change verification results.
-4. **Full verification:**
-   - Run `npm run lint`, `npm run build`, `npm test`, `npm run test:holdout`, `npm run test:browser`, and `scripts/smoke.js` against an ephemeral loopback server backed by a disposable PostgreSQL database (no pollution of `twiggy_genie` and zero unnecessary Gemini spend).
-5. **Commit & push:** Push each verified milestone cleanly to `origin/main` and verify remote SHA.
+1. **Audit & status report:** Done (`PROJECT_STATUS.md` committed on `main`).
+2. **Evaluation metrics & `.env.example`:** Done (`scripts/eval/metrics.js`, `scripts/eval/report.js`, `test/evaluation.test.js`, `.env.example`).
+3. **Docs polish:** Done (`README.md` links `PROJECT_STATUS.md` and displays all 8 Phase 6 metrics; `PROJECT_STATUS.md` updated with final results).
+4. **Full verification:** Done (88/88 Node, 26/26 holdouts, 9/9 Chrome E2E, all 8 MCP tools via `scripts/smoke.js`, lint, build, data validation, production audit).
+5. **Remaining external blockers:**
+   - Provision free hosting + persistent PostgreSQL (Render Blueprint in `render.yaml` + Neon Free, or renewed no-cost Railway workspace) to expose public HTTPS web and `/mcp` URLs.
+   - Verify hardware microphone dictation on a physical device over HTTPS.
+   - Optional live hosted evaluation once a public origin and Gemini quota allowance are confirmed.

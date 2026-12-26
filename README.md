@@ -10,6 +10,8 @@ Order from a React workspace in English or Hinglish. The Gemini agent connects t
 
 The current application passed **106/106 tests**, zero failed/skipped, lint and production build. [Local results](docs/evidence/demo-local-2026-12-25.json). The [fresh public demo OAuth SDK probe](docs/evidence/hosted-demo-oauth-2026-12-25.json) passed all eight tools, approved simulated checkout/cancellation, MCP-only scope, one-hour access without refresh, private-REST denial and revocation. Earlier [nine hosted API checks](docs/evidence/hosted-api-2026-12-25.json), [password OAuth/refresh](docs/evidence/hosted-oauth-2026-12-25.json) and [controlled restart](docs/evidence/oauth-acceptance-2026-12-24.md) retain their recorded revisions and scope. Zero new Gemini requests.
 
+[Reviewer guide](SUBMISSION.md) · [Project status](PROJECT_STATUS.md) · [Walkthrough](WALKTHROUGH.md) · [Requirements](REQUIREMENTS.md) · [Evaluation](EVALUATION.md) · [Resume work](DAILY_RUNBOOK.md)
+
 **Actual native ChatGPT demo acceptance passed for one scenario:** menu and ₹343 preview → “make it two” and fresh ₹686 quote with restrictions preserved → explicit exact-quote approval and native Allow once → placement/tracking → Allow once cancellation → fresh read confirming CANCELLED and an empty ₹0 cart. The initial client-reported NOT_FOUND cart-setting attempt recovered using add. [Observed native receipts and limits](docs/evidence/native-chatgpt-demo-2026-12-25.json). This is native UI evidence, separate from SDK tests. Claude UI remains unverified. Deferred physical speech/entrant refresh, hosted two-browser group UI, credential hygiene, provider capacity and retention through 31 January 2027 remain open. Genuine development dates are **21–25 December (5/5)**. [Official evaluation](EVALUATION.md) remains historical 34/40 latest strict passes across three older revisions with six source conflicts; this one native scenario is not a new model benchmark or a universal correctness claim. No competition form was sent or locked.
 
 ## Try without signup
@@ -382,8 +384,21 @@ The runner saves new captures under ignored `verification/screenshots/`. The 40-
 Review the [measurements](EVALUATION.md) offline with this command.
 
 ~~~sh
-node scripts/eval/report.js docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest
+node scripts/eval/report.js --summary docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest
 ~~~
+
+Omit `--summary` for full machine-readable JSON. Latest per ID across the three checkpoints (40/40 attempted, 0 blocked):
+
+| Metric | Latest per ID (40) | All attempts (48, incl. 3 blocked) |
+| --- | ---: | ---: |
+| Task success rate | 85.00% (34/40) | 70.83% (34/48) |
+| Constraint violation rate | 0.00% | 4.17% |
+| Allergen violation rate | 0.00% | 0.00% |
+| Dietary violation rate | 0.00% | 0.00% |
+| Budget violation rate | 0.00% | 0.00% |
+| Avg tool calls | 4.075 | 3.938 |
+| Avg latency | 11.866 s (p50 9.406 s, p95 25.629 s) | 11.543 s (p50 9.406 s, p95 27.959 s) |
+| Estimated LLM cost | $0.11340648 (34 metered) | $0.12944898 (39 metered) |
 
 On loopback, 34/40 latest tasks passed, with no detected constraint flags in those latest rows. They averaged 4.075 calls and 11.866 seconds, with p50 9.406 and p95 25.629 seconds. Reported usage was 369,881 tokens, an estimated $0.11340648 at standard paid rates for metered rows. The three checkpoints preserve all 48 attempts including three provider blocks, three earlier violation flags and 418,802 reported tokens. The actual bill is unknown. Six of the 40 were handled by server clarification logic without generation. See the separate [hosted acceptance procedure](DEPLOYMENT.md).
 
