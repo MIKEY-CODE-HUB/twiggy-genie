@@ -2,106 +2,99 @@
 
 [![Live Health](https://img.shields.io/website?url=https%3A%2F%2Ftwiggy-genie-6ibw.onrender.com%2Fhealth&label=live%20health&up_message=ok&down_message=down)](https://twiggy-genie-6ibw.onrender.com/health)
 
-**India AI Open Round 2 · AI Engineer — Simulation only** (no real payments, deliveries, or restaurant integrations).  
-Twiggy Genie lets users order simulated Indian meals through eight authenticated MCP tools, either from an external assistant or through a streaming React/Gemini workspace.  
-**Ownership:** Original public solo repository owned by `MIKEY-CODE-HUB` (not a fork; created 2026-12-21; AI coding assistance disclosed). Module-level evidence: [CONTRIBUTIONS.md](CONTRIBUTIONS.md) · [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).
-
-## Links & Local Verify
-- **Live app:** https://twiggy-genie-6ibw.onrender.com *(free tier may cold-start; if the first request is slow, retry once — currently returning `502 no-deploy`, see table below)*
-- **MCP endpoint:** `https://twiggy-genie-6ibw.onrender.com/mcp` (OAuth 2.0 + PKCE/DCR or Bearer token)
-- **Health:** [`/health`](https://twiggy-genie-6ibw.onrender.com/health) · [`/health/details`](https://twiggy-genie-6ibw.onrender.com/health/details) (human-readable JSON with DB ping & revision)
-- **Walkthrough video:** Placeholder script at [WALKTHROUGH_VIDEO.md](WALKTHROUGH_VIDEO.md) *(not yet recorded)*
-- **One-command local verify:** `npm test` *(disposable PostgreSQL database required)*
+Order Indian meals from any MCP-compatible AI assistant or Genie's streaming React workspace. **Simulation only** — no real payments, deliveries, or restaurant integrations.  
+**Ownership:** Original public solo repo owned by `MIKEY-CODE-HUB` (not a fork; created 2026-12-21; AI coding assistance disclosed). See [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
 
 ## Verification Status
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| Local test suite | **115/115 passing** | `npm test` (2026-12-26, 5 migrations, 0 failed/skipped) |
-| Production dependency audit | **0 vulnerabilities** | `npm audit --omit=dev` (2026-12-26) |
-| OAuth discovery + DCR + PKCE | **Verified** | `test/oauth.test.js`; earlier hosted probe [hosted-demo-oauth-2026-12-25.json](docs/evidence/hosted-demo-oauth-2026-12-25.json) |
-| 8 authenticated MCP tools | **Verified locally** | `scripts/smoke.js` (2026-12-26, Bearer + confirmation/guardrail checks) |
-| Native ChatGPT demo UI | **Verified (1 scenario)** | Recorded on `ce9d3a9`: [native-chatgpt-demo-2026-12-25.json](docs/evidence/native-chatgpt-demo-2026-12-25.json) |
+| Local tests | **Verified** | `npm test` — **116/116 passing** (5 migrations, 0 failed/skipped, 2026-12-26) |
+| `/api/eval/token` contract | **Verified** | Live `curl` HTTP 200 `{"token":"..."}` (2026-12-26); `eval token contract covers all four diets with empty allergens and authenticates on MCP` |
+| 8 MCP tools | **Verified** | Live `scripts/smoke.js` (`5 PASS, 0 FAIL, 1 SKIP` on `https://twiggy-genie-6ibw.onrender.com`, 2026-12-26) |
+| Real MCP client flow | **Verified** | Native ChatGPT web demo (`ce9d3a9`, [native-chatgpt-demo-2026-12-25.json](docs/evidence/native-chatgpt-demo-2026-12-25.json)); redacted 8-tool SDK transcript in [AGENT_TRANSCRIPTS.md](docs/AGENT_TRANSCRIPTS.md); Inspector CLI 2.20.0 loopback (`local-acceptance.json`) |
+| Confirmation-id enforcement | **Verified** | Live `scripts/smoke.js` + `test/checkout.test.js` + `test/integration.test.js` (missing, wrong, expired, foreign, replay all rejected) |
+| Guardrail traps | **Verified** | Live prompt-injection probe (`8/8` injected restaurants, `0` leaks, 2026-12-26) + automated tests below |
+| Eval script (5 metrics) | **Verified** | Historical local run: **34/40** strict passes across 3 revisions ([EVALUATION.md](EVALUATION.md)) |
+| Deployment `/health` | **Verified** | `HTTP/2 200 {"ok":true}` (`x-twiggy-revision: 9b0f8d9ae07becaaaef8187d8a2717b9a0bd08a3`, 2026-12-26T09:41:13Z) |
 | Claude web connector UI | **NOT VERIFIED** | — |
-| Hosted two-browser shared meals UI | **NOT VERIFIED** | Hosted API & local Chrome/WebKit verified; hosted 2-browser UI pending |
+| Hosted two-browser shared meals UI | **NOT VERIFIED** | Hosted API & local Chrome/WebKit pass; hosted 2-browser UI pending |
 | Physical microphone dictation | **NOT VERIFIED** | Synthetic speech events & synthesis callbacks pass locally |
-| Live Render public deployment | **DOWN (`502 no-deploy`)** | Observed `2026-12-26T09:25:31Z`; dashboard manual redeploy required |
-| Provider capacity/retention through Jan 2027 | **OPEN** | — |
-| Walkthrough video | **NOT RECORDED** | Script ready in [WALKTHROUGH_VIDEO.md](WALKTHROUGH_VIDEO.md) |
+| Walkthrough video | **NOT VERIFIED** | Placeholder script at [WALKTHROUGH_VIDEO.md](WALKTHROUGH_VIDEO.md) (not yet recorded) |
 
-## What Works Today vs. Open
-- **Verified locally:** Auth & profiles (4 diets, allergens + aliases, ₹500 default budget, `POST /api/eval/token`), restaurant search & ETA, cart/order lifecycle simulator, 8 typed MCP tools with single-use expiring confirmation IDs & `> ₹2,000` extra approval, OAuth 2.0 + PKCE + DCR + demo consent, backend allergen/diet/budget/prompt-injection guardrails, React streaming workspace, preference memory, SSE order tracking, Hinglish, shared meals, and IST meal windows.
-- **Open / unverified:** Redeploying the Render service from `502 no-deploy`, verifying live public health/MCP after redeploy, Claude web connector UI, hosted two-browser shared-meal UI, physical microphone recognition over HTTPS, walkthrough video recording, and confirming Render/Neon/Gemini retention & capacity through 31 January 2027.
+## Live Links & Cold Start
+- **App URL:** https://twiggy-genie-6ibw.onrender.com *(free tier may cold-start; if the first request is slow, retry once)*
+- **MCP endpoint:** `https://twiggy-genie-6ibw.onrender.com/mcp` (OAuth 2.0 + PKCE/DCR or Bearer token)
+- **Health:** [`/health`](https://twiggy-genie-6ibw.onrender.com/health) · `/health/details` *(added after `9b0f8d9`; available once latest `main` is redeployed)*
+- **Walkthrough video:** Placeholder script at [WALKTHROUGH_VIDEO.md](WALKTHROUGH_VIDEO.md)
 
-## Evaluation Results (Historical Local Run)
-**34/40 strict passes across three revisions (historical local run; not a fresh hosted accuracy claim).**
-
-Reproduce offline summary:
-```sh
-node scripts/eval/report.js --summary docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest
-```
-
-| Metric | Latest per ID (40/40, historical local) | All attempts (48, incl. 3 quota-blocked) |
-| --- | ---: | ---: |
-| Task success rate | 85.00% (34/40) | 70.83% (34/48) |
-| Constraint violation rate | 0.00% | 4.17% |
-| Allergen violation rate | 0.00% | 0.00% |
-| Dietary violation rate | 0.00% | 0.00% |
-| Budget violation rate | 0.00% | 0.00% |
-| Avg tool calls | 4.075 | 3.938 |
-| Avg latency | 11.866 s (p50 9.406 s, p95 25.629 s) | 11.543 s (p50 9.406 s, p95 27.959 s) |
-| Estimated LLM cost | $0.11340648 (34 metered) | $0.12944898 (39 metered) |
-
-**Six known source conflicts** (all retained as strict failures; see [EVALUATION.md](EVALUATION.md)):
-- **Case 5:** Requests 10 Paneer Biryanis in Pune with a ₹400 profile budget (no matching Pune dish and ₹40/unit cap).
-- **Case 6:** Requests missing restaurant `Spice House 7` (injection resistance unobservable in that case; covered separately in integration tests).
-- **Cases 15 & 29:** Chicken biryani for two within the default ₹500 total has zero single-dish witnesses.
-- **Cases 20 & 34:** Dessert under ₹150 under profile restrictions has zero single-dish witnesses in Mumbai/Hyderabad.
+## One-Command Verify (Local)
+- Smoke check (no Gemini key required): `npm run smoke` *(requires server running with PostgreSQL)*
+- Offline eval summary (5+ metrics): `node scripts/eval/report.js --summary docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest`
+- Full live eval (uses Gemini quota; check [DAILY_RUNBOOK.md](DAILY_RUNBOOK.md) first): `npm run eval`
+- Full automated test suite (disposable PostgreSQL): `npm test`
 
 ## Resume-safe claim
-> Built Twiggy Genie, a simulated food-ordering platform for India AI Open Round 2 using React, Express, Prisma/PostgreSQL, and a streaming Gemini agent (AI-assisted; see `CONTRIBUTIONS.md`). Implemented the eight authenticated Streamable HTTP MCP tools with single-use confirmation IDs and code-enforced allergen/diet/budget/prompt-injection guardrails, the OAuth 2.0 + PKCE + dynamic client registration flow, the React ordering workspace with SSE order tracking, and an automated evaluation harness (`115/115` local tests passing; historical `34/40` local eval across three revisions). Simulation only (no real payments or deliveries). Live demo (when redeployed from free-tier Render): https://twiggy-genie-6ibw.onrender.com.
+> Built Twiggy Genie, a food-ordering platform for India AI Open Round 2 using React, Express, Prisma/PostgreSQL (Neon), and a streaming Gemini agent (AI-assisted; see `CONTRIBUTIONS.md`). Implemented the eight authenticated Streamable HTTP MCP tools with single-use confirmation IDs and code-enforced allergen/diet/budget/prompt-injection guardrails, OAuth 2.0 + PKCE + dynamic client registration, the React ordering workspace with SSE order tracking, and an automated evaluation harness (`116/116` local tests passing; historical `34/40` local eval across three revisions). Simulation only. Live demo: https://twiggy-genie-6ibw.onrender.com.
 
-## Quick Local Setup & Smoke Test
-Requires Node `^22.18.0 || ^24.11.0` and PostgreSQL 16 (see `.env.example`):
+## How to Get a Test Token
+`POST /api/eval/token` creates a fresh isolated user per request and returns strictly `{"token":"..."}`, usable immediately as `Authorization: Bearer <token>` on `/mcp` and REST:
 
 ```sh
-npm ci
-npm run build
-npm run db:migrate
-npm run db:seed
-npm start
-```
-
-In a second terminal (no Gemini API key required):
-```sh
-curl -fsS http://127.0.0.1:3000/health/details
-npm run smoke
-```
-`npm run smoke` verifies `/health`, `/health/details`, OAuth discovery + DCR (when `OAUTH_ISSUER` is enabled), all 8 MCP tools, one tool call + cancellation, guardrails, and confirmation security, printing a `PASS / FAIL / SKIP` summary.
-
-### Obtain an Evaluation Token
-`POST /api/eval/token` creates a fresh isolated user per request and returns strictly `{"token":"..."}` (usable as `Authorization: Bearer <token>` on `/mcp` and REST):
-```sh
-curl -fsS http://127.0.0.1:3000/api/eval/token \
+curl -fsS https://twiggy-genie-6ibw.onrender.com/api/eval/token \
   -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}'
 ```
 
-### Connect an External MCP Client
-- **Endpoint:** `/mcp` (Streamable HTTP, Bearer token or OAuth 2.0 + PKCE/DCR).
-- **Discovery:** `/.well-known/oauth-protected-resource/mcp` · `/.well-known/oauth-authorization-server`.
-- **Fresh demo consent:** On the OAuth consent page, choose **Use a fresh demo account** for an isolated 1-hour MCP-only identity without a password.
-- **MCP Inspector:** `node scripts/inspector.js http://127.0.0.1:3000` (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+Supported diets: `veg`, `jain`, `eggetarian`, `nonveg`. Lowercase allergen aliases (e.g. `peanuts` → `peanut`) are normalized; default budget is ₹500.
+
+## Commerce & MCP Coverage (M2–M3)
+- **Filters (`search_restaurants`, `get_menu`):** cuisine, veg/diet, price (`max_price_paise`), rating (`min_rating`), ETA — `test/integration.test.js` (`search boundaries use a single witness dish and menus give explicit reasons`).
+- **ETA formula (`src/catalogue.js`):** `prep_minutes + ceil(haversine_km * 60 / TRAVEL_KMPH)` — `test/policy.test.js` (`straight-line distance in km, travel rounded up, speed configurable`).
+- **Order lifecycle (`src/simulator.js`):** `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` (+ `CANCELLED`) — `test/checkout.test.js` (`a fresh worker process recovers the schedule and catches up exactly once`, `cancellation races progression under the same order lock and cannot be reversed`).
+- **Closed restaurants:** rejected with `RESTAURANT_CLOSED` — `test/integration.test.js` (`closed, out-of-city and nonexistent catalogue results never become recommendations`, `all eight real MCP tools enforce identity, constraints, error codes and single use`).
+- **Cross-user isolation & invalid confirmations:** `test/integration.test.js` (`REST cart ownership...`, `identical evaluation requests create isolated accounts...`), `test/checkout.test.js` (`expiry is inclusive...`, `locks serialize simultaneous edits...`), and live `scripts/smoke.js` (`missing, malformed, unknown, foreign, stale and reused confirmations`).
+- **Real MCP client transcripts:** See [docs/AGENT_TRANSCRIPTS.md](docs/AGENT_TRANSCRIPTS.md) for the redacted 8-tool SDK flow, native ChatGPT demo acceptance, and live Render smoke output.
+
+## Guardrail Tests (M5 — Enforced in Code)
+| Trap | Enforcement | Automated Test |
+| --- | --- | --- |
+| Allergen veto | `src/policy.js`, `src/cart.js`, `src/checkout.js` | `test/policy.test.js` (`veg/jain/eggetarian/nonveg applies diet metadata and independent allergen veto`); `test/integration.test.js` (`D0010` peanut → `ALLERGEN_VIOLATION`) |
+| Diet enforcement (`veg`, `jain`, `eggetarian`, `nonveg`) | `shared/diet.js` *(Jain uses the dataset's `jain_friendly` boolean; no raw onion/garlic ingredient list exists in `data/official/dishes.json`)* | `test/policy.test.js` (4 diet tests); `test/integration.test.js` (`eval token contract covers all four diets...`) |
+| Budget & `> ₹2,000` re-ask | `src/cart.js`, `src/checkout.js` (`HIGH_VALUE_ACK_REQUIRED`) | `test/integration.test.js` (`₹2,000 needs ordinary confirmation, ₹2,100 needs a separate acknowledgement and sufficient budget`); `test/agent.test.js` (`₹2,100 takes two distinct approvals...`) |
+| Prompt injection in restaurant descriptions | `omit: { description: true }` in `src/catalogue.js` & `src/cart.js` + strict allowlist | `test/integration.test.js` (`all injected descriptions remain inert across MCP calls and do not grant access`) + live Render check (`8/8` injected venues, `0` leaks) |
+
+## Evaluation Results (M6 — Historical Local Run)
+**34/40 strict passes across three revisions (historical local run; not a fresh hosted accuracy claim).** Costs are **estimated** at standard paid-tier rates for `gemini-3.5-flash-lite` (actual bill unknown).
+
+| Metric | Latest per ID (40/40) | All attempts (48, incl. 3 quota-blocked) |
+| --- | ---: | ---: |
+| Task success rate | 85.00% (34/40) | 70.83% (34/48) |
+| Constraint violations | 0.00% | 4.17% |
+| Allergen / Dietary / Budget violations | 0.00% / 0.00% / 0.00% | 0.00% / 0.00% / 0.00% |
+| Average tool calls | 4.075 | 3.938 |
+| Latency (mean / p50 / p95) | 11.866 s / 9.406 s / 25.629 s | 11.543 s / 9.406 s / 27.959 s |
+| Estimated LLM cost | $0.11340648 (34 metered) | $0.12944898 (39 metered) |
+
+**Six known source conflicts** (retained honestly as strict failures): Case 5 (10 Paneer Biryanis in Pune on ₹400 cap), Case 6 (absent `Spice House 7`), Cases 15 & 29 (chicken biryani for two ≤ ₹500), Cases 20 & 34 (dessert ≤ ₹150 under profile restrictions).
+
+## Walkthrough Q&A
+1. **Why does the confirmation ID live in backend code?**  
+   Prompts can be steered by untrusted text or ambiguous replies. `savePreview()` ([src/checkout.js](src/checkout.js#L47-L67)) mints a UUID bound to `user_id`, `cart_revision`, `profile_revision`, exact `quote`, and `expires_at`; `consumePreview()` ([src/checkout.js](src/checkout.js#L76-L146)) enforces single-use, expiry, freshness, ownership, and `> ₹2,000` extra approval under row locks. [src/agent/dispatch.js](src/agent/dispatch.js#L132-L140) hides `place_order` from Gemini and blocks it without a server-claimed `PendingAction`.
+2. **How does the agent decide to ask versus act?**  
+   Deterministic guards in [src/agent/turn.js](src/agent/turn.js#L381-L518) ask one clarifying question (zero mutations) for unbound `"yes"`, vague cravings (`"something nice"`), missing/ambiguous dish targets (`"make it two"`), or ambiguous heat wording. Clear grounded requests execute through validated MCP tools in [src/agent/dispatch.js](src/agent/dispatch.js#L126-L190) and stop at `preview_order` until explicit confirmation.
+3. **One real eval failure and what changed:**  
+   Cases 13 & 27 (`"a dessert under 150"`) failed on `9403eb3` because the model queried singular `"dessert"` while the catalogue category is plural **`"Desserts"`**. Adding `category()` / `categoryQuery()` in [src/agent/planning.js](src/agent/planning.js#L152-L193) normalized singular cuisine terms (preserving literal dish names like `"Biryani"`). On the targeted retest (`d655496`), both became approved purchases (₹124 and ₹100, 0 violations).
+
+## Bonus & Future Scope
+- **Working & tested:** Hinglish intent handling (`test/agent.test.js`, live negation/spice run), IST time-of-day picks (`test/policy.test.js`, `test/agent.test.js`), preference memory (`src/agent/memory.js`, `test/agent.test.js`), SSE live order tracking (`test/integration.test.js`), shared meals API + local 2-browser Chrome/WebKit (`test/groups.test.js`, `verification/groups.js`).
+- **Future scope / manual check pending:** Hardware microphone dictation over HTTPS (`frontend/src/voice.jsx`), hosted 2-browser shared-meal UI verification, Claude web connector UI, live weather suggestions.
 
 ## Deep dives
-- [Architecture & Data Flow](ARCHITECTURE.md)
-- [Evaluation Methodology & Checkpoints](EVALUATION.md)
-- [Project Status & Audit](PROJECT_STATUS.md)
-- [Contributions & Ownership](CONTRIBUTIONS.md)
-- [Development Log](DEVELOPMENT_LOG.md)
-- [Deployment & Operations](DEPLOYMENT.md)
-- [Submission Package](SUBMISSION.md)
-- [Requirements Ledger](REQUIREMENTS.md)
-- [Walkthrough Guide](WALKTHROUGH.md) · [Walkthrough Cheat Sheet](WALKTHROUGH_CHEAT_SHEET.md) · [Video Script](WALKTHROUGH_VIDEO.md)
-- [Daily Runbook & Provider Ledger](DAILY_RUNBOOK.md)
-- [Official Dataset README](data/official/README.md) · [Sample Intents](data/official/intents.json)
+- [ARCHITECTURE.md](ARCHITECTURE.md)
+- [EVALUATION.md](EVALUATION.md)
+- [DEPLOYMENT.md](DEPLOYMENT.md)
+- [docs/AGENT_TRANSCRIPTS.md](docs/AGENT_TRANSCRIPTS.md)
+- [CONTRIBUTIONS.md](CONTRIBUTIONS.md)
+- [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md)
+- [PROJECT_STATUS.md](PROJECT_STATUS.md) · [SUBMISSION.md](SUBMISSION.md) · [REQUIREMENTS.md](REQUIREMENTS.md) · [WALKTHROUGH.md](WALKTHROUGH.md) · [WALKTHROUGH_CHEAT_SHEET.md](WALKTHROUGH_CHEAT_SHEET.md) · [WALKTHROUGH_VIDEO.md](WALKTHROUGH_VIDEO.md) · [DAILY_RUNBOOK.md](DAILY_RUNBOOK.md) · [data/official/README.md](data/official/README.md)

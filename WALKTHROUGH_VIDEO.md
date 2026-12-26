@@ -21,3 +21,11 @@
 - [ ] Hide browser bookmarks, notifications, and developer console headers containing tokens.
 - [ ] Use a fast local simulator step (`ORDER_STEP_MS=5000`) if showing full lifecycle transitions.
 - [ ] Upload to YouTube (Unlisted/Public) or Drive (view-only) and update the link in `README.md`.
+
+## Scripted Q&A (Organizer Walkthrough Questions)
+1. **Why does the confirmation ID live in backend code?**  
+   Prompts are probabilistic and untrusted text can influence an LLM. `savePreview()` ([src/checkout.js](src/checkout.js#L47-L67)) mints a UUID bound to `user_id`, `cart_id`, `cart_revision`, `profile_revision`, exact `quote`, and `expires_at`. `consumePreview()` ([src/checkout.js](src/checkout.js#L76-L146)) enforces single-use, expiry, freshness, ownership, and `> ₹2,000` extra approval under row locks. In [src/agent/dispatch.js](src/agent/dispatch.js#L132-L140), `place_order` is hidden from Gemini and rejected without a server-claimed `PendingAction`.
+2. **How does the agent decide to ask versus act?**  
+   Deterministic pre-checks in [src/agent/turn.js](src/agent/turn.js#L381-L518) ask one clarifying question (zero cart edits) whenever approval lacks an active review, a craving is vague (`"something nice"`), a target dish is missing/ambiguous (`"make it two"` with >1 item or empty cart), or heat wording is ambiguous. Clear, grounded requests execute sequentially through validated MCP tools in [src/agent/dispatch.js](src/agent/dispatch.js#L126-L190) and always stop at `preview_order` for explicit confirmation.
+3. **One real eval failure and what you changed:**  
+   In the 22 Dec follow-up (`9403eb3`), official cases 13 and 27 (`"a dessert under 150"`) failed because the model queried singular `"dessert"` while the dataset category is plural **`"Desserts"`**. Adding `category()` / `categoryQuery()` in [src/agent/planning.js](src/agent/planning.js#L152-L193) normalized singular cuisine terms without altering literal dish names like `"Biryani"`. On the targeted retest (`d655496`), both passed as approved purchases (₹124 and ₹100, 0 violations). See [WALKTHROUGH_CHEAT_SHEET.md](WALKTHROUGH_CHEAT_SHEET.md) for the full backup example (Case 31).
