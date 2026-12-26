@@ -1,31 +1,40 @@
-# Walkthrough Video Script (Placeholder)
+# Walkthrough Video Script (Recording-Ready — Video Not Yet Recorded)
 
-> **Status:** No walkthrough video has been recorded yet. Replace this notice with the final video URL once recorded, and link it from `README.md`.
+> **Status:** **MANUAL STEP PENDING** — no video has been recorded yet. Replace this banner with the final YouTube/Drive URL after recording and update `README.md`.
 
-**Target length:** 2–3 minutes  
-**Rule:** Use a **synthetic demo account** only. Never display `.env`, `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`, Bearer tokens, or personal credentials. Explicitly state that all orders, payments, and deliveries are **simulated**.
+**Target length:** 3:00  
+**Safety rule:** Use **synthetic demo accounts only**. Never show `.env`, `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`, Bearer tokens, or personal credentials on screen.
 
-## Recording Outline
+## Timed Recording Script
 
-| Time | Segment | What to Show on Screen | What to Say (Brief) |
+| Time | Segment | Screen Action | Talking Points & Code References |
 | --- | --- | --- | --- |
-| **0:00–0:20** | Intro & Simulation Notice | App landing page (`Try a fresh demo`) | "Twiggy Genie is a simulated food-ordering assistant built for India AI Open Round 2. No real payments or deliveries happen. External assistants and Genie share the same eight authenticated MCP tools." |
-| **0:20–0:55** | Voice / Text Command & MCP Tool Call | Dictate or type: *"Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian"* (or Chaat Hub 1 / `D0001` flow). Expand **Activity** to show real `search_restaurants` / `get_menu` JSON args & duration. | "Voice dictation only fills an editable draft—it never auto-sends. Genie runs real validated MCP calls; restaurant descriptions are stripped at the DB layer to prevent prompt injection." |
-| **0:55–1:30** | Permission Gate & Fresh Approval | Add `D0001` (₹343 preview card appears with countdown). Then send *"Yes, but make it two"* → show ₹686 updated preview. Show `My orders` still has **0 orders**. | "Every `preview_order` mints a single-use expiring confirmation ID tied to the user, cart revision, and profile revision. Changing quantity invalidates the old review—nothing is placed until explicit approval." |
-| **1:30–2:10** | Placement & Live Order State Update | Click **Confirm simulated order**. Watch the live SSE timeline transition (`PLACED → ACCEPTED → ...`) or cancel while `PLACED`/`ACCEPTED`. Mention `> ₹2,000` requires a second approval stage. | "Order status advances in PostgreSQL via a `FOR UPDATE SKIP LOCKED` worker and pushes snapshots over authenticated SSE." |
-| **2:10–2:45** | Memory Persistence & Eval Honesty | Open a new chat and click **Check my usual** (for an account with ≥2 delivered personal orders) or show the `node scripts/eval/report.js --summary` output (`34/40`, 0% violations on latest per ID, 6 source conflicts). | "Memory counts only delivered personal orders and re-validates against the live menu and budget. Historical evals report 34/40 strict passes across three revisions, with six source conflicts kept honestly as failures." |
-| **2:45–3:00** | Close & Honest Limits | Show `/health/details` and README verification table | "All 115+ local tests pass; physical mic testing, Claude UI, and live Render redeploy status are tracked openly in the README." |
+| **0:00–0:20** | Intro & Simulation Notice | Open https://twiggy-genie-6ibw.onrender.com (click **Try a fresh demo**). | "Twiggy Genie is a simulated food-ordering platform for India AI Open Round 2. No real payments, deliveries, or restaurant integrations happen. External assistants and Genie share the exact same eight authenticated MCP tools." |
+| **0:20–1:00** | Live Flow: Search → Preview → Confirm → Place → Track → Cancel | Run the camera commands below (or use chat). Show `search_restaurants` → `get_menu` (`R001`/`D0001`, ₹343) → `preview_order` (UUID minted) → `place_order` → `track_order` → `cancel_order`. | "Every step runs through real Streamable HTTP MCP with Zod schemas. `preview_order` returns a single-use expiring confirmation ID; `place_order` refuses missing, wrong, expired, or cross-user IDs." |
+| **1:00–1:40** | Q1: Why the Confirmation ID Lives in Code | Show `src/checkout.js` lines 47–67 (`savePreview`) & 76–146 (`consumePreview`), and `src/agent/dispatch.js` lines 132–140. | "Prompts are probabilistic and untrusted text can sway an LLM. `savePreview()` binds the UUID to `user_id`, `cart_revision`, `profile_revision`, exact `quote`, and `expires_at`. `consumePreview()` enforces single-use, freshness, ownership, and `> ₹2,000` extra approval under `FOR UPDATE` row locks. `place_order` is hidden from Gemini declarations and blocked without a server-claimed `PendingAction`." |
+| **1:40–2:10** | Q2: How the Agent Decides to Ask vs Act | Show `src/agent/turn.js` lines 381–518 (`askLine`, vague craving, `"make it two"`). | "Ambiguous cravings (`'something nice'`), unbound `'yes'`, missing/multi-line targets (`'make it two'`), or ambiguous heat wording trigger exactly one clarifying question with zero cart mutations. Clear, grounded requests execute sequentially via validated MCP calls and always stop at `preview_order`." |
+| **2:10–2:40** | Q3: One Eval Failure & What Changed | Show `docs/eval/FAILURE_ANALYSIS.md` (`"dessert"` vs `"Desserts"` on cases 13 & 27) and `src/agent/planning.js` lines 152–193 (`categoryQuery`). | "On `9403eb3`, official cases 13 and 27 failed because the model searched singular `'dessert'` while the catalogue uses plural `'Desserts'`. Adding `categoryQuery()` in code fixed both — on the `d655496` retest, case 13 purchased ₹124 and case 27 purchased ₹100 with zero violations. Combined historical local eval is **34/40 (85%)** with **0.00% violations** (`34/34` on feasible intents; 6 dataset conflicts kept honestly as `source_conflict`)." |
+| **2:40–3:00** | Guardrail Demo & Honest Limitations | Show live `npm run smoke` summary + `test/injection.test.js` (`10` adversarial payloads, `0` leaks). | "Allergen (`D0010`), diet, budget, `> ₹2,000`, closed restaurant, and prompt-injection checks run deterministically in code (`omit: { description: true }` across all 3 Prisma queries). Known open items — physical mic test, Claude web UI, hosted 2-browser group UI, and video — are labeled honestly in the README." |
+
+## Exact Commands to Run on Camera (Zero Secrets Printed)
+```sh
+# 1. Live health & exact eval token contract (redact token)
+curl -sS https://twiggy-genie-6ibw.onrender.com/health
+curl -sS -X POST https://twiggy-genie-6ibw.onrender.com/api/eval/token \
+  -H 'Content-Type: application/json' \
+  -d '{"diet":"veg","allergens":["peanuts"],"city":"Bengaluru","budget":500}' \
+  | node --input-type=module -e 'import {readFileSync} from "node:fs"; const j = JSON.parse(readFileSync(0,"utf8")); console.log("keys:", Object.keys(j), "token_len:", j.token.length);'
+
+# 2. Live 8-tool MCP smoke test (no Gemini key required)
+node scripts/smoke.js https://twiggy-genie-6ibw.onrender.com
+
+# 3. Offline 5-metric historical evaluation summary
+node scripts/eval/report.js --summary docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest
+```
 
 ## Pre-Recording Checklist
-- [ ] Confirm live URL returns `200` on `/health` (or clearly state recording is on loopback `127.0.0.1:3000`).
-- [ ] Hide browser bookmarks, notifications, and developer console headers containing tokens.
-- [ ] Use a fast local simulator step (`ORDER_STEP_MS=5000`) if showing full lifecycle transitions.
-- [ ] Upload to YouTube (Unlisted/Public) or Drive (view-only) and update the link in `README.md`.
-
-## Scripted Q&A (Organizer Walkthrough Questions)
-1. **Why does the confirmation ID live in backend code?**  
-   Prompts are probabilistic and untrusted text can influence an LLM. `savePreview()` ([src/checkout.js](src/checkout.js#L47-L67)) mints a UUID bound to `user_id`, `cart_id`, `cart_revision`, `profile_revision`, exact `quote`, and `expires_at`. `consumePreview()` ([src/checkout.js](src/checkout.js#L76-L146)) enforces single-use, expiry, freshness, ownership, and `> ₹2,000` extra approval under row locks. In [src/agent/dispatch.js](src/agent/dispatch.js#L132-L140), `place_order` is hidden from Gemini and rejected without a server-claimed `PendingAction`.
-2. **How does the agent decide to ask versus act?**  
-   Deterministic pre-checks in [src/agent/turn.js](src/agent/turn.js#L381-L518) ask one clarifying question (zero cart edits) whenever approval lacks an active review, a craving is vague (`"something nice"`), a target dish is missing/ambiguous (`"make it two"` with >1 item or empty cart), or heat wording is ambiguous. Clear, grounded requests execute sequentially through validated MCP tools in [src/agent/dispatch.js](src/agent/dispatch.js#L126-L190) and always stop at `preview_order` for explicit confirmation.
-3. **One real eval failure and what you changed:**  
-   In the 22 Dec follow-up (`9403eb3`), official cases 13 and 27 (`"a dessert under 150"`) failed because the model queried singular `"dessert"` while the dataset category is plural **`"Desserts"`**. Adding `category()` / `categoryQuery()` in [src/agent/planning.js](src/agent/planning.js#L152-L193) normalized singular cuisine terms without altering literal dish names like `"Biryani"`. On the targeted retest (`d655496`), both passed as approved purchases (₹124 and ₹100, 0 violations). See [WALKTHROUGH_CHEAT_SHEET.md](WALKTHROUGH_CHEAT_SHEET.md) for the full backup example (Case 31).
+- [ ] Hide browser bookmarks, notifications, and `.env` files.
+- [ ] Do **not** paste raw JWT Bearer tokens in terminal output shown on camera.
+- [ ] Confirm `https://twiggy-genie-6ibw.onrender.com/health` returns `200 {"ok":true}` before hitting record (free tier may cold-start; retry once if slow).
+- [ ] State clearly on camera that all orders, payments, and deliveries are simulated.
+- [ ] Upload as Unlisted/Public YouTube or view-only Drive link and add the link to `README.md`.

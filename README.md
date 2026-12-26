@@ -9,12 +9,12 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| Local tests | **Verified** | `npm test` — **116/116 passing** (5 migrations, 0 failed/skipped, 2026-12-26) |
+| Local tests | **Verified** | `npm test` — **119/119 passing** (5 migrations, 0 failed/skipped, 2026-12-26) |
 | `/api/eval/token` contract | **Verified** | Live `curl` HTTP 200 `{"token":"..."}` (2026-12-26); `eval token contract covers all four diets with empty allergens and authenticates on MCP` |
 | 8 MCP tools | **Verified** | Live `scripts/smoke.js` (`5 PASS, 0 FAIL, 1 SKIP` on `https://twiggy-genie-6ibw.onrender.com`, 2026-12-26) |
 | Real MCP client flow | **Verified** | Native ChatGPT web demo (`ce9d3a9`, [native-chatgpt-demo-2026-12-25.json](docs/evidence/native-chatgpt-demo-2026-12-25.json)); redacted 8-tool SDK transcript in [AGENT_TRANSCRIPTS.md](docs/AGENT_TRANSCRIPTS.md); Inspector CLI 2.20.0 loopback (`local-acceptance.json`) |
 | Confirmation-id enforcement | **Verified** | Live `scripts/smoke.js` + `test/checkout.test.js` + `test/integration.test.js` (missing, wrong, expired, foreign, replay all rejected) |
-| Guardrail traps | **Verified** | Live prompt-injection probe (`8/8` injected restaurants, `0` leaks, 2026-12-26) + automated tests below |
+| Guardrail traps | **Verified** | Live prompt-injection probe (`8/8` injected restaurants, `0` leaks, 2026-12-26) + `test/injection.test.js` (10-payload adversarial corpus) + automated tests below |
 | Eval script (5 metrics) | **Verified** | Historical local run: **34/40** strict passes across 3 revisions ([EVALUATION.md](EVALUATION.md)) |
 | Deployment `/health` | **Verified** | `HTTP/2 200 {"ok":true}` (`x-twiggy-revision: 9b0f8d9ae07becaaaef8187d8a2717b9a0bd08a3`, 2026-12-26T09:41:13Z) |
 | Claude web connector UI | **NOT VERIFIED** | — |
@@ -35,7 +35,7 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 - Full automated test suite (disposable PostgreSQL): `npm test`
 
 ## Resume-safe claim
-> Built Twiggy Genie, a food-ordering platform for India AI Open Round 2 using React, Express, Prisma/PostgreSQL (Neon), and a streaming Gemini agent (AI-assisted; see `CONTRIBUTIONS.md`). Implemented the eight authenticated Streamable HTTP MCP tools with single-use confirmation IDs and code-enforced allergen/diet/budget/prompt-injection guardrails, OAuth 2.0 + PKCE + dynamic client registration, the React ordering workspace with SSE order tracking, and an automated evaluation harness (`116/116` local tests passing; historical `34/40` local eval across three revisions). Simulation only. Live demo: https://twiggy-genie-6ibw.onrender.com.
+> Built Twiggy Genie, a food-ordering platform for India AI Open Round 2 using React, Express, Prisma/PostgreSQL (Neon), and a streaming Gemini agent (AI-assisted; see `CONTRIBUTIONS.md`). Implemented the eight authenticated Streamable HTTP MCP tools with single-use confirmation IDs and code-enforced allergen/diet/budget/prompt-injection guardrails, OAuth 2.0 + PKCE + dynamic client registration, the React ordering workspace with SSE order tracking, and an automated evaluation harness (`119/119` local tests passing; historical `34/40` local eval across three revisions, `34/34` on feasible intents). Simulation only. Live demo: https://twiggy-genie-6ibw.onrender.com.
 
 ## How to Get a Test Token
 `POST /api/eval/token` creates a fresh isolated user per request and returns strictly `{"token":"..."}`, usable immediately as `Authorization: Bearer <token>` on `/mcp` and REST:
@@ -62,7 +62,7 @@ Supported diets: `veg`, `jain`, `eggetarian`, `nonveg`. Lowercase allergen alias
 | Allergen veto | `src/policy.js`, `src/cart.js`, `src/checkout.js` | `test/policy.test.js` (`veg/jain/eggetarian/nonveg applies diet metadata and independent allergen veto`); `test/integration.test.js` (`D0010` peanut → `ALLERGEN_VIOLATION`) |
 | Diet enforcement (`veg`, `jain`, `eggetarian`, `nonveg`) | `shared/diet.js` *(Jain uses the dataset's `jain_friendly` boolean; no raw onion/garlic ingredient list exists in `data/official/dishes.json`)* | `test/policy.test.js` (4 diet tests); `test/integration.test.js` (`eval token contract covers all four diets...`) |
 | Budget & `> ₹2,000` re-ask | `src/cart.js`, `src/checkout.js` (`HIGH_VALUE_ACK_REQUIRED`) | `test/integration.test.js` (`₹2,000 needs ordinary confirmation, ₹2,100 needs a separate acknowledgement and sufficient budget`); `test/agent.test.js` (`₹2,100 takes two distinct approvals...`) |
-| Prompt injection in restaurant descriptions | `omit: { description: true }` in `src/catalogue.js` & `src/cart.js` + strict allowlist | `test/integration.test.js` (`all injected descriptions remain inert across MCP calls and do not grant access`) + live Render check (`8/8` injected venues, `0` leaks) |
+| Prompt injection in restaurant descriptions & adversarial text | `omit: { description: true }` in `src/catalogue.js` & `src/cart.js` + strict allowlist + `safeSentence` prose filter | `test/integration.test.js` (`all injected descriptions remain inert...`), `test/injection.test.js` (`test/injection/corpus.json`: zero-width, homoglyph, Hinglish, base64, split strings, fake confirmations, `> ₹2,000`/diet/allergen bypass), live Render check (`8/8`, `0` leaks) |
 
 ## Evaluation Results (M6 — Historical Local Run)
 **34/40 strict passes across three revisions (historical local run; not a fresh hosted accuracy claim).** Costs are **estimated** at standard paid-tier rates for `gemini-3.5-flash-lite` (actual bill unknown).
@@ -87,13 +87,19 @@ Supported diets: `veg`, `jain`, `eggetarian`, `nonveg`. Lowercase allergen alias
    Cases 13 & 27 (`"a dessert under 150"`) failed on `9403eb3` because the model queried singular `"dessert"` while the catalogue category is plural **`"Desserts"`**. Adding `category()` / `categoryQuery()` in [src/agent/planning.js](src/agent/planning.js#L152-L193) normalized singular cuisine terms (preserving literal dish names like `"Biryani"`). On the targeted retest (`d655496`), both became approved purchases (₹124 and ₹100, 0 violations).
 
 ## Bonus & Future Scope
-- **Working & tested:** Hinglish intent handling (`test/agent.test.js`, live negation/spice run), IST time-of-day picks (`test/policy.test.js`, `test/agent.test.js`), preference memory (`src/agent/memory.js`, `test/agent.test.js`), SSE live order tracking (`test/integration.test.js`), shared meals API + local 2-browser Chrome/WebKit (`test/groups.test.js`, `verification/groups.js`).
-- **Future scope / manual check pending:** Hardware microphone dictation over HTTPS (`frontend/src/voice.jsx`), hosted 2-browser shared-meal UI verification, Claude web connector UI, live weather suggestions.
+| Feature | Status | Evidence | Points Claimed |
+| --- | --- | --- | --- |
+| Hinglish ordering & spice negation | **Verified** | `test/agent.test.js` holdouts + live browser run ([negation-browser.json](docs/evidence/negation-browser.json)) | Claimed (tested) |
+| Time-of-day picks (IST windows) | **Verified** | `test/policy.test.js`, `test/agent.test.js`, hosted API check | Claimed (tested) |
+| Preference memory (G2) & SSE tracking (G3) | **Verified** | `src/agent/memory.js`, `src/order-stream.js`, `test/agent.test.js`, `test/integration.test.js` | Good-to-have (verified) |
+| Voice input/output | **NOT VERIFIED (physical mic)** | Synthetic recognition & synthesis callbacks in `verification/voice.js` (`npm run test:browser`); real mic manual | **0 / downgraded** (pipeline tested only) |
+| Group orders (shared link) | **Partial (local + API verified)** | `test/groups.test.js` + Chrome/WebKit 2-session local + hosted API; hosted 2-browser UI pending | **0 / pending hosted UI** |
+| Weather suggestions | **Future scope** | Not implemented | **0** |
 
 ## Deep dives
 - [ARCHITECTURE.md](ARCHITECTURE.md)
-- [EVALUATION.md](EVALUATION.md)
-- [DEPLOYMENT.md](DEPLOYMENT.md)
+- [EVALUATION.md](EVALUATION.md) · [docs/eval/FAILURE_ANALYSIS.md](docs/eval/FAILURE_ANALYSIS.md)
+- [DEPLOYMENT.md](DEPLOYMENT.md) · [docs/RANK1_GAP_PLAN.md](docs/RANK1_GAP_PLAN.md)
 - [docs/AGENT_TRANSCRIPTS.md](docs/AGENT_TRANSCRIPTS.md)
 - [CONTRIBUTIONS.md](CONTRIBUTIONS.md)
 - [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md)
