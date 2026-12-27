@@ -8,6 +8,8 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 - **MCP endpoint:** `https://twiggy-genie-6ibw.onrender.com/mcp` (OAuth 2.0 + PKCE/DCR or Bearer token)
 - **Health:** [`/health`](https://twiggy-genie-6ibw.onrender.com/health) · [`/health/details`](https://twiggy-genie-6ibw.onrender.com/health/details)
 
+🎥 **Walkthrough Video (4m 29s):** https://drive.google.com/file/d/1HZ0jgFBnV2PD1_HLF1NTLnj9simqfQez/view?usp=sharing
+
 > **Cold-start note:** Free Render tier may cold-start in 30–50 s after inactivity; retry once if the first request times out.
 
 ## Verification Status (`5d7c830` / `9c66e24`, 2026-12-26)
@@ -28,7 +30,7 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 | Cursor / Claude Desktop GUI | **NOT VERIFIED** | — |
 | Hosted two-browser group meals UI | **NOT VERIFIED** | — |
 | Physical microphone dictation | **NOT VERIFIED** | — |
-| Walkthrough video | **NOT VERIFIED** | Not recorded |
+| Walkthrough video | **Verified** | Verified — recorded walkthrough video linked at top of README |
 
 ## Architecture
 
