@@ -19,12 +19,12 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 | Hosted `/health` & `/health/details` (`5d7c830`) | **Verified** | `HTTP 200`, `rev=5d7c830405a43089fed1cc6cebe9ed9b99e3ab22`, `db.ok: true` (`2 ms`) |
 | Hosted `npm run smoke` (`5d7c830`) | **Verified** | `5 PASS, 0 FAIL, 0 SKIP` (0 Gemini calls) |
 | Live chat 3a: Mumbai 3× `"get me a veg biryani"` (`5d7c830`) | **Verified** | 3/3 returned 4 eligible Veg Dum Biryani options; no allergy question |
-| Live chat 3b: choose, `"make it two"`, review, confirm (`821684d`) | **Verified (prior commit)** | 0 orders before approval; 1 `PLACED` order (`D0001 x2`, ₹686). Not re-run on `5d7c830` |
+| Live chat 3b: choose, `"make it two"`, review, confirm (`5d7c830`) | **Verified** | 0 orders before/after preview; 1 `PLACED` order (`D0001 x2`, ₹686, 2026-12-27) |
 | Live chat 3c: `"no paneer, order something north indian"` (`5d7c830`) | **Verified** | `excluded_terms: ["paneer"]`, added `D1803 Aloo Paratha` (₹272), 0 orders |
 | Live chat 3d: `"I am allergic to peanuts and dairy"` → `D0010`/`D0601` (`5d7c830`) | **Verified** | `limits: { allergens: ["dairy", "peanut"] }`, both refused, `cart: []`, `orders: 0` |
 | MCP Inspector CLI against live `/mcp` (`5d7c830`) | **Verified** | 8 tools; `search`→`add`→`preview`→`place(fake)` failed (`NOT_FOUND`)→`place(real)` `PLACED`→`track` `PLACED` |
 | Full M6 40-intent live Gemini eval (`9c66e24`) | **Verified (resumed)** | **40/40 complete** (`0` blocked latest; resumed across Gemini limits): **33/40 (82.50%)** task success, **0.00%** violations (see below) |
-| Build (`npm run build`) | **NOT VERIFIED** | Not re-run on `5d7c830`/`9c66e24` |
+| Build (`npm run build`, `d8cf901`) | **Verified** | Prisma validate/generate (197 ms), `scripts/check.js`, Vite build (261 ms, 2026-12-27) |
 | Cursor / Claude Desktop GUI | **NOT VERIFIED** | — |
 | Hosted two-browser group meals UI | **NOT VERIFIED** | — |
 | Physical microphone dictation | **NOT VERIFIED** | — |
@@ -162,6 +162,6 @@ npm run eval:live      # Requires --confirm-quota and GEMINI_API_KEY
 
 ## Documentation
 - [ARCHITECTURE.md](ARCHITECTURE.md) — system flow, data model, safety and MCP boundaries
-- [EVALUATION.md](EVALUATION.md) — latest partial run, historical baseline, and reproduction commands
+- [EVALUATION.md](EVALUATION.md) — latest complete run, historical baseline, and reproduction commands
 - [CONTRIBUTIONS.md](CONTRIBUTIONS.md) — repository identity, challenge assets, and module ownership
 - [data/official/README.md](data/official/README.md) — dataset schema from the challenge brief

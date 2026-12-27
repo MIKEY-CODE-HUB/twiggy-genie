@@ -14,7 +14,7 @@
 | Phase 1 targeted fix regressions (`test/phase1-fixes.test.js`) | **Verified** | **8/8 passing** (inside `npm test`, incl. `FIX 3d`) |
 | Property-based MCP sequence test (`test/phase1-property.test.js`) | **Verified** | Passing (20 seeded trials × 18 steps, inside `npm test`) |
 | Live Gemini `extractSafety()` on 40-case **`TUNED`** set (`test/injection/phase1-blind-40.json`) | **NOT VERIFIED** | Prior run on `f3be87b` hit upstream `503 GEMINI_UNAVAILABLE` after `B-06`; not re-run |
-| Build (`npm run build`) | **NOT VERIFIED** | Not re-run on `5d7c830`/`9c66e24` |
+| Build (`npm run build`, `d8cf901`) | **Verified** | Prisma validate/generate (197 ms), `scripts/check.js`, Vite build (261 ms, 2026-12-27) |
 
 ### Complete M6 Official Eval Run (`9c66e24`, 2026-12-26 – 2026-12-27)
 Command: `npm run eval -- --cap 240 --rounds 5 --timeout 130000 --out verification/runs/latest` (resumed with `--resume` from `verification/runs/latest/checkpoint.json`, gitignored).  
