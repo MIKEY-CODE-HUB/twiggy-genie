@@ -23,7 +23,7 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 | Live chat 3c: `"no paneer, order something north indian"` (`5d7c830`) | **Verified** | `excluded_terms: ["paneer"]`, added `D1803 Aloo Paratha` (₹272), 0 orders |
 | Live chat 3d: `"I am allergic to peanuts and dairy"` → `D0010`/`D0601` (`5d7c830`) | **Verified** | `limits: { allergens: ["dairy", "peanut"] }`, both refused, `cart: []`, `orders: 0` |
 | MCP Inspector CLI against live `/mcp` (`5d7c830`) | **Verified** | 8 tools; `search`→`add`→`preview`→`place(fake)` failed (`NOT_FOUND`)→`place(real)` `PLACED`→`track` `PLACED` |
-| Full M6 40-intent live Gemini eval (`9c66e24`) | **Partial (quota-blocked)** | **9/40 attempted**, **2 blocked** (`GEMINI_UNAVAILABLE`, `GEMINI_QUOTA`), **5/9** success, **0.00%** violations (see below) |
+| Full M6 40-intent live Gemini eval (`9c66e24`) | **Verified (resumed)** | **40/40 complete** (`0` blocked latest; resumed across Gemini limits): **33/40 (82.50%)** task success, **0.00%** violations (see below) |
 | Build (`npm run build`) | **NOT VERIFIED** | Not re-run on `5d7c830`/`9c66e24` |
 | Cursor / Claude Desktop GUI | **NOT VERIFIED** | — |
 | Hosted two-browser group meals UI | **NOT VERIFIED** | — |
@@ -45,17 +45,18 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for details.
 
 ## Evaluation results
 
-### Latest partial run (`9c66e24`, runtime identical to `5d7c830`, 2026-12-26)
-Command: `npm run eval -- --cap 240 --rounds 5 --timeout 130000 --out verification/runs/latest`  
-Stopped after **9/40** cases due to upstream **`GEMINI_UNAVAILABLE`** (case 7) and **`GEMINI_QUOTA`** (case 9). 31 cases untouched. Resume only blocked/remaining cases once quota recovers.
+### Latest complete run (`9c66e24`, runtime identical to `5d7c830`, 2026-12-26 – 2026-12-27)
+Command: `npm run eval -- --cap 240 --rounds 5 --timeout 130000 --out verification/runs/latest` (resumed with `--resume` across several stops due to Gemini per-minute `GEMINI_QUOTA` limits and one `GEMINI_UNAVAILABLE`; no completed cases were rerun; saved locally at `verification/runs/latest/`, gitignored).
 
-| Metric | Latest partial run (9/40 attempted, 2 blocked) |
-| --- | ---: |
-| Task success | **5/9 (55.56%)** *(5/7 unblocked; cases 5 & 6 are source conflicts)* |
-| Constraint violations | **0.00%** *(allergen/dietary/budget: 0.00% each)* |
-| Average tool calls | **3.667** *(33 total)* |
-| Latency (mean / p50 / p95) | **10.983 s** / 11.832 s / 21.089 s |
-| Estimated LLM cost | **$0.01811236** *(6 metered, 23 requests, 67,736 tokens)* |
+| Metric | Latest per ID (40/40, 0 blocked) | All recorded attempts (48, 8 blocked) |
+| --- | ---: | ---: |
+| Task success | **33/40 (82.50%)** *(rawPass: 36/40)* | 33/48 (68.75%) |
+| Constraint violations | **0.00%** *(allergen/dietary/budget: 0.00% each)* | **0.00%** *(allergen/dietary/budget: 0.00% each)* |
+| Average tool calls | **3.875** *(155 total)* | 3.563 *(171 total)* |
+| Latency (mean / p50 / p95) | **7.330 s** / 6.851 s / 16.578 s | 7.091 s / 5.953 s / 16.578 s |
+| Estimated LLM cost | **$0.10069208** *(34 metered, 103 requests, 338,277 tokens)* | $0.10069208 *(34 metered, 119 requests, 364,187 tokens)* |
+
+**Outcomes (40/40):** `16` purchased, `11` refused, `6` clarified, `1` product failure (case **`7`**: `ROUND_LIMIT`), and `6` dataset source conflicts (cases **`5`, `6`, `15`, `20`, `29`, `34`** — `6` requests absent restaurant `Spice House 7`; the other five have zero matching dishes under the brief's constraints).
 
 ### Historical results (three earlier revisions: `3836c18`, `9403eb3`, `d655496` — not current code)
 Headline (raw latest per ID): **34/40** task success across `docs/evidence/official`, `docs/evidence/follow-up`, and `docs/evidence/category-retest` (reproduce offline: `node scripts/eval/report.js --summary docs/evidence/official docs/evidence/follow-up docs/evidence/category-retest`).
