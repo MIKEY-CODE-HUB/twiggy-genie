@@ -51,4 +51,4 @@ React / External MCP Client
 - Rate limits and Gemini circuit-breaker state are process-local.
 - SSE polls PostgreSQL once per second; history queries are unpaginated.
 - Synthetic evaluation accounts and expired previews are not automatically purged.
-- Physical microphone capture, hosted two-browser group UI, and external GUI MCP clients remain unverified.
+- Physical microphone capture, hosted two-browser group UI, and Cursor/Claude Desktop GUIs remain unverified (MCP Inspector Web UI v2.13.0 is verified; see [docs/evidence/mcp_inspector_gui.png](docs/evidence/mcp_inspector_gui.png)).

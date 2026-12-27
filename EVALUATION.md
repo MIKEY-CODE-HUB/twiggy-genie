@@ -9,7 +9,7 @@
 | Full automated test suite (`5d7c830`) | **Verified** | `npm test` — **137/137 passing**, 0 fail, 0 cancelled, 0 skipped (34.9 s, 6 migrations) |
 | ESLint (`5d7c830`) | **Verified** | `npm run lint` — **0 errors, 0 warnings** |
 | Hosted `npm run smoke` (`5d7c830`) | **Verified** | `5 PASS, 0 FAIL, 0 SKIP` (0 Gemini calls, `db=2ms`) |
-| MCP Inspector CLI against live `/mcp` (`5d7c830`) | **Verified** | 8 tools; `search`→`add`→`preview`→`place(fake)` (`NOT_FOUND`)→`place(real)` (`PLACED`)→`track` (`PLACED`) |
+| MCP Inspector (GUI + CLI) against live `/mcp` (`5d7c830`) | **Verified** | Web UI v2.13.0 ([mcp_inspector_gui.png](docs/evidence/mcp_inspector_gui.png): `Connected (467ms)`, `INITIALIZE` `299ms`, `TOOLS/LIST` 8 tools `145ms`, `search_restaurants` `777ms` OK) + CLI 7/7 (`search`→`add`→`preview`→`place(fake)` `NOT_FOUND`→`place(real)` `PLACED`→`track` `PLACED`) |
 | Deterministic safety corpus (`test/injection/phase1-corpus.json`) | **Verified** | **162/162 passing** (inside `npm test`) |
 | Phase 1 targeted fix regressions (`test/phase1-fixes.test.js`) | **Verified** | **8/8 passing** (inside `npm test`, incl. `FIX 3d`) |
 | Property-based MCP sequence test (`test/phase1-property.test.js`) | **Verified** | Passing (20 seeded trials × 18 steps, inside `npm test`) |

@@ -22,7 +22,7 @@ Order Indian meals from any MCP-compatible AI assistant or Genie's streaming Rea
 | Live chat 3b: choose, `"make it two"`, review, confirm (`5d7c830`) | **Verified** | 0 orders before/after preview; 1 `PLACED` order (`D0001 x2`, ₹686, 2026-12-27) |
 | Live chat 3c: `"no paneer, order something north indian"` (`5d7c830`) | **Verified** | `excluded_terms: ["paneer"]`, added `D1803 Aloo Paratha` (₹272), 0 orders |
 | Live chat 3d: `"I am allergic to peanuts and dairy"` → `D0010`/`D0601` (`5d7c830`) | **Verified** | `limits: { allergens: ["dairy", "peanut"] }`, both refused, `cart: []`, `orders: 0` |
-| MCP Inspector CLI against live `/mcp` (`5d7c830`) | **Verified** | 8 tools; `search`→`add`→`preview`→`place(fake)` failed (`NOT_FOUND`)→`place(real)` `PLACED`→`track` `PLACED` |
+| MCP Inspector (GUI + CLI) against live `/mcp` (`5d7c830`) | **Verified** | Web UI v2.13.0 ([mcp_inspector_gui.png](docs/evidence/mcp_inspector_gui.png): `Connected (467ms)`, `INITIALIZE` `299ms`, `TOOLS/LIST` 8 tools `145ms`, `search_restaurants` `777ms` OK) + CLI 7/7 (`place_order(fake)` → `NOT_FOUND`, `place_order(real)` → `PLACED`, `track_order` → `PLACED`) |
 | Full M6 40-intent live Gemini eval (`9c66e24`) | **Verified (resumed)** | **40/40 complete** (`0` blocked latest; resumed across Gemini limits): **33/40 (82.50%)** task success, **0.00%** violations (see below) |
 | Build (`npm run build`, `d8cf901`) | **Verified** | Prisma validate/generate (197 ms), `scripts/check.js`, Vite build (261 ms, 2026-12-27) |
 | Cursor / Claude Desktop GUI | **NOT VERIFIED** | — |
@@ -102,8 +102,8 @@ Supported diets: `veg`, `jain`, `eggetarian`, `nonveg`. Lowercase allergen alias
 
 2. **Connect a client:**
 
-- **MCP Inspector** (**Verified via CLI** on `5d7c830`):
-  Run `npx @modelcontextprotocol/inspector` (GUI) or `--cli`, choose **Streamable HTTP**, set URL to `https://twiggy-genie-6ibw.onrender.com/mcp`, and add header `Authorization: Bearer <TOKEN>`.
+- **MCP Inspector** (**Verified — GUI & CLI** on `5d7c830`):
+  Run `npx @modelcontextprotocol/inspector` (GUI, [mcp_inspector_gui.png](docs/evidence/mcp_inspector_gui.png)) or `--cli`, choose **Streamable HTTP**, set URL to `https://twiggy-genie-6ibw.onrender.com/mcp`, and add header `Authorization: Bearer <TOKEN>`.
 - **Cursor** (**NOT VERIFIED**):
   Add to `~/.cursor/mcp.json`:
   ```json
